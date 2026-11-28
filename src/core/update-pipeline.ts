@@ -354,7 +354,7 @@ export class UpdatePipeline {
     const ownerKeys = ownerKeysForUpdate(deps, state, transaction, data.fields);
     if (!isCurrent()) return;
     const { touched } = transaction;
-    // A revision that touches the route refreshes it first; the re-apply lands on the fresh markup.
+    // The route refreshes first and re-applies onto its markup; held until the save, it brings none.
     const route = deps.strategies.route;
     if (
       lateBindings &&
@@ -363,7 +363,7 @@ export class UpdatePipeline {
       this.navigationReplay.hasLateRouteBinding(onlyElements, ownerKeys, transaction, data)
     ) {
       if (isCurrent()) void this.strategies.refreshRoute(transaction, data, route);
-      return;
+      if (!deps.routeAfterSave) return;
     }
     const unbound = !lateBindings && this.strategies.hasUnboundChange(transaction, ownerKeys);
     // A revision inherits a refused refresh; a baseline cannot owe one.
@@ -377,7 +377,7 @@ export class UpdatePipeline {
     ) {
       state.routeRefreshOwed = false;
       void this.strategies.refreshRoute(transaction, data, route);
-      return;
+      if (!deps.routeAfterSave) return;
     }
     const fragmentTouched = lateBindings
       ? this.navigationReplay.fieldsForElements(onlyElements, touched)
