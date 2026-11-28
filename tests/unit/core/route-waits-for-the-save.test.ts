@@ -8,15 +8,18 @@ import { describe, expect, it, vi } from 'vitest';
 import { buildBuiltinRenderers } from '@field-types/index';
 import type { RouteStrategy } from '@core/strategies';
 import type { LivePreviewRuntime } from '@core/lifecycle';
+import { flushMicrotasks } from './lifecycle-harness';
 import { fireMessage, makeRuntime } from './lifecycle-startup-harness';
 
-function fakeRoute(): RouteStrategy & { refreshes: number } {
+function fakeRoute(
+  answer: Promise<'partial'> = Promise.resolve('partial'),
+): RouteStrategy & { refreshes: number } {
   const strategy = {
     refreshes: 0,
     plan: (): boolean => false,
     refresh: (): Promise<'partial'> => {
       strategy.refreshes += 1;
-      return Promise.resolve('partial' as const);
+      return answer;
     },
   };
   return strategy;
@@ -39,6 +42,22 @@ async function type(...subtitles: string[]): Promise<void> {
     fireMessage({ type: 'payload-live-preview', data: { title: 'Title', subtitle } });
     await vi.advanceTimersByTimeAsync(1_200);
   }
+}
+
+/** After a navigation, an element bound to the route and a plain one stream in. */
+async function streamIn(runtime: LivePreviewRuntime): Promise<void> {
+  fireMessage({
+    type: 'payload-live-preview',
+    data: { title: 'Typed title', lead: 'Typed lead' },
+  });
+  await vi.advanceTimersByTimeAsync(1_200);
+  runtime.navigationCommit();
+  await vi.advanceTimersByTimeAsync(50);
+  document.body.innerHTML =
+    '<h1 data-payload-field="title" data-payload-strategy="route">Saved title</h1>' +
+    '<p data-payload-field="lead">Saved lead</p>';
+  await flushMicrotasks();
+  await vi.advanceTimersByTimeAsync(150);
 }
 
 async function save(): Promise<void> {
@@ -88,6 +107,39 @@ describe("routeStrategy: 'after-save'", () => {
     await type('a', 'b');
     expect(runtime.inspect().route.refreshes).toBe(0);
     expect(runtime.inspect().revisions.display?.shortfalls).toEqual([{ kind: 'route-saved' }]);
+    runtime.destroy();
+  });
+
+  it('patches a bound field at once when the same edit changes a field no element shows', async () => {
+    const route = fakeRoute();
+    const runtime = start(route, true);
+    await type('a');
+    fireMessage({ type: 'payload-live-preview', data: { title: 'Typed title', subtitle: 'b' } });
+    await vi.advanceTimersByTimeAsync(1_200);
+    expect(route.refreshes).toBe(0);
+    expect(document.querySelector('h1')?.textContent).toBe('Typed title');
+    runtime.destroy();
+  });
+
+  it('patches what streams in after a navigation at once, an element bound to the route too', async () => {
+    const route = fakeRoute();
+    const runtime = start(route, true);
+    await streamIn(runtime);
+    expect(route.refreshes).toBe(0);
+    expect(document.querySelector('h1')?.textContent).toBe('Typed title');
+    expect(document.querySelector('p')?.textContent).toBe('Typed lead');
+    await save();
+    expect(route.refreshes).toBe(1);
+    runtime.destroy();
+  });
+
+  it('without it, what streams in waits for the route it asked for', async () => {
+    const route = fakeRoute(new Promise<'partial'>(() => {}));
+    const runtime = start(route, false);
+    await streamIn(runtime);
+    expect(route.refreshes).toBe(1);
+    expect(document.querySelector('h1')?.textContent).toBe('Saved title');
+    expect(document.querySelector('p')?.textContent).toBe('Saved lead');
     runtime.destroy();
   });
 

@@ -155,4 +155,5 @@
 // 2026-10-31: moved rows, kept blocks, select labels, the details reveal, variants, picture sources and internalLinkPattern: paired Node24.22.1/npm12.0.2; +1672/+612/+487 B; prior reserves kept.
 // 2026-10-31: gated Astro components, route after save, LP0204, LP0711, field factories, the public session factory: paired Node24.22.1/npm12.0.2; +132/+40/+29 B; prior reserves kept.
 // 2.3.1: an image string with a space, a picture's sources, a Payload 4 upload's srcset, the deadline's report: paired Node24.22.1/npm12.0.2; +144/+91/+18 B; prior reserves kept.
-export const INLINE_LEAN_BUDGET = { raw: 124_602, gzip: 39_411, brotli: 34_598 } as const;
+// 2026-11-28 (2.5.1, a route held until the save no longer holds the patches of the same edit): paired Node22.23.2/npm12.0.2, one source date; +40/+6/+8 B; prior reserves kept.
+export const INLINE_LEAN_BUDGET = { raw: 124_642, gzip: 39_417, brotli: 34_606 } as const;
