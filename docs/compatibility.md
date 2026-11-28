@@ -44,6 +44,20 @@ Neither sends field types: a binding's type comes from the page
 (`data-payload-type`, the element) and from the shape of the value, such as a
 Lexical root.
 
+## Patch levels
+
+Supported is the current patch level of a line: of Payload 3, and of each
+framework line the [README](../README.md#compatibility) names. A release that
+carries a known critical or high advisory which a later patch of the same line
+fixes is not supported; a project on one updates inside the line first. Where
+the package declares a peer, its range begins after the last such advisory:
+Payload at 3.90.0, Astro at 7.2.8. Next.js, SvelteKit and Nuxt are not peers of
+this package, so no range says it for them, and CI installs the patch level the
+README's table names. Read against GitHub's advisory database on 2026-11-28,
+the first release of each of their lines (Next.js 15.5.0 and 16.0.0, SvelteKit
+3.0.0, Nuxt 4.0.0) carries an advisory of that kind which a later patch of the
+line fixes.
+
 ## What runs against each version
 
 <!-- compat-evidence:start -->
