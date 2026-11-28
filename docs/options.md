@@ -174,7 +174,7 @@ Notes on the rows that need one:
   once it finds itself in a preview context. The current Next.js fixture's
   delivery, held by `tests/e2e/specs/public-response.spec.ts`, is 1 344 bytes
   in its direct script element, including the arming for React's first commit
-  (ADR 0015), against 157 690 for authorized inline delivery. It fetches one
+  (ADR 0015), against 157 719 for authorized inline delivery. It fetches one
   response the browser may
   keep for a year, because the file name is the hash of its contents. It needs
   the asset route mounted, which each adapter page shows; the caching, the
@@ -224,6 +224,7 @@ Notes on the rows that need one:
   `strategies` instead ([docs/hybrid.md](hybrid.md)).
 - `routeStrategy: 'after-save'` holds every route render until Payload reports a
   save: before it, a GET shows nothing the editor typed and costs a server render.
+  What the page binds is patched in place meanwhile, in the same edit too.
   It also applies beside `fragments`. `LivePreviewClient` takes `routeAfterSave:
 true`.
 - `routeStrategy: 'router'` is what the Next.js, SvelteKit and Nuxt adapters do

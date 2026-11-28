@@ -339,7 +339,10 @@ export class UpdatePipeline {
     if (!isCurrent()) return;
     const { touched } = transaction;
     // A revision that touches the route refreshes it first; the re-apply lands on the fresh markup.
+    // A route held until the save brings none: what the page binds is patched now, or it would
+    // wait for the next message.
     const route = deps.strategies.route;
+    const held = deps.routeAfterSave;
     if (
       lateBindings &&
       route !== undefined &&
@@ -347,7 +350,7 @@ export class UpdatePipeline {
       this.navigationReplay.hasLateRouteBinding(onlyElements, ownerKeys, transaction, data)
     ) {
       if (isCurrent()) void refreshRoute(this.strategies, transaction, data, route);
-      return;
+      if (!held) return;
     }
     const unbound = !lateBindings && this.strategies.hasUnboundChange(transaction, ownerKeys);
     // A revision inherits a refused refresh; a baseline cannot owe one.
@@ -361,7 +364,7 @@ export class UpdatePipeline {
     ) {
       state.routeRefreshOwed = false;
       void refreshRoute(this.strategies, transaction, data, route);
-      return;
+      if (!held) return;
     }
     const fragmentTouched = lateBindings
       ? this.navigationReplay.fieldsForElements(onlyElements, touched)

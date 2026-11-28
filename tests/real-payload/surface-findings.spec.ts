@@ -40,22 +40,37 @@ test.describe('real Payload admin → the field findings', () => {
   test('a moved row is reported, because Payload sends the ids of its rows', async ({ page }) => {
     const session = await open(page);
     await typeTitle(page, 'Before the move');
-    await page
-      .locator('.array-field .array-actions__button')
-      .or(page.getByRole('button', { name: /^more options: row 0?1$/iu }))
-      .first()
-      .click();
-    // A button in Payload 3, a menu item in Payload 4's redesign.
-    await page
-      .getByRole('button', { name: /^move down$/iu })
-      .or(page.getByRole('menuitem', { name: /^move down$/iu }))
-      .first()
-      .click();
-    const preview = page.frameLocator(IFRAME);
-    await expect(preview.locator('li').first()).toHaveText('Second row');
-    await expect
-      .poll(() => session.lines.join('\n'))
-      .toMatch(/LP0411[^\n]*rows\.0\.label[^\n]*stands in a row that moved/u);
+    // After a move Payload sends the form to its server and posts the document once more
+    // when the answer is back. The page shows the move from the first message: the route
+    // waits for the save here, and the row's `id` is a field no element shows.
+    let answer = (): void => {};
+    const held = new Promise<void>((resolve) => {
+      answer = resolve;
+    });
+    await page.route('**/admin/globals/findings', async (route) => {
+      if (route.request().method() === 'POST') await held;
+      await route.continue();
+    });
+    try {
+      await page
+        .locator('.array-field .array-actions__button')
+        .or(page.getByRole('button', { name: /^more options: row 0?1$/iu }))
+        .first()
+        .click();
+      // A button in Payload 3, a menu item in Payload 4's redesign.
+      await page
+        .getByRole('button', { name: /^move down$/iu })
+        .or(page.getByRole('menuitem', { name: /^move down$/iu }))
+        .first()
+        .click();
+      const preview = page.frameLocator(IFRAME);
+      await expect(preview.locator('li').first()).toHaveText('Second row');
+      await expect
+        .poll(() => session.lines.join('\n'))
+        .toMatch(/LP0411[^\n]*rows\.0\.label[^\n]*stands in a row that moved/u);
+    } finally {
+      answer();
+    }
   });
 
   test('a select shows its value and the page hears why', async ({ page }) => {
