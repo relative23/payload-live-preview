@@ -6,7 +6,9 @@
  * package, with options given as a literal, as a `const` of the same file or
  * as a `const` a relative import names. A call whose options come from
  * anywhere else is listed as not read, so an empty list never means more than
- * it says. Nothing is rewritten; `pll migrate` does that for the renames.
+ * it says. Nothing is rewritten; `pll migrate` does that for the renames, and
+ * the report names the files it has work in and the refused names it leaves
+ * (`./v3-leftovers`).
  */
 import { readFile } from 'node:fs/promises';
 import { dirname, extname, join, relative } from 'node:path';
@@ -22,6 +24,7 @@ import {
   type OptionFacts,
   type RelativeImport,
 } from './v3-options';
+import { formatLeftovers, readLeftovers, type V3Leftover, type V3Rewrite } from './v3-leftovers';
 import { judgeCall, V3_RULES, type V3Rule } from './v3-rules';
 
 /** One call in the source, by file and line. */
@@ -42,6 +45,10 @@ export interface V3Report {
   readonly rows: readonly { readonly rule: V3Rule; readonly places: readonly V3Place[] }[];
   /** Calls whose options could not be followed, once each. */
   readonly unread: readonly V3Place[];
+  /** The files `pll migrate` rewrites or names for a person. */
+  readonly rewrites: readonly V3Rewrite[];
+  /** Names 3.0 refuses at startup that no codemod reaches. */
+  readonly leftovers: readonly V3Leftover[];
 }
 
 export interface V3Options {
@@ -157,12 +164,18 @@ export async function runV3Readiness(root: string, options: V3Options = {}): Pro
 
   const places = new Map<string, V3Place[]>();
   const unread: V3Place[] = [];
+  const rewrites: V3Rewrite[] = [];
+  const leftovers: V3Leftover[] = [];
   let files = 0;
   for (const file of await io.list(root)) {
     const source = await io.read(file);
+    const name = relative(root, file) || file;
+    // A refused name is searched in every file: the object that carries it need not import the package.
+    const left = readLeftovers(source, file, name);
+    if (left.rewrite !== undefined) rewrites.push(left.rewrite);
+    leftovers.push(...left.leftovers);
     if (!importsThisPackage(source)) continue;
     files += 1;
-    const name = relative(root, file) || file;
     for (const block of scriptBlocks(source, file)) {
       const script = parseScript(source.slice(block.start, block.end), block.kind);
       const firstLine = lineNumberAt(source, block.start);
@@ -197,7 +210,14 @@ export async function runV3Readiness(root: string, options: V3Options = {}): Pro
       return found === undefined ? [] : [{ rule, places: found }];
     }),
     unread,
+    rewrites,
+    leftovers,
   };
+}
+
+/** Whether the report names anything 3.0 changes: a call, a codemod's work or a refused name. */
+export function changesWithV3(report: V3Report): boolean {
+  return report.rows.length > 0 || report.rewrites.length > 0 || report.leftovers.length > 0;
 }
 
 const where = (place: V3Place): string => `${place.file}:${String(place.line)}`;
@@ -210,11 +230,16 @@ export function formatV3Readiness(report: V3Report): string {
     for (const place of places) lines.push(`  ${where(place)}`);
     lines.push(`  ${rule.remedy}`, '');
   }
+  lines.push(...formatLeftovers(report.root, report.rewrites, report.leftovers));
   const count = report.rows.reduce((sum, row) => sum + row.places.length, 0);
   if (count > 0) {
     lines.push(
       `${String(count)} place(s) in ${String(report.rows.length)} row(s); ` +
         `${String(report.files)} file(s) use the package.`,
+    );
+  } else if (changesWithV3(report)) {
+    lines.push(
+      `No call in ${String(report.files)} file(s) that use the package changes beyond that.`,
     );
   } else if (report.unread.length === 0) {
     lines.push(`No call in ${String(report.files)} file(s) that use the package changes with 3.0.`);

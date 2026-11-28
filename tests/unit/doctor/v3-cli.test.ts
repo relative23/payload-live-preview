@@ -52,6 +52,29 @@ describe('pll doctor --v3 on the command line', () => {
     expect(out).toContain('No call in 1 file(s) that use the package changes with 3.0.');
   });
 
+  it('exits 3 for a file `pll migrate` rewrites, though no call changes', async () => {
+    await writeFile(
+      join(root, 'src', 'config.ts'),
+      "import { buildLivePreviewUrl } from 'payload-live-preview/payload';\nbuildLivePreviewUrl({});\n",
+    );
+
+    await expect(run(['doctor', '--v3', root])).resolves.toBe(3);
+    expect(out).toContain('`pll migrate` has work in 1 file(s):');
+    expect(out).toContain(`  ${join('src', 'config.ts')}  move-payload-entry\n`);
+    expect(out).toContain('No call in 1 file(s) that use the package changes beyond that.');
+  });
+
+  it('exits 3 for a refused name in a file that does not import the package', async () => {
+    await writeFile(
+      join(root, 'src', 'options.ts'),
+      'export const options = { disableVisibilityGate: true };\n',
+    );
+
+    await expect(run(['doctor', '--v3', root])).resolves.toBe(3);
+    expect(out).toContain('  `disableVisibilityGate`: write `enableVisibilityGate`');
+    expect(out).toContain(`    ${join('src', 'options.ts')}:1\n`);
+  });
+
   it('prints the report as JSON with --json', async () => {
     await writeFile(join(root, 'src', 'render.ts'), RENDER);
 
@@ -97,7 +120,10 @@ describe('pll doctor --v3 on the command line', () => {
   it('names the flag, its exit code and an example in the help', async () => {
     await expect(run(['doctor', '--help'])).resolves.toBe(0);
     expect(out).toContain('  pll doctor --v3 <path> [--json]\n');
-    expect(out).toContain('  3  with --v3, at least one call that 3.0 changes\n');
+    expect(out).toContain(
+      '  3  with --v3, at least one place that 3.0 changes: a call, a file pll migrate\n' +
+        '     rewrites, or a name 3.0 refuses at startup\n',
+    );
     expect(out).toContain('  pll doctor --v3 ./src\n');
   });
 });

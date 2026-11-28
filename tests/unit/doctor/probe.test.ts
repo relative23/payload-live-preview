@@ -105,6 +105,18 @@ describe('describeFailure', () => {
     expect(describeFailure(new Error('plain'))).toBe('plain');
     expect(describeFailure('socket hang up')).toBe('socket hang up');
   });
+
+  it('keeps the first line of a cause that goes on with a stack', () => {
+    const missing = new Error(
+      "Cannot find module 'ts-morph'\nRequire stack:\n- /app/node_modules/payload-live-preview/dist/doctor-cli.js",
+    );
+    const error = new Error('reading source needs ts-morph: npm install --save-dev ts-morph', {
+      cause: missing,
+    });
+    expect(describeFailure(error)).toBe(
+      "reading source needs ts-morph: npm install --save-dev ts-morph (Cannot find module 'ts-morph')",
+    );
+  });
 });
 
 describe('the preview probe', () => {

@@ -8,7 +8,7 @@
 import { runMigrateCommand } from '../migrate/cli';
 import { formatReport } from './format';
 import { describeFailure, redactToken, runDoctor, type DoctorFetch } from './probe';
-import { formatV3Readiness, runV3Readiness } from './v3-readiness';
+import { changesWithV3, formatV3Readiness, runV3Readiness } from './v3-readiness';
 
 interface ParsedArgs {
   url: string | undefined;
@@ -165,7 +165,7 @@ function parseArgs(argv: readonly string[]): ParsedArgs {
 }
 
 const HELP_TEXT = `pll doctor — audit what a live-preview deployment actually serves
-pll migrate — rewrite 1.x APIs to their 2.0 names and homes
+pll migrate — rewrite the names and entries a major release renamed or moved
 
 Usage:
   pll doctor <url> [--admin <origin>] [--header <name: value>]... [--header-env <var>]...
@@ -214,14 +214,18 @@ Options of pll doctor:
                         package that 3.0 changes, with file and line. It reads
                         options written as a literal, as a const of the same
                         file or of a relatively imported one, and names the
-                        calls it could not read. Requires ts-morph.
+                        calls it could not read. It also names the files
+                        pll migrate rewrites, and the option names 3.0 refuses
+                        at startup that are written where no codemod reaches.
+                        Requires ts-morph.
   -h, --help            Show this help
 
 Exit codes of pll doctor:
   0  no error-level findings; with --v3, no call it could read changes
   1  usage error, or the URL or path could not be read
   2  at least one error-level finding
-  3  with --v3, at least one call that 3.0 changes
+  3  with --v3, at least one place that 3.0 changes: a call, a file pll migrate
+     rewrites, or a name 3.0 refuses at startup
 
 pll migrate has its own options and exit codes: pll migrate --help
 
@@ -261,7 +265,7 @@ async function runSourceCheck(path: string, args: ParsedArgs): Promise<number> {
   process.stdout.write(
     args.json ? `${JSON.stringify(report, undefined, 2)}\n` : formatV3Readiness(report),
   );
-  return report.rows.length > 0 ? 3 : 0;
+  return changesWithV3(report) ? 3 : 0;
 }
 
 /** @param fetchImpl Seam for tests; the bin shim never passes it. */

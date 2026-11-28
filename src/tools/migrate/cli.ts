@@ -5,7 +5,7 @@
 import { CODEMODS } from './migrate-source';
 import { runMigrate, type MigrateFileResult } from './runner';
 
-export const MIGRATE_HELP = `pll migrate — rewrite 1.x APIs to their 2.0 names and homes (ADR 0007)
+export const MIGRATE_HELP = `pll migrate — rewrite the names and entries a major release renamed or moved (ADR 0007)
 
 Usage:
   pll migrate <path> [--write] [--only <id,id>]

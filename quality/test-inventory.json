@@ -20,9 +20,9 @@
     "vitest.stryker.config.ts"
   ],
   "totals": {
-    "files": 543,
-    "suites": 1048,
-    "tests": 4715,
+    "files": 544,
+    "suites": 1049,
+    "tests": 4723,
     "benchmarks": 12
   },
   "groups": {
@@ -63,9 +63,9 @@
       "benchmarks": 0
     },
     "unit": {
-      "files": 440,
-      "suites": 938,
-      "tests": 4288,
+      "files": 441,
+      "suites": 939,
+      "tests": 4296,
       "benchmarks": 0
     }
   },
@@ -2370,7 +2370,7 @@
       "path": "tests/unit/doctor/probe.test.ts",
       "group": "unit",
       "suites": 4,
-      "tests": 10,
+      "tests": 11,
       "benchmarks": 0
     },
     {
@@ -2384,7 +2384,14 @@
       "path": "tests/unit/doctor/v3-cli.test.ts",
       "group": "unit",
       "suites": 1,
-      "tests": 7,
+      "tests": 9,
+      "benchmarks": 0
+    },
+    {
+      "path": "tests/unit/doctor/v3-leftovers.test.ts",
+      "group": "unit",
+      "suites": 1,
+      "tests": 5,
       "benchmarks": 0
     },
     {
