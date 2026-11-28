@@ -51,9 +51,11 @@ describe('release bundle budgets', () => {
     // -9897/-3418/-2708 fragments; reserves unchanged.
     // 2026-11-27 (3.0, ADR 0007 row 47, the route of a hydrated page goes through the router
     // alone): +47/+32/+41 default, +47/+30/+55 route, +47/+30/+41 fragments; reserves unchanged.
-    expect(INLINE_BUDGET).toEqual({ raw: 143_521, gzip: 45_634, brotli: 40_041 });
-    expect(INLINE_ROUTE_BUDGET).toEqual({ raw: 152_148, gzip: 48_152, brotli: 42_050 });
-    expect(INLINE_FRAGMENT_BUDGET).toEqual({ raw: 157_733, gzip: 50_069, brotli: 43_869 });
+    // 2026-11-28 (3.0, a route held until the save no longer holds the patches of the same
+    // edit): +29/+10/+92 default, +29/+9/+1 route, +29/+9/+27 fragments; reserves unchanged.
+    expect(INLINE_BUDGET).toEqual({ raw: 143_550, gzip: 45_644, brotli: 40_133 });
+    expect(INLINE_ROUTE_BUDGET).toEqual({ raw: 152_177, gzip: 48_161, brotli: 42_051 });
+    expect(INLINE_FRAGMENT_BUDGET).toEqual({ raw: 157_762, gzip: 50_078, brotli: 43_896 });
   });
 
   it('keeps the route prelude the cheaper of the two strategy preludes', () => {
