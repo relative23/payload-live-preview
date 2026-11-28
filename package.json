@@ -244,7 +244,7 @@
     "prepublishOnly": "npm run build && npm run check && npm run format:check && npm run test:package",
     "changeset": "changeset",
     "version": "changeset version && tsx scripts/sync-lockfile-metadata.ts",
-    "version:release": "npm run version && npm run compat:record",
+    "version:release": "npm run version && npm run compat:record && npm run build:runtime && tsx scripts/docs-contracts.ts --set-runtime-sizes",
     "release": "tsx scripts/publish-artifact.ts",
     "test:docs": "tsx scripts/docs-contracts.ts"
   },

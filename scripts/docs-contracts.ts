@@ -10,7 +10,7 @@
  * that does not resolve, a diagnostic code that leads nowhere.
  */
 
-import { readdir, readFile } from 'node:fs/promises';
+import { readdir, readFile, writeFile } from 'node:fs/promises';
 import { dirname, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { readFileSync } from 'node:fs';
@@ -24,6 +24,7 @@ import {
   deliveryOverhead,
   importCeilingViolations,
   sizeClaimViolations,
+  withRuntimeClaimsSet,
   type DeliveryFacts,
   type ImportCeiling,
 } from './docs-size-claims';
@@ -442,7 +443,41 @@ function linkTarget(from: string): (path: string) => string | undefined {
   };
 }
 
+/** The numbers the byte counts in the docs are held to: the runtime as built, the pinned overheads. */
+async function deliveryFacts(): Promise<DeliveryFacts> {
+  const budgets = await readFile(resolve(ROOT, 'tests/fixtures/delivery-budgets.ts'), 'utf8');
+  const { RUNTIME_BUILD_INFO } = await import('../src/runtime/inline/runtime.generated');
+  return {
+    runtime: RUNTIME_BUILD_INFO.size,
+    nextBootstrap: deliveryOverhead(budgets, 'Next.js, delivery: asset'),
+    astroLoader: deliveryOverhead(budgets, 'Astro, static build, mode: loader'),
+    astroInline: deliveryOverhead(budgets, 'Astro, static build, mode: inline'),
+    nextAuthorized: deliveryOverhead(
+      budgets,
+      'Next.js, script in the root layout, authorized editor',
+    ),
+  };
+}
+
+/** `--set-runtime-sizes`: write the byte counts that carry the runtime artifact, as the version step does. */
+async function setRuntimeSizes(): Promise<void> {
+  const facts = await deliveryFacts();
+  for (const file of await docFiles()) {
+    const name = relative(ROOT, file);
+    if (name.startsWith('docs/architecture/')) continue;
+    const text = await readFile(file, 'utf8');
+    const set = withRuntimeClaimsSet(text, facts);
+    if (set === text) continue;
+    await writeFile(file, set);
+    console.log(`[docs] ${name}: the byte counts follow the runtime artifact`);
+  }
+}
+
 async function main(): Promise<void> {
+  if (process.argv.includes('--set-runtime-sizes')) {
+    await setRuntimeSizes();
+    return;
+  }
   const pkg = JSON.parse(await readFile(resolve(ROOT, 'package.json'), 'utf8')) as {
     exports: Record<string, unknown>;
   };
@@ -476,18 +511,7 @@ async function main(): Promise<void> {
   };
 
   const violations: string[] = [];
-  const budgets = await readFile(resolve(ROOT, 'tests/fixtures/delivery-budgets.ts'), 'utf8');
-  const { RUNTIME_BUILD_INFO } = await import('../src/runtime/inline/runtime.generated');
-  const facts: DeliveryFacts = {
-    runtime: RUNTIME_BUILD_INFO.size,
-    nextBootstrap: deliveryOverhead(budgets, 'Next.js, delivery: asset'),
-    astroLoader: deliveryOverhead(budgets, 'Astro, static build, mode: loader'),
-    astroInline: deliveryOverhead(budgets, 'Astro, static build, mode: inline'),
-    nextAuthorized: deliveryOverhead(
-      budgets,
-      'Next.js, script in the root layout, authorized editor',
-    ),
-  };
+  const facts = await deliveryFacts();
   const seen = new Set<string>();
   const files = await docFiles();
   for (const file of files) {

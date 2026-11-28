@@ -209,13 +209,16 @@ Nothing is published from a laptop. From a merge to npm:
    → publish, which skips the upload when npm holds the certified bytes and
    creates the missing tag and Release; the GitHub Release exists → nothing.
 3. Version PR: `changesets/action` resets its branch to the tested commit and
-   runs `npm run version:release`, which is `npm run version` and then
-   `npm run compat:record`. The second records the CI run that triggered the
-   workflow as the result of the compatibility rows it ran
+   runs `npm run version:release`, which is `npm run version`, then
+   `npm run compat:record`, then the byte counts. The second records the CI run
+   that triggered the workflow as the result of the compatibility rows it ran
    (`quality/compat-results.json`, rows in `quality/compat-matrix.json` set to
-   `passed`). The action opens or updates the PR titled `chore: release` with
-   both. Review the CHANGELOG entry and merge it; that merge is the push that
-   publishes.
+   `passed`). The third builds the runtime and sets the byte counts in the docs
+   that carry it (`scripts/docs-contracts.ts --set-runtime-sizes`): the runtime
+   carries the version, so a version of another length moves them, and
+   `npm run check` holds the docs to them. The action opens or updates the PR
+   titled `chore: release` with all of it. Review the CHANGELOG entry and merge
+   it; that merge is the push that publishes.
 4. Publish: the workflow downloads the exact CI artifact, reruns the package
    gate on it, publishes those bytes with provenance (`npm run release`),
    verifies the registry copy, pushes the `v<version>` tag, creates the GitHub
