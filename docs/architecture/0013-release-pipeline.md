@@ -94,6 +94,13 @@ the root lockfile and the four `file:../..` fixture lockfiles. The package gate
 rejects a lockfile whose identity lags `package.json`, so a manual `npm version`
 cannot reach npm.
 
+Added 2026-11-28: the Version PR's command, `npm run version:release`, also sets
+the byte counts in the docs that carry the runtime artifact
+(`scripts/docs-contracts.ts --set-runtime-sizes`, after `npm run build:runtime`).
+The artifact carries the version. The Version PR for `3.0.0-rc.0`, five
+characters longer than `2.5.0`, failed the docs contract in five places by five
+bytes each and was corrected by hand; `3.0.0` moves the same five back.
+
 ### 6. The first release candidate freezes the scope (added 2026-09-11)
 
 From the first `v2.0.0-rc.*` tag until `2.0.0` is on npm, the branch takes

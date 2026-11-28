@@ -123,6 +123,31 @@ export function deliveryClaimViolations(claims: readonly DeliveryClaim[], file: 
     );
 }
 
+/** `143 383`: the docs group a byte count by thousands with a space. */
+const grouped = (value: number): string => String(value).replace(/\B(?=(\d{3})+$)/gu, ' ');
+
+/**
+ * `text` with every byte count that carries the runtime artifact set to what the code says. The artifact
+ * carries the package version, so a version of another length moves these counts and no others: the step
+ * that writes the version writes them too (`npm run version:release`), after the Version PR for
+ * `3.0.0-rc.0` failed this check by five bytes in five places. A count the artifact is no part of is left
+ * for a person to read.
+ */
+export function withRuntimeClaimsSet(text: string, facts: DeliveryFacts): string {
+  const moved = deliveryFamilies({ ...facts, runtime: facts.runtime + 1 });
+  let result = text;
+  deliveryFamilies(facts).forEach(([, pattern, expected], index) => {
+    if (moved[index]?.[2] === expected) return;
+    const spans = [...result.matchAll(new RegExp(pattern.source, `${pattern.flags}d`))]
+      .map((match) => match.indices?.[1])
+      .filter((span) => span !== undefined);
+    for (const [start, end] of spans.reverse()) {
+      result = result.slice(0, start) + grouped(expected) + result.slice(end);
+    }
+  });
+  return result;
+}
+
 /** `overheadBytes` of the row called `name` in the delivery budgets' source. */
 export function deliveryOverhead(source: string, name: string): number {
   const at = source.indexOf(`name: '${name}'`);

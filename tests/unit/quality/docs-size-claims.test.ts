@@ -11,6 +11,7 @@ import {
   deliveryOverhead,
   importCeilingViolations,
   sizeClaimViolations,
+  withRuntimeClaimsSet,
   type DeliveryFacts,
   type ImportCeiling,
 } from '../../../scripts/docs-size-claims';
@@ -131,6 +132,38 @@ describe('the delivery byte claims', () => {
 
   it('does not read a number the phrases do not name', () => {
     expect(violations('a 116 413-byte `<script>` element in a 258 227-byte response')).toEqual([]);
+  });
+});
+
+describe('the byte counts the version step sets', () => {
+  // A page as a version of another length leaves it: every count with the runtime in it is five
+  // short, and the bootstrap, which the runtime is no part of, is stale for a reason of its own.
+  const STALE = [
+    'overhead, plus the current 144 571-byte runtime artifact in the two rows that',
+    "| Astro static build, `mode: 'inline'` | the whole runtime | 144 727 | nothing decides |",
+    '| Next.js, `await LivePreviewScript(…)` for an authorized editor | the whole runtime | 158 880, twice | for comparison |',
+    'against 158 880 bytes for authorized inline delivery: about one per cent,',
+    '(ADR 0015), against 158 880 for authorized inline delivery. It fetches one',
+    'is 1 300 bytes\nin its direct script element',
+  ].join('\n');
+  const SET = [
+    'overhead, plus the current 144 576-byte runtime artifact in the two rows that',
+    "| Astro static build, `mode: 'inline'` | the whole runtime | 144 732 | nothing decides |",
+    '| Next.js, `await LivePreviewScript(…)` for an authorized editor | the whole runtime | 158 885, twice | for comparison |',
+    'against 158 885 bytes for authorized inline delivery: about one per cent,',
+    '(ADR 0015), against 158 885 for authorized inline delivery. It fetches one',
+    'is 1 300 bytes\nin its direct script element',
+  ].join('\n');
+
+  it('sets every count that carries the runtime artifact, and no other', () => {
+    expect(withRuntimeClaimsSet(STALE, facts)).toBe(SET);
+    expect(violations(SET)).toEqual([
+      'docs/x.md:6 says 1300 bytes for the Next.js bootstrap in the options, the code says 1344',
+    ]);
+  });
+
+  it('leaves a page that says what the code says as it is', () => {
+    expect(withRuntimeClaimsSet(SET, facts)).toBe(SET);
   });
 });
 
