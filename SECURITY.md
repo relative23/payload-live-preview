@@ -13,6 +13,30 @@
 published. 1.x receives security fixes for 90 days after 2.0.0, which was published on
 2026-09-14.
 
+## Verifying a release
+
+Every version since 1.0.1 is built and published by the release workflow of this repository
+([docs/architecture/0013-release-pipeline.md](docs/architecture/0013-release-pipeline.md)), and
+carries two things npm can check:
+
+- **The registry signature.** npm signs each archive it publishes. A verified signature says the
+  archive you installed is the one npm holds under this name and version, whichever mirror or
+  proxy it came through.
+- **The provenance attestation.** A statement in the SLSA format, signed through Sigstore and
+  entered in its public transparency log. It names this repository, the workflow file and the
+  commit that built the archive, and the archive's digest. A verified attestation says the archive
+  was built by that workflow from that commit, and not on someone's machine.
+
+In a project that has the package installed, one command checks both:
+
+```bash
+npm audit signatures
+```
+
+The package's page on npmjs.com shows the commit and the workflow file under "Provenance", and the
+tag `v<version>` in this repository points at the same commit. Neither check says the code is free
+of defects: they tie an archive to its source and to the pipeline that built it.
+
 ## Reporting a vulnerability
 
 Please report vulnerabilities privately — do not open a public issue.
