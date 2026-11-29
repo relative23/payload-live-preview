@@ -13,6 +13,7 @@ import {
   NPM_VERSION,
   MATRIX_SETUP,
   PAYLOAD_2_ADVISORIES,
+  BUILD_SETUP,
   PINNED_SETUP,
   SETUP_NODE,
   READ_ONLY,
@@ -374,7 +375,7 @@ export const BUILD: WorkflowSpec = {
       timeoutMinutes: 20,
       permissions: READ_ONLY,
       steps: [
-        ...PINNED_SETUP,
+        ...BUILD_SETUP,
         sourceDate('${{ github.sha }}', true),
         {
           run: 'npm run build',
