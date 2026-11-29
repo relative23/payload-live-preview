@@ -1,13 +1,15 @@
 #!/usr/bin/env node
 /**
- * The `pll` binary: `pll doctor <url>` and `pll doctor --v3 <path>` here,
- * `pll migrate <path>` in migrate/cli. Doctor exit codes: 0 no error-level
- * findings, 1 usage error or the URL or path could not be read, 2 at least one
- * error-level finding, 3 a call in the source that 3.0 changes.
+ * The `pll` binary: `pll doctor <url>`, `pll doctor --v3 <path>` and
+ * `pll doctor --updates` here, `pll migrate <path>` in migrate/cli. Doctor exit
+ * codes: 0 no error-level findings, 1 usage error or the URL, the path or the
+ * registry could not be read, 2 at least one error-level finding, 3 a call in
+ * the source that 3.0 changes, 4 a newer version on the registry.
  */
 import { runMigrateCommand } from '../migrate/cli';
 import { formatReport } from './format';
 import { describeFailure, redactToken, runDoctor, type DoctorFetch } from './probe';
+import { formatUpdates, readUpdates } from './updates';
 import { changesWithV3, formatV3Readiness, runV3Readiness } from './v3-readiness';
 
 interface ParsedArgs {
@@ -17,6 +19,10 @@ interface ParsedArgs {
   v2: boolean;
   /** The source path from `--v3`; with it the command reads source and probes nothing. */
   v3: string | undefined;
+  /** `--updates`: ask the registry which versions it holds, and probe and read nothing else. */
+  updates: boolean;
+  /** The registry from `--registry`, for `--updates` behind a mirror. */
+  registry: string | undefined;
   showHelp: boolean;
   unknown: string[];
   /** Headers for the preview probe, from every `--header`/`-H` and `--header-env`. */
@@ -112,6 +118,21 @@ function setSourcePath(parsed: ParsedArgs, path: string | undefined): void {
   parsed.v3 = path;
 }
 
+function setRegistry(parsed: ParsedArgs, url: string | undefined): void {
+  let protocol: string | undefined;
+  try {
+    protocol = url === undefined ? undefined : new URL(url).protocol;
+  } catch {
+    protocol = undefined;
+  }
+  if (url === undefined || (protocol !== 'https:' && protocol !== 'http:')) {
+    parsed.usageError ??=
+      'pll doctor: --registry takes the URL of an npm registry, such as --registry https://registry.npmjs.org/';
+    return;
+  }
+  parsed.registry = url;
+}
+
 function parseArgs(argv: readonly string[]): ParsedArgs {
   const parsed: ParsedArgs = {
     url: undefined,
@@ -119,6 +140,8 @@ function parseArgs(argv: readonly string[]): ParsedArgs {
     json: false,
     v2: false,
     v3: undefined,
+    updates: false,
+    registry: undefined,
     showHelp: false,
     unknown: [],
     headers: {},
@@ -136,7 +159,13 @@ function parseArgs(argv: readonly string[]): ParsedArgs {
       setSourcePath(parsed, argv[i + 1]);
       i += 1;
     } else if (token.startsWith('--v3=')) setSourcePath(parsed, token.slice('--v3='.length));
-    else if (token === '--admin' || token === '-a') {
+    else if (token === '--updates') parsed.updates = true;
+    else if (token === '--registry') {
+      setRegistry(parsed, argv[i + 1]);
+      i += 1;
+    } else if (token.startsWith('--registry=')) {
+      setRegistry(parsed, token.slice('--registry='.length));
+    } else if (token === '--admin' || token === '-a') {
       parsed.adminOrigin = argv[i + 1];
       i += 1;
     } else if (token.startsWith('--admin=')) parsed.adminOrigin = token.slice('--admin='.length);
@@ -171,6 +200,7 @@ Usage:
   pll doctor <url> [--admin <origin>] [--header <name: value>]... [--header-env <var>]...
              [--param <name>]... [--token-param <name>] [--json] [--v2]
   pll doctor --v3 <path> [--json]
+  pll doctor --updates [--registry <url>] [--json]
   pll migrate <path> [--write] [--only <id,id>]
 
 The URL is fetched twice: once as an ordinary visitor, without any intent
@@ -219,14 +249,22 @@ Options of pll doctor:
                         pll migrate rewrites, and the option names 3.0 refuses
                         at startup that are written where no codemod reaches.
                         Requires ts-morph.
+      --updates         Ask the npm registry which versions it holds under its
+                        dist-tags and say whether the installed one is behind.
+                        One request that names the package and nothing of the
+                        project. The package asks for this nowhere else: no
+                        build, server or page of it looks for updates.
+      --registry <url>  With --updates, the registry to ask in place of
+                        https://registry.npmjs.org/, such as a mirror.
   -h, --help            Show this help
 
 Exit codes of pll doctor:
   0  no error-level findings; with --v3, no call it could read changes
-  1  usage error, or the URL or path could not be read
+  1  usage error, or the URL, the path or the registry could not be read
   2  at least one error-level finding
   3  with --v3, at least one place that 3.0 changes: a call, a file pll migrate
      rewrites, or a name 3.0 refuses at startup
+  4  with --updates, the registry holds a newer version than the installed one
 
 pll migrate has its own options and exit codes: pll migrate --help
 
@@ -238,6 +276,7 @@ Examples:
   PLP_DOCTOR_HEADER="Cookie: payload-token=$PAYLOAD_TOKEN" \\
     pll doctor https://example.com/ --header-env PLP_DOCTOR_HEADER
   pll doctor --v3 ./src
+  pll doctor --updates
 `;
 
 function isAbsoluteUrl(value: string): boolean {
@@ -269,6 +308,30 @@ async function runSourceCheck(path: string, args: ParsedArgs): Promise<number> {
   return changesWithV3(report) ? 3 : 0;
 }
 
+/** `--updates`: the registry's dist-tags against the installed version, and nothing else. */
+async function runUpdatesCheck(
+  args: ParsedArgs,
+  fetchImpl: DoctorFetch | undefined,
+): Promise<number> {
+  if (args.url !== undefined || args.v3 !== undefined) {
+    process.stderr.write(
+      'pll doctor: --updates asks the registry and reads neither a URL nor source; run the checks one after the other\n',
+    );
+    return 1;
+  }
+  let report;
+  try {
+    report = await readUpdates({ registry: args.registry, fetchImpl });
+  } catch (error) {
+    process.stderr.write(`pll doctor: could not ask the registry: ${describeFailure(error)}\n`);
+    return 1;
+  }
+  process.stdout.write(
+    args.json ? `${JSON.stringify(report, undefined, 2)}\n` : formatUpdates(report),
+  );
+  return report.outdated ? 4 : 0;
+}
+
 /** @param fetchImpl Seam for tests; the bin shim never passes it. */
 export async function run(argv: readonly string[], fetchImpl?: DoctorFetch): Promise<number> {
   const [subcommand, ...rest] = argv;
@@ -292,6 +355,13 @@ export async function run(argv: readonly string[], fetchImpl?: DoctorFetch): Pro
   }
   if (args.usageError !== undefined) {
     process.stderr.write(`${args.usageError}\n`);
+    return 1;
+  }
+  if (args.updates) return runUpdatesCheck(args, fetchImpl);
+  if (args.registry !== undefined) {
+    process.stderr.write(
+      'pll doctor: --registry names the registry for --updates; add --updates\n',
+    );
     return 1;
   }
   if (args.v3 !== undefined) return runSourceCheck(args.v3, args);

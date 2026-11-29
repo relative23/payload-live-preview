@@ -20,9 +20,9 @@
     "vitest.stryker.config.ts"
   ],
   "totals": {
-    "files": 545,
-    "suites": 1050,
-    "tests": 4730,
+    "files": 546,
+    "suites": 1055,
+    "tests": 4762,
     "benchmarks": 12
   },
   "groups": {
@@ -63,9 +63,9 @@
       "benchmarks": 0
     },
     "unit": {
-      "files": 442,
-      "suites": 940,
-      "tests": 4303,
+      "files": 443,
+      "suites": 945,
+      "tests": 4335,
       "benchmarks": 0
     }
   },
@@ -2371,6 +2371,13 @@
       "group": "unit",
       "suites": 4,
       "tests": 11,
+      "benchmarks": 0
+    },
+    {
+      "path": "tests/unit/doctor/updates.test.ts",
+      "group": "unit",
+      "suites": 5,
+      "tests": 32,
       "benchmarks": 0
     },
     {

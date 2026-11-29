@@ -13,6 +13,9 @@
 published. 1.x receives security fixes for 90 days after 2.0.0, which was published on
 2026-09-14.
 
+The package does not look for updates by itself. From 3.0 on, `npx pll doctor --updates` asks
+the npm registry when you want to know, and says whether the installed version is behind.
+
 ## Verifying a release
 
 Every version since 1.0.1 is built and published by the release workflow of this repository
