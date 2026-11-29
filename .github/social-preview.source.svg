@@ -1,98 +1,74 @@
 <!--
-  Editable source of .github/social-preview.svg. Needs the fonts Barlow (Regular, SemiBold)
-  and IBM Plex Mono (Regular, Medium, SemiBold), both OFL, installed locally. Render:
-    inkscape social-preview.source.svg --export-text-to-path --export-plain-svg --export-filename=social-preview.svg
+  Editable source of .github/social-preview.svg: the text is live here and drawn as paths there.
+
+  Fonts, both under the SIL Open Font License 1.1: Barlow (Regular, SemiBold) from
+  https://github.com/jpt/barlow and IBM Plex Mono (Regular) from https://github.com/IBM/plex.
+  They need not be installed. A fontconfig file that names their folder is enough:
+    <fontconfig><dir>/path/to/the/fonts</dir></fontconfig>
+
+  Render, in this folder:
+    FONTCONFIG_FILE=/path/to/fonts.conf rsvg-convert -f svg social-preview.source.svg -o social-preview.svg
     rsvg-convert -w 2560 -h 1280 social-preview.svg -o social-preview.png
+
+  A link card shows the image at 640 x 320, half of this canvas: no text is smaller than 20 units.
+  Every statement comes from README.md, docs/hybrid.md, docs/compatibility.md or package.json and
+  changes with them. An XML comment cannot hold two hyphens in a row.
 -->
 <svg width="1280" height="640" viewBox="0 0 1280 640" xmlns="http://www.w3.org/2000/svg">
-  <defs>
-    <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto">
-      <path d="M0 0 L10 5 L0 10 Z" fill="#1b1b1b"/>
-    </marker>
-    <marker id="arrg" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto">
-      <path d="M0 0 L10 5 L0 10 Z" fill="#0f7b5f"/>
-    </marker>
-  </defs>
   <rect width="1280" height="640" fill="#fafaf8"/>
 
-  <!-- left column -->
-  <text x="64" y="88" font-family="IBM Plex Mono" font-weight="500" font-size="16" letter-spacing="0.4" fill="#1b1b1b">payload-live-preview</text>
-  <g font-family="Barlow" font-weight="600" font-size="52" letter-spacing="-0.6" fill="#1b1b1b">
-    <text x="64" y="186">Live preview</text>
-    <text x="64" y="238">for Payload CMS</text>
-    <text x="64" y="290">on server-rendered</text>
-    <text x="64" y="342">and static sites.</text>
+  <!-- what it is, and where it runs -->
+  <g font-family="Barlow" font-weight="600" font-size="72" letter-spacing="-1.2" fill="#1b1b1b">
+    <text x="60" y="114">Live preview for Payload CMS</text>
+    <text x="60" y="192">on server-rendered and static sites.</text>
   </g>
-  <text x="64" y="398" font-family="Barlow" font-size="19" fill="#5f6663">Astro · Next.js · SvelteKit · Nuxt · plain HTML</text>
-  <text x="64" y="556" font-family="Barlow" font-size="19" fill="#5f6663">strict by default · zero dependencies</text>
-  <path d="M560 64 V576" stroke="#d9ddda" stroke-width="1"/>
+  <text x="64" y="238" font-family="Barlow" font-size="24" fill="#5f6663">One runtime for Astro, Next.js, SvelteKit, Nuxt and plain HTML.</text>
 
-  <!-- row 1: admin -> runtime -->
-  <rect x="600" y="110" width="184" height="84" rx="4" fill="#ffffff" stroke="#1b1b1b" stroke-width="1.25"/>
-  <path d="M600 114 Q600 110 604 110 H780 Q784 110 784 114 V136 H600 Z" fill="#eef2ef"/>
-  <path d="M600 136 H784" stroke="#1b1b1b" stroke-width="1"/>
-  <text x="612" y="128" font-family="Barlow" font-weight="600" font-size="14" fill="#1b1b1b">Payload admin</text>
-  <rect x="724" y="115" width="52" height="16" rx="8" fill="none" stroke="#0f7b5f" stroke-width="1"/>
-  <text x="750" y="127" text-anchor="middle" font-family="IBM Plex Mono" font-weight="500" font-size="10.5" fill="#0f7b5f">editing</text>
-  <text x="612" y="154" font-family="Barlow" font-size="12.5" fill="#5f6663">Title</text>
-  <rect x="612" y="160" width="160" height="26" rx="3" fill="#fafaf8" stroke="#b8bfbb" stroke-width="1"/>
-  <text x="620" y="178" font-family="IBM Plex Mono" font-size="13" fill="#1b1b1b">Summer sale <tspan fill="#0f7b5f" font-weight="600">2026</tspan></text>
-  <rect x="745.8" y="165" width="1.5" height="17" fill="#0f7b5f"/>
+  <!-- how an edit reaches the page: the admin's split view, the form on the left, the framed page on the right -->
+  <rect x="64" y="284" width="1152" height="236" rx="6" fill="#ffffff"/>
+  <path d="M64 328 H280 V520 H70 Q64 520 64 514 Z" fill="#f3f5f2"/>
+  <path d="M64 290 Q64 284 70 284 H1210 Q1216 284 1216 290 V328 H64 Z" fill="#e8ece9"/>
+  <path d="M64 328 H1216 M280 284 V520" fill="none" stroke="#1b1b1b" stroke-width="1"/>
+  <rect x="64" y="284" width="1152" height="236" rx="6" fill="none" stroke="#1b1b1b" stroke-width="2"/>
 
-  <path d="M786 152 H816" stroke="#1b1b1b" stroke-width="1.5" marker-end="url(#arr)"/>
-  <text x="801" y="104" text-anchor="middle" font-family="IBM Plex Mono" font-size="11.5" fill="#5f6663">postMessage</text>
-
-  <rect x="820" y="110" width="184" height="84" rx="4" fill="#ffffff" stroke="#1b1b1b" stroke-width="1.25"/>
-  <path d="M820 114 Q820 110 824 110 H1000 Q1004 110 1004 114 V136 H820 Z" fill="#eef2ef"/>
-  <path d="M820 136 H1004" stroke="#1b1b1b" stroke-width="1"/>
-  <text x="832" y="128" font-family="Barlow" font-weight="600" font-size="14" fill="#1b1b1b">Runtime in the iframe</text>
-  <text x="832" y="158" font-family="Barlow" font-size="13" fill="#5f6663"><tspan font-family="IBM Plex Mono" font-size="11.5">allowedOrigins</tspan> checked</text>
-  <text x="832" y="178" font-family="Barlow" font-size="13" fill="#5f6663">one strategy per changed field</text>
-
-  <!-- outputs -->
-  <path d="M868 196 C868 300, 695 292, 695 376" fill="none" stroke="#0f7b5f" stroke-width="1.5" marker-end="url(#arrg)"/>
-  <path d="M912 196 V256" fill="none" stroke="#0f7b5f" stroke-width="1.5" marker-end="url(#arrg)"/>
-  <path d="M912 326 V376" fill="none" stroke="#0f7b5f" stroke-width="1.5" marker-end="url(#arrg)"/>
-  <path d="M956 196 C956 300, 1123 292, 1123 376" fill="none" stroke="#0f7b5f" stroke-width="1.5" marker-end="url(#arrg)"/>
-  <g font-family="IBM Plex Mono" font-weight="600" font-size="12" fill="#0f7b5f">
-    <text x="762" y="262" text-anchor="end">patch</text>
-    <text x="1064" y="262">route</text>
+  <g font-family="Barlow" font-weight="600" font-size="22" fill="#1b1b1b">
+    <text x="88" y="314">Payload admin</text>
+    <text x="328" y="314">The page in the preview frame</text>
   </g>
-  <text x="922" y="232" font-family="IBM Plex Mono" font-size="11.5" fill="#5f6663">fragment · POST fields</text>
-  <text x="922" y="358" font-family="IBM Plex Mono" font-size="11.5" fill="#5f6663">HTML</text>
+  <text x="1192" y="314" text-anchor="end" font-family="Barlow" font-size="20" fill="#5f6663">one strategy per binding</text>
 
-  <!-- your server -->
-  <rect x="820" y="258" width="184" height="66" rx="4" fill="#ffffff" stroke="#1b1b1b" stroke-width="1.25" stroke-dasharray="4 3"/>
-  <text x="832" y="280" font-family="Barlow" font-weight="600" font-size="14" fill="#1b1b1b">Your server</text>
-  <text x="832" y="298" font-family="Barlow" font-size="13" fill="#5f6663"><tspan font-family="IBM Plex Mono" font-size="11.5">authorizePreview</tspan>, then</text>
-  <text x="832" y="315" font-family="Barlow" font-size="13" fill="#5f6663">renders the boundary</text>
+  <!-- the field being typed in, and what the admin posts -->
+  <g font-family="Barlow" font-size="20" fill="#5f6663">
+    <text x="88" y="386">Title</text>
+    <text x="256" y="386" text-anchor="end">unsaved</text>
+  </g>
+  <rect x="88" y="400" width="168" height="48" rx="4" fill="#ffffff" stroke="#868f8a" stroke-width="1"/>
+  <text x="100" y="432" font-family="Barlow" font-size="22" fill="#1b1b1b">Summer <tspan font-weight="600" fill="#0f7b5f">menu</tspan></text>
+  <rect x="239" y="411" width="2" height="27" fill="#0f7b5f"/>
+  <text x="88" y="476" font-family="IBM Plex Mono" font-size="20" fill="#1b1b1b">postMessage</text>
 
-  <!-- the page -->
-  <rect x="600" y="380" width="616" height="180" rx="4" fill="#ffffff" stroke="#1b1b1b" stroke-width="1.25"/>
-  <path d="M600 384 Q600 380 604 380 H1212 Q1216 380 1216 384 V408 H600 Z" fill="#eef2ef"/>
-  <path d="M600 408 H1216" stroke="#1b1b1b" stroke-width="1"/>
-  <text x="612" y="399" font-family="Barlow" font-weight="600" font-size="14" fill="#1b1b1b">The page</text>
-  <rect x="1162" y="386" width="42" height="16" rx="8" fill="#0f7b5f"/>
-  <text x="1183" y="398" text-anchor="middle" font-family="IBM Plex Mono" font-weight="500" font-size="10.5" fill="#ffffff">live</text>
-  <path d="M790 408 V526 M1030 408 V526 M600 526 H1216" stroke="#d9ddda" stroke-width="1"/>
+  <!-- the edit crosses into the frame and takes one of three ways -->
+  <path d="M256 424 H308 M300 424 V368 Q300 360 308 360 M300 424 V480 Q300 488 308 488" fill="none" stroke="#0f7b5f" stroke-width="2"/>
+  <path d="M307 354.5 L317 360 L307 365.5 Z M307 418.5 L317 424 L307 429.5 Z M307 482.5 L317 488 L307 493.5 Z" fill="#0f7b5f"/>
 
-  <g font-family="IBM Plex Mono" font-size="11.5" fill="#5f6663">
-    <text x="612" y="432">&lt;h1 data-payload-field&gt;</text>
-    <text x="802" y="432">&lt;section data-payload-fragment&gt;</text>
-    <text x="1042" y="432">&lt;head&gt;</text>
+  <path d="M328 392 H1192 M328 456 H1192" fill="none" stroke="#d9ddda" stroke-width="1"/>
+  <g font-family="Barlow" font-weight="600" font-size="30" fill="#0f7b5f">
+    <text x="328" y="369">patch</text>
+    <text x="328" y="433">fragment</text>
+    <text x="328" y="497">route</text>
   </g>
-  <g font-family="Barlow" font-weight="600" font-size="16" fill="#1b1b1b">
-    <text x="612" y="468">Summer sale <tspan fill="#0f7b5f">2026</tspan></text>
-    <text x="802" y="468">Hero, rendered again</text>
-    <text x="1042" y="468">Title, meta</text>
+  <g font-family="IBM Plex Mono" font-size="20" fill="#1b1b1b">
+    <text x="472" y="369">data-payload-field</text>
+    <text x="472" y="433">data-payload-fragment</text>
+    <text x="472" y="497">&lt;head&gt;<tspan font-family="Barlow">, unbound fields</tspan></text>
   </g>
-  <g font-family="Barlow" font-size="13" fill="#0f7b5f">
-    <text x="612" y="494">patched in place</text>
-    <text x="612" y="512">focus and caret kept</text>
-    <text x="802" y="494">morphed in</text>
-    <text x="802" y="512">visitor state kept</text>
-    <text x="1042" y="494">route refreshed once</text>
-    <text x="1042" y="512">scroll and focus kept</text>
+  <g font-family="Barlow" font-size="22" fill="#1b1b1b">
+    <text x="744" y="369">one element, written in place by the runtime</text>
+    <text x="744" y="433">one component, rendered again by your server</text>
+    <text x="744" y="497">the whole route, refreshed by the router or a GET</text>
   </g>
-  <text x="612" y="546" font-family="Barlow" font-size="13" fill="#5f6663">No rebuild, no reload; every write escaped or sanitized.</text>
+
+  <!-- how to get it, and what it needs -->
+  <text x="64" y="576" font-family="IBM Plex Mono" font-size="20" fill="#1b1b1b">npm install payload-live-preview</text>
+  <text x="1216" y="576" text-anchor="end" font-family="Barlow" font-size="20" fill="#5f6663">Payload 3.90+ and 4.x pre-releases · Node 24+ · no direct dependencies</text>
 </svg>
