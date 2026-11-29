@@ -22,7 +22,7 @@
   "totals": {
     "files": 545,
     "suites": 1050,
-    "tests": 4727,
+    "tests": 4728,
     "benchmarks": 12
   },
   "groups": {
@@ -65,7 +65,7 @@
     "unit": {
       "files": 442,
       "suites": 940,
-      "tests": 4300,
+      "tests": 4301,
       "benchmarks": 0
     }
   },
@@ -2587,7 +2587,7 @@
       "path": "tests/unit/fragment/route.test.ts",
       "group": "unit",
       "suites": 5,
-      "tests": 16,
+      "tests": 17,
       "benchmarks": 0
     },
     {
