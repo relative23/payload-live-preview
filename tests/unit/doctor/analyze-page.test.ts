@@ -30,8 +30,8 @@ describe('a missing inline runtime is not automatically a fault', () => {
   });
 
   it('names a preview behind authorizePreview as a reading, and how to send its credentials', () => {
-    // The strict 2.0 default answers a request without credentials exactly like
-    // a page that never injects, so the audit has to say so and offer the way in.
+    // A preview behind authorizePreview answers a request without credentials exactly
+    // like a page that never injects, so the audit has to say so and offer the way in.
     const report = analyzeProbe(withPreview('<h1 data-payload-field="title">t</h1>'), context);
     const finding = report.findings.find((f) => f.code === 'LP0701');
     expect(finding?.detail).toContain('authorizePreview');

@@ -208,7 +208,8 @@ Options of pll doctor:
                         Treated like previewToken: dropped from the visitor
                         request, counted as the credential, never printed.
       --json            Emit the report as JSON instead of text
-      --v2              Also check the page against the 2.0 readiness table
+      --v2              Also report which of the four runtime defaults that 2.0
+                        changed the page still runs with its 1.x value
       --v3 <path>       Read the source under <path> instead of a URL and list,
                         by row of the 3.0 ledger (ADR 0007), the calls of the
                         package that 3.0 changes, with file and line. It reads

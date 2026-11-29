@@ -440,8 +440,8 @@ export function analyzeProbe(
             detail:
               `The preview request returned ${String(preview.status)} without the inline ` +
               'runtime. Three readings, and this audit cannot tell them apart from the response ' +
-              'alone: a preview behind authorizePreview — the strict 2.0 default — which answers ' +
-              'a request without credentials exactly like this, an adapter that did not recognise ' +
+              'alone: a preview behind authorizePreview, which answers a request without credentials ' +
+              'exactly like this, an adapter that did not recognise ' +
               'the request as a preview, or a consumer that starts LivePreviewClient itself.',
             remedy:
               "To audit a gated preview, send what an editor's browser sends: " +
