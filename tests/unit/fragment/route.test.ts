@@ -156,6 +156,33 @@ describe('refresh', () => {
     expect(fetchFn).toHaveBeenCalledTimes(1);
   });
 
+  it('refuses one millisecond before the window ends and refreshes at its end', async () => {
+    const fetchFn = vi.fn<FetchLike>(() => Promise.resolve(html('<p></p>')));
+    const retries: number[] = [];
+    const strategy = createRouteStrategy({
+      fetch: fetchFn,
+      location: { href: 'https://site.example.com/' },
+      window: { scrollX: 0, scrollY: 0, scrollTo: () => {} },
+      minIntervalMs: 1_000,
+    });
+    // On the real clock two calls land a varying number of milliseconds apart,
+    // so the end of the window is met by chance; the clock is pinned for it.
+    const clock = vi.spyOn(Date, 'now');
+    try {
+      clock.mockReturnValue(50_000);
+      expect(await strategy.refresh(context())).toBe('partial');
+      clock.mockReturnValue(50_999);
+      const early = context({ revision: 4, retryAfter: (delayMs) => retries.push(delayMs) });
+      expect(await strategy.refresh(early)).toBe('refused');
+      expect(retries).toEqual([1]);
+      clock.mockReturnValue(51_000);
+      expect(await strategy.refresh(context({ revision: 5 }))).toBe('partial');
+      expect(fetchFn).toHaveBeenCalledTimes(2);
+    } finally {
+      clock.mockRestore();
+    }
+  });
+
   it('fails with LP0802 on a non-HTML answer and LP0801 on a network error; abort is superseded', async () => {
     logs.length = 0;
     const base = {
