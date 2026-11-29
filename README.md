@@ -6,7 +6,7 @@
 [![Payload 3.x / 4.x beta](https://img.shields.io/badge/Payload-3.x%20%2F%204.x%20beta-black)](#compatibility)
 [![npm](https://img.shields.io/npm/v/payload-live-preview?color=cb3837&logo=npm)](https://www.npmjs.com/package/payload-live-preview)
 
-![The Payload admin posts every keystroke; the runtime in the preview iframe patches the bound element in place, has your server render a fragment boundary, or refreshes the route](.github/social-preview.png)
+![Live preview for Payload CMS on server-rendered and static sites: the Payload admin posts an unsaved edit to the page in its preview frame, where the runtime patches the bound element in place, has your server render the fragment boundary again, or refreshes the whole route](.github/social-preview.png)
 
 > **Live preview for Payload CMS on server-rendered and static sites** — Astro, Next.js, SvelteKit, Nuxt and plain HTML.
 
