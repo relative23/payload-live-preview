@@ -196,6 +196,14 @@ PLP_DOCTOR_HEADER="Cookie: payload-token=$PAYLOAD_TOKEN" \
 project's source, not a deployment, and lists the calls that 3.0 changes. See
 [Upgrading to 3.0](migration.md#list-the-places-pll-doctor---v3).
 
+`pll doctor --updates` is a third: it asks the npm registry which versions the
+package has under its dist-tags and says whether the installed one is behind,
+with the command that installs the newer one. It exits `4` when the installed
+version is behind and `0` when it is not; a pre-release ahead of a release is
+named and does not count. The request names the package and nothing of your
+project, and only this command makes it: no build, server or page of the
+package looks for updates. Behind a mirror, name it with `--registry <url>`.
+
 Run a command that carries a credential as `node_modules/.bin/pll`, with the
 credential in an environment variable. npm 12's `npx` and `npm exec` print the
 command line they run, as `npm notice run 'pll' doctor … --header Cookie:
