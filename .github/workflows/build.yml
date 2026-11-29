@@ -21,9 +21,11 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
+      # The Node the release workflow verifies the archive with: its publish job is main's
+      # (ADR 0013 §11), and the package gate refuses an archive another Node built.
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
-          node-version: 22.23.2
+          node-version: 24.22.3
           cache: npm
       - name: Use repository npm version
         run: npm install --global "$(node -p "require('./package.json').packageManager")"

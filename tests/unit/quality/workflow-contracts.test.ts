@@ -381,10 +381,10 @@ describe('workflow contracts', () => {
     {
       label: 'a floating build Node version',
       file: 'build.yml',
-      original: 'node-version: 22.23.2',
-      replacement: 'node-version: 22',
+      original: 'node-version: 24.22.3',
+      replacement: 'node-version: 24',
       violation:
-        'build.yml job build step uses actions/setup-node with.node-version is not "22.23.2"',
+        'build.yml job build step uses actions/setup-node with.node-version is not "24.22.3"',
     },
     {
       label: 'a publish job that ignores the gate',

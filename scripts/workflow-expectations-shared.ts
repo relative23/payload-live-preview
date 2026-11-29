@@ -8,6 +8,15 @@ export const PINNED_NODE: StepSpec = {
   uses: 'actions/setup-node',
   with: { 'node-version': '22.23.2' },
 };
+/**
+ * The Node of the build job alone. The release workflow is main's, byte for byte (ADR 0013
+ * §11), and verifies the archive with this Node; the archive's manifest names the Node that
+ * built it, and the package gate refuses another one.
+ */
+export const BUILD_NODE: StepSpec = {
+  uses: 'actions/setup-node',
+  with: { 'node-version': '24.22.3' },
+};
 export const NPM_VERSION: StepSpec = {
   run: 'npm install --global "$(node -p "require(\'./package.json\').packageManager")"',
 };
@@ -44,6 +53,7 @@ export const FIXTURE_CACHE: StepSpec = {
 export const SETUP = [CHECKOUT, SETUP_NODE, NPM_VERSION, NPM_CI] as const;
 export const MATRIX_SETUP = [CHECKOUT, SETUP_NODE, NPM_VERSION_WHERE_SUPPORTED, NPM_CI] as const;
 export const PINNED_SETUP = [CHECKOUT, PINNED_NODE, NPM_VERSION, NPM_CI] as const;
+export const BUILD_SETUP = [CHECKOUT, BUILD_NODE, NPM_VERSION, NPM_CI] as const;
 export const FIXTURE_SETUP = [CHECKOUT, FIXTURE_CACHE, NPM_VERSION, NPM_CI] as const;
 export const READ_ONLY = { contents: 'read' } as const;
 export const RELEASE_PUSH =
