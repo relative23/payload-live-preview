@@ -7,12 +7,19 @@ runs on Node 24 with Payload 3.90.0 or newer, or Payload 4. Take the upgrade in
 this order:
 
 1. Bring the project to [what 3.0 runs on](#what-30-runs-on).
-2. List the places 3.0 changes: `npx pll doctor --v3 ./src`.
-3. Let the codemods rewrite what they can: `npx pll migrate ./src --write`.
-4. Go through what is left with [the table](#what-changed-and-what-to-write).
-5. Start the project. A name that is gone fails the import or the type check,
-   and [what a JavaScript config still passes](#what-30-refuses-at-startup) is
-   refused at startup with the reason.
+2. Install 3.0, and `ts-morph` for the two tools below, which read the source
+   with it: `npm install payload-live-preview@3` (`@rc` while 3.0 is a release
+   candidate) and `npm install --save-dev ts-morph`. The codemods for 3.0 are in
+   the `pll` of 3.0: the one of 2.x has none of them and reports nothing to do.
+3. List the places 3.0 changes: `npx pll doctor --v3 ./src`.
+4. Let the codemods rewrite what they can: `npx pll migrate ./src --write`.
+5. Go through what is left with [the table](#what-changed-and-what-to-write).
+6. Start the project and open a preview. A name that is gone fails the import
+   or the type check, and
+   [what a JavaScript config still passes](#what-30-refuses-at-startup) is
+   refused at startup with the reason: on the server by the adapter, in the
+   browser by the client, where the page's console has the sentence and the
+   preview does not start.
 
 The ADR 0007 ledger has every row with its reasoning.
 
@@ -34,8 +41,9 @@ and gets fixes until 3.1.0 is published ([SECURITY.md](../SECURITY.md)).
 ### List the places: `pll doctor --v3`
 
 `pll doctor --v3` reads the source and lists every call of the package that 3.0
-changes, by ledger row, with file and line. Run it on 2.x before the upgrade or
-on 3.0 after it:
+changes, by ledger row, with file and line. The doctor of 2.5 has the rows; the
+one of 3.0 also names the files `pll migrate` rewrites and the option names 3.0
+refuses at startup that no codemod reaches, so run it once 3.0 is installed:
 
 ```sh
 npx pll doctor --v3 ./src
@@ -70,6 +78,29 @@ It knows the rows a call can show:
   integration without `mode` (row 33).
 - An integration, an adapter or `generateInlineScript()` given `runtime`, the
   lean artifact (row 37).
+
+After the rows it prints two more lists:
+
+```text
+`pll migrate` has work in 2 file(s):
+  cms/preview/urls.ts  move-payload-entry
+  web/middleware.ts  rename-disable-switches
+  Run `npx pll migrate ./src --write` with payload-live-preview 3 installed: the entry moves and the switch rename are codemods of 3.0.
+
+Refused at startup, and written where no codemod reaches (ADR 0007, rows 19 and 38):
+  `disableVisibilityGate`: write `enableVisibilityGate`, with the value turned round
+    web/lib/preview-runtime.ts:60
+    web/lib/preview-runtime.ts:123
+  These reach the package through an object of the project (a type of its own, JSON, a function), which the type check lets pass. Rename each by hand.
+```
+
+The second list is for a project that builds its options in an object of its
+own and spreads it into the call: the type check passes, because a spread may
+carry a name the package's type no longer has, and no codemod follows the
+object. It is found by its name, in every source file under the path, in a
+file that does not import the package too; a folder whose name starts with a
+dot, `build` and `out` are left out as build output. The exit code is `3` when
+a row, a file for `pll migrate` or such a name is listed.
 
 It reads options that are written at the call, in a `const` of the same file,
 or in a `const` that a relative import names, and it reads both sides of a

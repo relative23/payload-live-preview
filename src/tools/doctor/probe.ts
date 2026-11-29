@@ -161,14 +161,17 @@ export function lowercaseHeaders(headers: Headers): Record<string, string> {
   return out;
 }
 
-/** The error's message plus its cause's, which is where undici puts `self-signed certificate` and friends. */
+/**
+ * The error's message plus its cause's, which is where undici puts `self-signed certificate` and
+ * friends. Of a cause in several lines the first: Node's "Cannot find module" goes on with its
+ * require stack, which a missing `ts-morph` printed after the sentence that names the remedy.
+ */
 export function describeFailure(error: unknown): string {
   if (!(error instanceof Error)) return String(error);
-  const cause = error.cause;
-  if (cause instanceof Error && cause.message !== '' && !error.message.includes(cause.message)) {
-    return `${error.message} (${cause.message})`;
-  }
-  return error.message;
+  const cause = error.cause instanceof Error ? (error.cause.message.split('\n')[0] ?? '') : '';
+  return cause !== '' && !error.message.includes(cause)
+    ? `${error.message} (${cause})`
+    : error.message;
 }
 
 async function readBody(response: Response, limit: number): Promise<string> {
