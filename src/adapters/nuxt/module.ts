@@ -6,7 +6,7 @@
  * export default defineNuxtConfig({
  *   modules: ['payload-live-preview/nuxt-module'],
  *   livePreview: {
- *     // The hook travels by reference (ADR 0024); the strict default holds.
+ *     // The hook travels by reference (ADR 0024); the module does not start without one.
  *     authorizePreviewModule: './server/utils/live-preview-auth',
  *     allowedOrigins: [process.env.PUBLIC_PAYLOAD_ADMIN_ORIGIN!],
  *   },
@@ -60,8 +60,8 @@ export type LivePreviewModuleOptions = Omit<
   'authorizePreview' | 'shouldInject'
 > & {
   /**
-   * A server module whose default export is the `authorizePreview` hook, so
-   * the strict default holds (ADR 0024). A path beginning with `./` is
+   * A server module whose default export is the `authorizePreview` hook the
+   * handler requires (ADR 0024). A path beginning with `./` is
    * relative to the project root and an alias such as `~/` is Nuxt's own; the
    * module names the file either one points at, with its extension. A package
    * specifier is passed to Nitro unchanged.

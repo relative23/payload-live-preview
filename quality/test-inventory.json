@@ -22,7 +22,7 @@
   "totals": {
     "files": 545,
     "suites": 1050,
-    "tests": 4728,
+    "tests": 4730,
     "benchmarks": 12
   },
   "groups": {
@@ -65,7 +65,7 @@
     "unit": {
       "files": 442,
       "suites": 940,
-      "tests": 4301,
+      "tests": 4303,
       "benchmarks": 0
     }
   },
@@ -816,7 +816,7 @@
       "path": "tests/unit/adapters/astro-integration.test.ts",
       "group": "unit",
       "suites": 3,
-      "tests": 20,
+      "tests": 22,
       "benchmarks": 0
     },
     {

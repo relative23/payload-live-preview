@@ -393,7 +393,7 @@ What is proven about the Payload wire protocol, from the outside in:
    the collection kept only the save.
    `nextjs-production`, `sveltekit-production` and `nuxt-production` are the
    Next.js, SvelteKit and Nuxt session targets built for production and served
-   behind TLS. Strict mode accepts only https admin origins there, so the admin
+   behind TLS. An adapter accepts only https admin origins there, so the admin
    is reached through an HTTPS front too, and the preview's server asks it who
    the editor is through that front, trusting its throw-away certificate.
    `findings` frames `examples/pure-html/dist/findings.html` from an admin with a

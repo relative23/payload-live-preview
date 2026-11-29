@@ -1,7 +1,8 @@
 /**
  * What an adapter refuses at startup, so a misconfiguration fails the process
  * rather than a public response (ADR 0006). 2.x called it `strict` and could
- * switch it off; 3.0 has no other mode (ADR 0007, row 36).
+ * switch it off; 3.0 has no other mode (ADR 0007, row 36), so a message names
+ * the option at fault and no mode.
  */
 
 import { isDevelopmentProcess, warnOnce } from '@/runtime/types/dev-warning';
@@ -11,7 +12,7 @@ import { resolvePolicyOptions, type PreviewPolicyOptions } from './policy-option
 export function assertStrictConfiguration(options: PreviewPolicyOptions): void {
   if (typeof options.authorizePreview !== 'function') {
     throw new Error(
-      'payload-live-preview: strict mode requires `authorizePreview` — response changes ' +
+      'payload-live-preview: `authorizePreview` is required — response changes ' +
         'must be gated on a verified context, not on intent (ADR 0006). Pass a hook that returns ' +
         '`authorizePreviewRequest(request, strategy)` from `payload-live-preview/server` ' +
         '(docs/authorization.md).',
@@ -20,14 +21,14 @@ export function assertStrictConfiguration(options: PreviewPolicyOptions): void {
   const origins = options.allowedOrigins ?? [];
   if (origins.length === 0) {
     throw new Error(
-      'payload-live-preview: strict mode requires explicit, non-empty `allowedOrigins`. Name the ' +
+      'payload-live-preview: `allowedOrigins` is required and may not be empty. Name the ' +
         "origin of the Payload admin, as in `allowedOrigins: ['https://cms.example.com']`.",
     );
   }
   const plain = origins.filter((origin) => !isHttpsOrigin(origin));
   if (plain.length > 0 && !isDevelopmentProcess()) {
     throw new Error(
-      `payload-live-preview: strict mode requires https admin origins in production; got "${plain[0]}". ` +
+      `payload-live-preview: \`allowedOrigins\` takes https origins in production; got "${plain[0]}". ` +
         'Name the https origin of the admin; http passes only where `NODE_ENV` is not `production`.',
     );
   }
@@ -38,20 +39,20 @@ export function assertStrictConfiguration(options: PreviewPolicyOptions): void {
   if (plain.length > 0 && env?.['NODE_ENV'] === undefined) {
     warnOnce(
       'strict-http-without-node-env',
-      `strict mode accepted ${plain.map((origin) => `"${origin}"`).join(', ')} because \`NODE_ENV\` ` +
+      `the adapter accepted ${plain.map((origin) => `"${origin}"`).join(', ')} because \`NODE_ENV\` ` +
         'is not set, which it treats as development. Set `NODE_ENV=production` on a production ' +
-        'server, and strict mode requires https admin origins there.',
+        'server, where `allowedOrigins` takes https origins only.',
     );
   }
   if (resolvePolicyOptions(options).previewSignals.includes('referer')) {
     throw new Error(
-      "payload-live-preview: strict mode disables referrer trust; remove 'referer' from " +
-        '`previewSignals`.',
+      "payload-live-preview: `previewSignals` may not hold 'referer': the referrer is not " +
+        'trusted as a preview signal. Remove it.',
     );
   }
 }
 
-/** Unparseable is not https: strict mode may not fall through to "fine". */
+/** Unparseable is not https: the check may not fall through to "fine". */
 function isHttpsOrigin(origin: string): boolean {
   try {
     return new URL(origin).protocol === 'https:';

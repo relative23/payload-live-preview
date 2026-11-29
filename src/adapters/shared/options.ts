@@ -18,9 +18,8 @@ export type PreviewAuthorizationHookResult =
 
 export interface PreviewAdapterOptions<Req = Request> {
   /**
-   * Payload admin origins allowed to post updates into the page and, with the
-   * `referer` signal, to count as intent. Required and `https:` under
-   * `strict`. Not HTTP authorization.
+   * Payload admin origins allowed to post updates into the page. Required, and
+   * `https:` in production. Not HTTP authorization.
    */
   readonly allowedOrigins?: readonly string[];
   /** Payload server origin; updates are then re-fetched through its REST API, which needs an explicit `mergeDepth`. */
@@ -157,8 +156,8 @@ export interface PreviewAdapterOptions<Req = Request> {
    * Verify an intent-bearing request before anything privileged is decided:
    * return the result of `authorizePreviewRequest()` (or its context), and
    * anything else refuses injection, CSP changes and nonce exposure
-   * regardless of `autoInject` and `shouldInject`. Required under `strict`.
-   * See ADR 0006.
+   * regardless of `autoInject` and `shouldInject`. Required: an adapter does
+   * not start without it. See ADR 0006.
    */
   readonly authorizePreview?: (
     request: Req,

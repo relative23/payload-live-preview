@@ -193,6 +193,36 @@ describe('livePreview integration — middleware mode', () => {
     expect(moduleSource).not.toContain('"mode"');
   });
 
+  it('refuses the hook itself in middleware mode, naming the reference first', () => {
+    const integration = livePreview(untyped({ mode: 'middleware', authorizePreview: () => null }));
+    expect(() => {
+      integration.hooks['astro:config:setup'](makeSetupContext());
+    }).toThrow(
+      "payload-live-preview: `authorizePreview` cannot be used with mode 'middleware' — " +
+        'options are serialized into the build. Name the module that exports the hook in ' +
+        '`authorizePreviewModule` (ADR 0024), or compose `createLivePreviewMiddleware()` ' +
+        'in your own `src/middleware.ts`.',
+    );
+  });
+
+  it('says which hooks an Astro without them lacks, and names a mode that needs neither', () => {
+    const integration = livePreview({
+      mode: 'middleware',
+      authorizePreviewModule: './src/authorize.ts',
+      allowedOrigins: [ADMIN],
+    });
+    for (const missing of ['addMiddleware', 'updateConfig'] as const) {
+      const { [missing]: _left, ...ctx } = makeSetupContext();
+      expect(() => {
+        integration.hooks['astro:config:setup'](ctx);
+      }).toThrow(
+        "payload-live-preview: mode 'middleware' needs Astro's addMiddleware and updateConfig " +
+          "hooks, which this Astro does not have. Upgrade Astro, or set `mode: 'inline'`, " +
+          'which needs neither.',
+      );
+    }
+  });
+
   it('rejects shouldInject in middleware mode (not serializable)', () => {
     const integration = livePreview(untyped({ mode: 'middleware', shouldInject: () => true }));
     expect(() => {

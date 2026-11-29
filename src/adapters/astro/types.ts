@@ -27,7 +27,7 @@ export interface LivePreviewAstroOptions extends Omit<
   readonly mode?: 'inline' | 'loader' | 'middleware';
   /**
    * `mode: 'middleware'` only: a server module whose default export is the
-   * `authorizePreview` hook, so the strict default holds (ADR 0024). A path
+   * `authorizePreview` hook the middleware requires (ADR 0024). A path
    * beginning with `./` is relative to the project root; a package or alias
    * specifier is passed to Vite unchanged.
    */
