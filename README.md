@@ -62,6 +62,16 @@ While 3.0 is a release candidate, that command installs 2.5.x, which this page d
 
 The root `payload-live-preview` carries the client, the inline script generator, the renderers and the built-in plugins. `payload-live-preview/client` is the same without the script generator and the server helpers: everything that runs in a browser, for a page that loads the entry without a bundler. `payload-live-preview/plugin` configures Payload's root Live Preview panel and also exports the lower-level URL builder, `buildLivePreviewUrl()`. `payload-live-preview/astro`, `/nextjs`, `/sveltekit` and `/nuxt` hold one framework adapter each; `/nuxt-module` registers the Nuxt one from `nuxt.config.ts` and takes `authorizePreview` by module reference, `authorizePreviewModule` ([docs/nuxt.md](docs/nuxt.md)). `payload-live-preview/server` is the privileged surface for server code: `definePreview()`, `authorizePreviewRequest()`, `issuePreviewToken()` and `createPreviewBindings()`. Every focused entry is listed in [docs/options.md](docs/options.md).
 
+### Verifying a release
+
+Every version since 1.0.1 is built and published by this repository's release workflow, and npm records where it came from. In a project that has the package installed, npm checks it:
+
+```bash
+npm audit signatures
+```
+
+It verifies npm's registry signature, which says the archive is the one published under this name and version, and the provenance attestation, which says that archive was built by this repository's release workflow from the commit its tag points at. What the two cover, and what neither does: [SECURITY.md](SECURITY.md#verifying-a-release).
+
 ## Configure Payload
 
 The config plugin enables mapped collections and globals, installs their shared
