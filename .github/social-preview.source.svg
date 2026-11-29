@@ -1,8 +1,9 @@
 <!--
   Editable source of .github/social-preview.svg: the text is live here and drawn as paths there.
 
-  Fonts, both under the SIL Open Font License 1.1: Barlow (Regular, SemiBold) from
-  https://github.com/jpt/barlow and IBM Plex Mono (Regular) from https://github.com/IBM/plex.
+  Fonts, both under the SIL Open Font License 1.1: Bricolage Grotesque (96pt ExtraBold for the
+  heading; Regular, Medium and SemiBold) from https://github.com/ateliertriay/bricolage and
+  JetBrains Mono (Regular) from https://github.com/JetBrains/JetBrainsMono.
   They need not be installed. A fontconfig file that names their folder is enough:
     <fontconfig><dir>/path/to/the/fonts</dir></fontconfig>
 
@@ -11,64 +12,64 @@
     rsvg-convert -w 2560 -h 1280 social-preview.svg -o social-preview.png
 
   A link card shows the image at 640 x 320, half of this canvas: no text is smaller than 20 units.
-  Every statement comes from README.md, docs/hybrid.md, docs/compatibility.md or package.json and
-  changes with them. An XML comment cannot hold two hyphens in a row.
+  The mark behind the heading's last line, the tab, the caret and the three flags are as wide as
+  the text they hold: change a word and they move with it. Every statement comes from README.md
+  and docs/hybrid.md and changes with them. An XML comment cannot hold two hyphens in a row.
 -->
 <svg width="1280" height="640" viewBox="0 0 1280 640" xmlns="http://www.w3.org/2000/svg">
-  <rect width="1280" height="640" fill="#fafaf8"/>
-
-  <!-- what it is, and where it runs -->
-  <g font-family="Barlow" font-weight="600" font-size="72" letter-spacing="-1.2" fill="#1b1b1b">
-    <text x="60" y="114">Live preview for Payload CMS</text>
-    <text x="60" y="192">on server-rendered and static sites.</text>
+  <rect width="1280" height="640" fill="#0b5341"/>
+  <text x="56" y="98" font-family="Bricolage Grotesque" font-weight="600" font-size="26" fill="#ffffff">Payload admin</text>
+  <text x="392" y="98" text-anchor="end" font-family="Bricolage Grotesque" font-size="20" fill="#9fd0bb">unsaved draft</text>
+  <text x="56" y="140" font-family="Bricolage Grotesque" font-weight="500" font-size="20" fill="#b9decd">Meta title</text>
+  <rect x="56" y="152" width="336" height="52" rx="9" fill="#ffffff" fill-opacity="0.07" stroke="#ffffff" stroke-opacity="0.30" stroke-width="1.5"/>
+  <text x="74" y="185" font-family="Bricolage Grotesque" font-size="21" fill="#ffffff">payload-live-preview</text>
+  <text x="56" y="232" font-family="Bricolage Grotesque" font-size="20" fill="#9fd0bb">refreshes the route</text>
+  <text x="56" y="280" font-family="Bricolage Grotesque" font-weight="500" font-size="20" fill="#b9decd">Title</text>
+  <rect x="56" y="292" width="336" height="52" rx="9" fill="#ffffff" fill-opacity="0.07" stroke="#ffdf3f" stroke-width="2.5"/>
+  <text x="74" y="325" font-family="Bricolage Grotesque" font-size="21" fill="#ffffff">…rendered and static sites.</text>
+  <rect x="342.0" y="305" width="2.5" height="26" fill="#ffdf3f"/>
+  <text x="56" y="372" font-family="Bricolage Grotesque" font-size="20" fill="#9fd0bb">writes the element in place</text>
+  <text x="56" y="420" font-family="Bricolage Grotesque" font-weight="500" font-size="20" fill="#b9decd">Frameworks</text>
+  <rect x="56" y="432" width="336" height="52" rx="9" fill="#ffffff" fill-opacity="0.07" stroke="#ffffff" stroke-opacity="0.30" stroke-width="1.5"/>
+  <text x="74" y="465" font-family="Bricolage Grotesque" font-size="21" fill="#ffffff">Astro, Next.js, SvelteKit, …</text>
+  <text x="56" y="512" font-family="Bricolage Grotesque" font-size="20" fill="#9fd0bb">your server renders it again</text>
+  <path d="M520 82 Q520 64 538 64 H1280 V640 H520 Z" fill="#fdfcf8"/>
+  <path d="M520 116 V82 Q520 64 538 64 H1280 V116 Z" fill="#ecf0e8"/>
+  <path d="M520 116 H1280" stroke="#d3dbd1" stroke-width="1.5"/>
+  <path d="M572 117 V86 Q572 76 582 76 H823.0 Q833.0 76 833.0 86 V117 Z" fill="#fdfcf8"/>
+  <circle cx="597" cy="97" r="7" fill="#17805f"/>
+  <text x="614" y="104" font-family="Bricolage Grotesque" font-weight="500" font-size="20" fill="#10201a">payload-live-preview</text>
+  <text x="1240" y="104" text-anchor="end" font-family="JetBrains Mono" font-size="20" fill="#56675f">&lt;head&gt;</text>
+  <rect x="572" y="370" width="520.0" height="72" rx="8" fill="#ffe357"/>
+  <g font-family="Bricolage Grotesque 96pt" font-weight="800" font-size="70" letter-spacing="0" fill="#10201a">
+    <text x="584" y="204">Live preview</text>
+    <text x="584" y="278">for Payload CMS</text>
+    <text x="584" y="352">on server-rendered</text>
+    <text x="584" y="426">and static sites.</text>
   </g>
-  <text x="64" y="238" font-family="Barlow" font-size="24" fill="#5f6663">One runtime for Astro, Next.js, SvelteKit, Nuxt and plain HTML.</text>
-
-  <!-- how an edit reaches the page: the admin's split view, the form on the left, the framed page on the right -->
-  <rect x="64" y="284" width="1152" height="236" rx="6" fill="#ffffff"/>
-  <path d="M64 328 H280 V520 H70 Q64 520 64 514 Z" fill="#f3f5f2"/>
-  <path d="M64 290 Q64 284 70 284 H1210 Q1216 284 1216 290 V328 H64 Z" fill="#e8ece9"/>
-  <path d="M64 328 H1216 M280 284 V520" fill="none" stroke="#1b1b1b" stroke-width="1"/>
-  <rect x="64" y="284" width="1152" height="236" rx="6" fill="none" stroke="#1b1b1b" stroke-width="2"/>
-
-  <g font-family="Barlow" font-weight="600" font-size="22" fill="#1b1b1b">
-    <text x="88" y="314">Payload admin</text>
-    <text x="328" y="314">The page in the preview frame</text>
-  </g>
-  <text x="1192" y="314" text-anchor="end" font-family="Barlow" font-size="20" fill="#5f6663">one strategy per binding</text>
-
-  <!-- the field being typed in, and what the admin posts -->
-  <g font-family="Barlow" font-size="20" fill="#5f6663">
-    <text x="88" y="386">Title</text>
-    <text x="256" y="386" text-anchor="end">unsaved</text>
-  </g>
-  <rect x="88" y="400" width="168" height="48" rx="4" fill="#ffffff" stroke="#868f8a" stroke-width="1"/>
-  <text x="100" y="432" font-family="Barlow" font-size="22" fill="#1b1b1b">Summer <tspan font-weight="600" fill="#0f7b5f">menu</tspan></text>
-  <rect x="239" y="411" width="2" height="27" fill="#0f7b5f"/>
-  <text x="88" y="476" font-family="IBM Plex Mono" font-size="20" fill="#1b1b1b">postMessage</text>
-
-  <!-- the edit crosses into the frame and takes one of three ways -->
-  <path d="M256 424 H308 M300 424 V368 Q300 360 308 360 M300 424 V480 Q300 488 308 488" fill="none" stroke="#0f7b5f" stroke-width="2"/>
-  <path d="M307 354.5 L317 360 L307 365.5 Z M307 418.5 L317 424 L307 429.5 Z M307 482.5 L317 488 L307 493.5 Z" fill="#0f7b5f"/>
-
-  <path d="M328 392 H1192 M328 456 H1192" fill="none" stroke="#d9ddda" stroke-width="1"/>
-  <g font-family="Barlow" font-weight="600" font-size="30" fill="#0f7b5f">
-    <text x="328" y="369">patch</text>
-    <text x="328" y="433">fragment</text>
-    <text x="328" y="497">route</text>
-  </g>
-  <g font-family="IBM Plex Mono" font-size="20" fill="#1b1b1b">
-    <text x="472" y="369">data-payload-field</text>
-    <text x="472" y="433">data-payload-fragment</text>
-    <text x="472" y="497">&lt;head&gt;<tspan font-family="Barlow">, unbound fields</tspan></text>
-  </g>
-  <g font-family="Barlow" font-size="22" fill="#1b1b1b">
-    <text x="744" y="369">one element, written in place by the runtime</text>
-    <text x="744" y="433">one component, rendered again by your server</text>
-    <text x="744" y="497">the whole route, refreshed by the router or a GET</text>
-  </g>
-
-  <!-- how to get it, and what it needs -->
-  <text x="64" y="576" font-family="IBM Plex Mono" font-size="20" fill="#1b1b1b">npm install payload-live-preview</text>
-  <text x="1216" y="576" text-anchor="end" font-family="Barlow" font-size="20" fill="#5f6663">Payload 3.90+ and 4.x pre-releases · Node 24+ · no direct dependencies</text>
+  <text x="584" y="476" font-family="JetBrains Mono" font-size="20" fill="#56675f">&lt;h1 data-payload-field=&quot;title&quot;&gt;</text>
+  <rect x="584" y="508" width="648" height="190" rx="10" fill="#f2f7f0" stroke="#17805f" stroke-width="2" stroke-dasharray="9 7"/>
+  <text x="608" y="546" font-family="JetBrains Mono" font-size="20" fill="#56675f">&lt;section data-payload-fragment=&quot;frameworks&quot;&gt;</text>
+  <text x="608.0" y="600" font-family="Bricolage Grotesque" font-weight="600" font-size="27" fill="#10201a">Astro</text>
+  <circle cx="693.4" cy="590" r="3.5" fill="#17805f"/>
+  <text x="707.8" y="600" font-family="Bricolage Grotesque" font-weight="600" font-size="27" fill="#10201a">Next.js</text>
+  <circle cx="812.1" cy="590" r="3.5" fill="#17805f"/>
+  <text x="826.5" y="600" font-family="Bricolage Grotesque" font-weight="600" font-size="27" fill="#10201a">SvelteKit</text>
+  <circle cx="957.9" cy="590" r="3.5" fill="#17805f"/>
+  <text x="972.2" y="600" font-family="Bricolage Grotesque" font-weight="600" font-size="27" fill="#10201a">Nuxt</text>
+  <circle cx="1050.6" cy="590" r="3.5" fill="#17805f"/>
+  <text x="1065.0" y="600" font-family="Bricolage Grotesque" font-weight="600" font-size="27" fill="#10201a">plain HTML</text>
+  <path d="M392 178 H406 Q418 178 418 166 V108 Q418 96 430 96 H473.5" fill="none" stroke="#ffdf3f" stroke-width="2.5"/>
+  <circle cx="392" cy="178" r="4.5" fill="#ffdf3f"/>
+  <rect x="473.5" y="78" width="85.0" height="36" rx="18" fill="#ffdf3f"/>
+  <text x="516" y="103" text-anchor="middle" font-family="Bricolage Grotesque" font-weight="600" font-size="21" fill="#10201a">route</text>
+  <path d="M392 318 H406 Q418 318 418 330 V394.0 Q418 406.0 430 406.0 H472.0" fill="none" stroke="#ffdf3f" stroke-width="2.5"/>
+  <circle cx="392" cy="318" r="4.5" fill="#ffdf3f"/>
+  <rect x="472.0" y="388.0" width="88.0" height="36" rx="18" fill="#ffdf3f"/>
+  <text x="516" y="413.0" text-anchor="middle" font-family="Bricolage Grotesque" font-weight="600" font-size="21" fill="#10201a">patch</text>
+  <path d="M392 458 H406 Q418 458 418 470 V556 Q418 568 430 568 H454.0" fill="none" stroke="#ffdf3f" stroke-width="2.5"/>
+  <circle cx="392" cy="458" r="4.5" fill="#ffdf3f"/>
+  <rect x="454.0" y="550" width="124.0" height="36" rx="18" fill="#ffdf3f"/>
+  <text x="516" y="575" text-anchor="middle" font-family="Bricolage Grotesque" font-weight="600" font-size="21" fill="#10201a">fragment</text>
+  <text x="56" y="598" font-family="JetBrains Mono" font-size="20" fill="#ffffff">npm install payload-live-preview</text>
 </svg>

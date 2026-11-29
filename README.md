@@ -6,7 +6,7 @@
 [![Payload 3.90+ / 4.x pre-release](https://img.shields.io/badge/Payload-3.90%2B%20%2F%204.x%20pre--release-black)](#compatibility)
 [![npm](https://img.shields.io/npm/v/payload-live-preview?color=cb3837&logo=npm)](https://www.npmjs.com/package/payload-live-preview)
 
-![Live preview for Payload CMS on server-rendered and static sites: the Payload admin posts an unsaved edit to the page in its preview frame, where the runtime patches the bound element in place, has your server render the fragment boundary again, or refreshes the whole route](.github/social-preview.png)
+![Live preview for Payload CMS on server-rendered and static sites: three fields of an unsaved draft in the Payload admin, each tied to the part of the page it changes in the preview frame. The meta title refreshes the route, the title is written into its bound element in place, and the frameworks section is a fragment your server renders again](.github/social-preview.png)
 
 > **Live preview for Payload CMS on server-rendered and static sites** — Astro, Next.js, SvelteKit, Nuxt and plain HTML.
 
