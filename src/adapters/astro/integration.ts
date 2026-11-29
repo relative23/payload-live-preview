@@ -267,16 +267,18 @@ function setupLoaderMode(ctx: AstroConfigSetupContext, options: LivePreviewAstro
 function setupMiddlewareMode(ctx: AstroConfigSetupContext, options: LivePreviewAstroOptions): void {
   if (ctx.addMiddleware === undefined || ctx.updateConfig === undefined) {
     throw new Error(
-      "payload-live-preview: mode 'middleware' needs Astro's addMiddleware/updateConfig " +
-        'hooks (Astro >= 4). Upgrade Astro or use the default inline mode.',
+      "payload-live-preview: mode 'middleware' needs Astro's addMiddleware and updateConfig " +
+        "hooks, which this Astro does not have. Upgrade Astro, or set `mode: 'inline'`, " +
+        'which needs neither.',
     );
   }
   const given = requestFunctionsOf(options);
   if (given.authorizePreview !== undefined) {
     throw new Error(
       "payload-live-preview: `authorizePreview` cannot be used with mode 'middleware' — " +
-        'options are serialized into the build. Compose `createLivePreviewMiddleware()` ' +
-        'in your own `src/middleware.ts` to pass the hook.',
+        'options are serialized into the build. Name the module that exports the hook in ' +
+        '`authorizePreviewModule` (ADR 0024), or compose `createLivePreviewMiddleware()` ' +
+        'in your own `src/middleware.ts`.',
     );
   }
   if (given.shouldInject !== undefined) {

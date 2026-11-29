@@ -1,5 +1,5 @@
 /**
- * The real-admin targets built for production: strict mode accepts only https admin origins
+ * The real-admin targets built for production: an adapter accepts only https admin origins
  * there, so the admin gets an HTTPS front, and the preview's server asks it who the editor is
  * through that front. These read the config as Playwright does, once per target.
  */

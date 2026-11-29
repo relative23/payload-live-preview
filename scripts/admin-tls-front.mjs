@@ -1,5 +1,5 @@
 /**
- * The real Payload admin behind HTTPS, for preview sites built for production: strict mode
+ * The real Payload admin behind HTTPS, for preview sites built for production: an adapter
  * accepts only https admin origins there. `next dev` keeps its loopback port; this front
  * answers on PLP_ADMIN_ORIGIN and copies its certificate to PLP_ADMIN_CERTIFICATE.
  */

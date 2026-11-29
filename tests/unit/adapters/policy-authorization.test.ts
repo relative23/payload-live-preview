@@ -164,7 +164,7 @@ describe('decide — with an authorizePreview hook', () => {
 describe('a policy needs a hook', () => {
   it('does not start without one, in production or outside it, and names the way to one', () => {
     const refusal =
-      'payload-live-preview: strict mode requires `authorizePreview` — response changes must be ' +
+      'payload-live-preview: `authorizePreview` is required — response changes must be ' +
       'gated on a verified context, not on intent (ADR 0006). Pass a hook that returns ' +
       '`authorizePreviewRequest(request, strategy)` from `payload-live-preview/server` ' +
       '(docs/authorization.md).';
@@ -222,13 +222,13 @@ describe('strict', () => {
 
     // In full: a message is a row of literals, and one that nothing reads can go blank unnoticed.
     expect(withoutHook).toBe(
-      'payload-live-preview: strict mode requires `authorizePreview` — response changes must be gated on a verified context, not on intent (ADR 0006). Pass a hook that returns `authorizePreviewRequest(request, strategy)` from `payload-live-preview/server` (docs/authorization.md).',
+      'payload-live-preview: `authorizePreview` is required — response changes must be gated on a verified context, not on intent (ADR 0006). Pass a hook that returns `authorizePreviewRequest(request, strategy)` from `payload-live-preview/server` (docs/authorization.md).',
     );
     expect(withoutOrigins).toBe(
-      "payload-live-preview: strict mode requires explicit, non-empty `allowedOrigins`. Name the origin of the Payload admin, as in `allowedOrigins: ['https://cms.example.com']`.",
+      "payload-live-preview: `allowedOrigins` is required and may not be empty. Name the origin of the Payload admin, as in `allowedOrigins: ['https://cms.example.com']`.",
     );
     expect(plainOrigin).toBe(
-      'payload-live-preview: strict mode requires https admin origins in production; got "http://admin.local". Name the https origin of the admin; http passes only where `NODE_ENV` is not `production`.',
+      'payload-live-preview: `allowedOrigins` takes https origins in production; got "http://admin.local". Name the https origin of the admin; http passes only where `NODE_ENV` is not `production`.',
     );
   });
 
@@ -256,11 +256,9 @@ describe('strict', () => {
     assertStrictConfiguration(options);
     expect(warn).toHaveBeenCalledOnce();
     const message = String(warn.mock.calls[0]?.[0]);
-    expect(message).toContain(
-      '"http://admin.local", "http://cms.local" because `NODE_ENV` is not set',
-    );
-    expect(message).toContain(
-      'Set `NODE_ENV=production` on a production server, and strict mode requires https admin origins there.',
+    // In full, the list of origins included: no word of it names a mode 3.0 does not have.
+    expect(message).toBe(
+      '[payload-live-preview] the adapter accepted "http://admin.local", "http://cms.local" because `NODE_ENV` is not set, which it treats as development. Set `NODE_ENV=production` on a production server, where `allowedOrigins` takes https origins only.',
     );
     expect(message).not.toContain('https://admin.example.com');
 
@@ -289,7 +287,7 @@ describe('strict', () => {
   });
 
   it('refuses an admin origin that is not a URL at all', () => {
-    // Unparseable is not https, and strict mode may not fall through to "fine".
+    // Unparseable is not https, and the check may not fall through to "fine".
     process.env['NODE_ENV'] = 'production';
     expect(() =>
       assertStrictConfiguration({ authorizePreview: hook, allowedOrigins: ['admin.local'] }),
@@ -306,8 +304,8 @@ describe('strict', () => {
         previewSignals: ['query', 'referer'],
       }),
     ).toThrow(
-      "payload-live-preview: strict mode disables referrer trust; remove 'referer' from " +
-        '`previewSignals`.',
+      "payload-live-preview: `previewSignals` may not hold 'referer': the referrer is not " +
+        'trusted as a preview signal. Remove it.',
     );
   });
 

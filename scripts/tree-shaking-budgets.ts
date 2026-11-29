@@ -549,10 +549,11 @@ export const TREE_SHAKING_FIXTURES: readonly Fixture[] = [
     // 2026-11-24 (each strict refusal names its remedy): paired Node22.23.2: 62_734 → 62_849, +115 B gzip; reserve kept.
     // 2026-11-27 (3.0, one module graph, ADR 0007 row 43): paired Node24.22.3/npm12.0.2; -110 B gzip; reserve kept.
     // 2026-11-27 (3.0, one browser entry and a chunk boundary per public module, ADR 0007 row 46): paired Node24.22.3/npm12.0.2: -2 B gzip; reserve kept.
+    // 2026-11-29 (3.0, the startup messages name the option at fault and no strict mode): +7 B gzip; reserve kept.
     from: 'payload-live-preview/nextjs',
     symbol: 'createLivePreviewMiddleware',
     use: 'export const out = createLivePreviewMiddleware({});',
-    gzip: 59_637,
+    gzip: 59_644,
     why: 'the Next.js middleware without the fragment endpoint: ~2.4 KB gzip less than the whole entry, so a project that registers no fragment ships none of it. It does carry the bootstrap source, because delivery is decided where the script body is built',
   },
   {
