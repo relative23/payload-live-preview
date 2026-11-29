@@ -28,6 +28,7 @@ import {
   type DeliveryFacts,
   type ImportCeiling,
 } from './docs-size-claims';
+import { candidateNoteViolations, readPreMode } from './docs-release-line';
 import { TREE_SHAKING_FIXTURES } from './tree-shaking-budgets';
 import { WHOLE_FILE_ROWS } from './whole-file-budgets';
 
@@ -552,6 +553,8 @@ async function main(): Promise<void> {
       );
     }
   }
+  const readme = await readFile(resolve(ROOT, 'README.md'), 'utf8');
+  violations.push(...candidateNoteViolations(readme, await readPreMode(ROOT)));
   for (const extra of ['CONTRIBUTING.md', 'examples/README.md', 'tests/README.md']) {
     const file = resolve(ROOT, extra);
     violations.push(...brokenLinks(await readFile(file, 'utf8'), extra, linkTarget(file)));
