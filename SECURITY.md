@@ -2,12 +2,12 @@
 
 ## Supported versions
 
-| Version            | Supported                                  |
-| ------------------ | ------------------------------------------ |
-| 3.x                | Security fixes until at least January 2032 |
-| 2.x                | Fixes until 3.1.0 is published             |
-| 1.x                | Security fixes only, until 2026-12-13      |
-| < 1.0 (alpha/beta) | No                                         |
+| Version            | Supported                                             |
+| ------------------ | ----------------------------------------------------- |
+| 3.x                | Security fixes until at least the end of January 2032 |
+| 2.x                | Fixes until 3.1.0 is published                        |
+| 1.x                | Security fixes only, until 2026-12-13                 |
+| < 1.0 (alpha/beta) | No                                                    |
 
 3.x receives security fixes until at least the end of January 2032, more than five years from
 3.0.0, and keeps receiving them until then when a later major is out. 2.x is the line for
