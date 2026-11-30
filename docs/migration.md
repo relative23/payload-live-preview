@@ -65,7 +65,9 @@ Row 27: A merge without a deadline gets one of 10 000 ms
 It knows the rows a call can show:
 
 - `setSanitizerDocument()` (row 16) and `lexicalToHtml()` without a document
-  (row 18).
+  (row 18), the second also where it is written as the package's `<RichText>`
+  in an Astro template: an element that passes neither `document` nor
+  `requireDocument` throws in a server render and in a static build.
 - `defaults: 'v1'` (row 21), which `pll migrate` then writes out, and
   `strict: false` (row 36).
 - `new OriginDetector()` without `enableReferrerDetection` (row 22).
