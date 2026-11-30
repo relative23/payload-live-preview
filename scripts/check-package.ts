@@ -165,7 +165,6 @@ async function main(): Promise<void> {
     );
     const packedFiles = new Set(evidence.files.map((file) => file.path));
     failures.push(...(await findPackedContentFailures(packedFiles)));
-    failures.push(...(await findBillOfMaterialsFailures(packedFiles)));
 
     const inspectedManifest = await inspectPackedManifest(temporaryRoot, tarball);
     const typedApiEntries = collectTypedApiEntries(inspectedManifest);
@@ -191,6 +190,8 @@ async function main(): Promise<void> {
     }
 
     const packageRoot = resolve(consumer, 'node_modules/payload-live-preview');
+    // Read in the installed archive: the publish job has the archive and no build of its own.
+    failures.push(...(await findBillOfMaterialsFailures(packageRoot, packedFiles)));
     const manifestValue: unknown = JSON.parse(
       await readFile(resolve(packageRoot, 'package.json'), 'utf8'),
     );
