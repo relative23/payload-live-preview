@@ -213,6 +213,54 @@ describe('the first save a runtime hears of', () => {
     runtime.destroy();
   });
 
+  /**
+   * The same load, the other order: the autosave of the edit before it lands
+   * while the frame loads, and Payload reports it a moment before the first
+   * message is rendered. Measured in one run of three against a development
+   * server: the event and the message arrived in the same task, the event
+   * found no revision to render for, and the page stayed behind.
+   */
+  it('renders the route for a save that was reported before the first message', async () => {
+    const route = fakeRoute('partial');
+    const runtime = start(route);
+    await saved();
+    expect(route.refreshes).toBe(0);
+
+    await send({ title: 'Typed', callout: 'saved while the frame was loading' });
+
+    expect(route.refreshes).toBe(1);
+    expect(document.querySelector('h1')?.textContent).toBe('Typed');
+    await saved();
+    expect(route.refreshes).toBe(1);
+    runtime.destroy();
+  });
+
+  it('asks nothing for such a save on a page that binds every field', async () => {
+    const route = fakeRoute('partial');
+    const runtime = start(route);
+    await saved();
+
+    await send({ title: 'Server rendered' });
+
+    expect(route.refreshes).toBe(0);
+    runtime.destroy();
+  });
+
+  it('answers such a save once: a session taken up again starts without it', async () => {
+    const route = fakeRoute('partial');
+    const runtime = start(route);
+    await saved();
+    await send({ title: 'Server rendered', callout: 'saved while the frame was loading' });
+    expect(route.refreshes).toBe(1);
+
+    runtime.suspend();
+    runtime.start();
+    await vi.advanceTimersByTimeAsync(50);
+
+    expect(route.refreshes).toBe(1);
+    runtime.destroy();
+  });
+
   it.each([
     ['declared', 1],
     ['descendant', 0],

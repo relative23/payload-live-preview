@@ -22,7 +22,7 @@
   "totals": {
     "files": 547,
     "suites": 1057,
-    "tests": 4779,
+    "tests": 4782,
     "benchmarks": 12
   },
   "groups": {
@@ -65,7 +65,7 @@
     "unit": {
       "files": 444,
       "suites": 947,
-      "tests": 4352,
+      "tests": 4355,
       "benchmarks": 0
     }
   },
@@ -2083,7 +2083,7 @@
       "path": "tests/unit/core/route-after-save.test.ts",
       "group": "unit",
       "suites": 6,
-      "tests": 22,
+      "tests": 25,
       "benchmarks": 0
     },
     {

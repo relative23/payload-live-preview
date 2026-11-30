@@ -28,7 +28,7 @@ import {
   type FragmentPlan,
   type RouteStrategy,
 } from './strategies';
-import { refreshRoute } from './route-run';
+import { refreshAfterSave, refreshRoute } from './route-run';
 import { KEY_ATTRIBUTE } from '../bindings/structural-applier';
 import {
   warnEscalationUnavailable,
@@ -155,7 +155,8 @@ export class StrategyRunner {
    * until the next edit, and that edit is its baseline. So a page with a field
    * it has nowhere to put is rendered once more by the next save, as it is
    * after a navigation's replay, which lands on the server's render of the
-   * saved document too: a refresh now would fetch those bytes again.
+   * saved document too: a refresh now would fetch those bytes again. A save
+   * Payload reported before the first message was rendered is that next save.
    */
   hasUnboundChange(transaction: UpdateTransaction, ownerKeys: OwnerScope): boolean {
     const { deps, state } = this;
@@ -175,6 +176,11 @@ export class StrategyRunner {
     if (first === undefined) return false;
     if (baseline) {
       state.routeAwaitsSave = true;
+      // A save reported while the frame was loading found no revision to render for.
+      if (state.savedEarly) {
+        state.savedEarly = false;
+        refreshAfterSave(this);
+      }
       return false;
     }
     let answered = 0;
