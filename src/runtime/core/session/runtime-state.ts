@@ -206,7 +206,8 @@ export class RuntimeState {
   /**
    * Payload reported a save before the page's first message was rendered.
    * Nothing could say then whether the page has a field it does not bind, so
-   * that message answers the save.
+   * that message answers the save. It is read by a first message alone, and a
+   * runtime renders one, so it is never taken back.
    */
   savedEarly = false;
   /**

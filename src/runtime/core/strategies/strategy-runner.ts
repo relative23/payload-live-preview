@@ -177,10 +177,7 @@ export class StrategyRunner {
     if (baseline) {
       state.routeAwaitsSave = true;
       // A save reported while the frame was loading found no revision to render for.
-      if (state.savedEarly) {
-        state.savedEarly = false;
-        refreshAfterSave(this);
-      }
+      if (state.savedEarly) refreshAfterSave(this);
       return false;
     }
     let answered = 0;

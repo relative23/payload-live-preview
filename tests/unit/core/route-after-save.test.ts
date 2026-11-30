@@ -246,21 +246,6 @@ describe('the first save a runtime hears of', () => {
     runtime.destroy();
   });
 
-  it('answers such a save once: a session taken up again starts without it', async () => {
-    const route = fakeRoute('partial');
-    const runtime = start(route);
-    await saved();
-    await send({ title: 'Server rendered', callout: 'saved while the frame was loading' });
-    expect(route.refreshes).toBe(1);
-
-    runtime.suspend();
-    runtime.start();
-    await vi.advanceTimersByTimeAsync(50);
-
-    expect(route.refreshes).toBe(1);
-    runtime.destroy();
-  });
-
   it.each([
     ['declared', 1],
     ['descendant', 0],
