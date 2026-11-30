@@ -7,8 +7,13 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { readArchitectureModules } from './architecture-graph';
-import { findArchitectureViolations, findCapabilityViolations } from './architecture-rules';
+import {
+  findArchitectureViolations,
+  findCapabilityViolations,
+  findUnlistedPackages,
+} from './architecture-rules';
 import { findBarrelViolations, isBarrel } from './barrel-rules';
+import { packagesFromOutside, type SbomManifest } from './build-sbom';
 import { findSinkViolations, SINK_INVENTORY } from './sink-rules';
 import { readTrustedCorePolicy } from './trusted-core-policy';
 
@@ -18,9 +23,11 @@ async function main(): Promise<void> {
   const policy = await readTrustedCorePolicy(repositoryRoot);
   const sourceOf = (path: string): string => readFileSync(resolve(repositoryRoot, path), 'utf8');
   const paths = modules.map(({ path }) => path);
+  const manifest = JSON.parse(sourceOf('package.json')) as SbomManifest;
   const violations = [
     ...findArchitectureViolations(modules),
     ...findCapabilityViolations(modules, policy),
+    ...findUnlistedPackages(modules, packagesFromOutside(manifest)),
     ...findSinkViolations(modules, SINK_INVENTORY, sourceOf),
     ...findBarrelViolations(paths, sourceOf),
   ];

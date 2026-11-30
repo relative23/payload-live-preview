@@ -7,6 +7,7 @@
 import { readFile, stat } from 'node:fs/promises';
 import { basename, relative, resolve, sep } from 'node:path';
 import { exists, isRecord, ROOT, type JsonRecord } from './package-smoke-support';
+import { SBOM_PATH } from './build-sbom';
 import { reexportsOnly } from './entry-closure';
 
 const PUBLIC_TOP_LEVEL_FILES = new Set(['LICENSE', 'README.md', 'llms.txt', 'package.json']);
@@ -45,13 +46,14 @@ export async function findPackedContentFailures(
   for (const required of [
     ...PUBLIC_TOP_LEVEL_FILES,
     ...Object.values(INTERNAL_ASSETS).map((path) => path.slice(2)),
+    SBOM_PATH,
   ]) {
     if (!packedFiles.has(required)) failures.push(`missing required package file: ${required}`);
   }
   for (const path of [...packedFiles].sort()) {
     const allowedDistFile =
       path.startsWith('dist/') && PUBLIC_DIST_SUFFIXES.some((suffix) => path.endsWith(suffix));
-    if (!PUBLIC_TOP_LEVEL_FILES.has(path) && !allowedDistFile) {
+    if (!PUBLIC_TOP_LEVEL_FILES.has(path) && !allowedDistFile && path !== SBOM_PATH) {
       failures.push(`package content is outside the public allow-list: ${path}`);
     }
   }

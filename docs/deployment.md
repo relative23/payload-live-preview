@@ -221,15 +221,14 @@ Web Crypto (`crypto.subtle`), which edge runtimes provide.
 
 Two things behave differently where `process` does not exist:
 
-- **Development warnings are silent.** The one-time warnings an adapter prints,
-  such as the one for an `http:` admin origin accepted because `NODE_ENV` is not
-  set, are issued only outside production, which it reads from
+- **Development warnings are silent.** The one-time warnings an adapter prints
+  are issued only outside production, which it reads from
   `process.env.NODE_ENV`.
   Without `process` the environment counts as production and nothing is
   printed.
-- **The startup check treats the runtime as production.** Its `https:`
-  requirement for `allowedOrigins` applies, and an `http:` origin fails at
-  startup.
+- **The startup check finds no `NODE_ENV`.** Its `https:` requirement for
+  `allowedOrigins` applies, as on every server that does not name
+  `development` or `test`, and an `http:` origin fails at startup.
 
 On Cloudflare Workers the draft read of `definePreview()` sends
 `cache: 'no-store'`, which workerd accepts from compatibility date 2024-11-11,

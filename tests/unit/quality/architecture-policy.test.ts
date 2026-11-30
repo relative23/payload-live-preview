@@ -10,11 +10,59 @@ import {
   readArchitectureModules,
   type ArchitectureModule,
 } from '../../../scripts/architecture-graph';
-import { findArchitectureViolations } from '../../../scripts/architecture-rules';
+import {
+  findArchitectureViolations,
+  findUnlistedPackages,
+} from '../../../scripts/architecture-rules';
 
 const dependency = (target: string) => ({ specifier: target, target, kind: 'runtime' as const });
 
 describe('architecture policy', () => {
+  it('refuses a package a source imports at run time that the bill of materials does not name', () => {
+    const imports = (specifier: string, kind: 'runtime' | 'type' = 'runtime') => ({
+      specifier,
+      kind,
+    });
+    const modules: ArchitectureModule[] = [
+      {
+        path: 'src/adapters/nextjs/client.ts',
+        capabilities: [],
+        dependencies: [
+          imports('react'),
+          imports('next/navigation'),
+          imports('lodash/merge'),
+          imports('@scope/tool/entry'),
+          imports('left-pad', 'type'),
+          imports('node:fs'),
+          imports('fs/promises'),
+          imports('virtual:payload-live-preview/options'),
+          imports('../package.json'),
+          { specifier: '@core/types', target: 'src/runtime/core/types.ts', kind: 'runtime' },
+        ],
+      },
+    ];
+    const listed = new Set(['react', 'next']);
+    expect(findUnlistedPackages(modules, listed)).toEqual([
+      {
+        kind: 'unlisted-package',
+        module: 'src/adapters/nextjs/client.ts',
+        dependency: '@scope/tool/entry',
+        message:
+          'src/adapters/nextjs/client.ts imports @scope/tool/entry, a package the bill of materials does not name',
+      },
+      {
+        kind: 'unlisted-package',
+        module: 'src/adapters/nextjs/client.ts',
+        dependency: 'lodash/merge',
+        message:
+          'src/adapters/nextjs/client.ts imports lodash/merge, a package the bill of materials does not name',
+      },
+    ]);
+    expect(
+      findUnlistedPackages(modules, new Set(['react', 'next', 'lodash', '@scope/tool'])),
+    ).toEqual([]);
+  });
+
   it('tracks compiled Astro frontmatter and template expressions as executable dependencies', async () => {
     const repository = await mkdtemp(join(tmpdir(), 'plp-architecture-policy-'));
     try {

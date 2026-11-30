@@ -228,7 +228,7 @@ describe('strict', () => {
       "payload-live-preview: `allowedOrigins` is required and may not be empty. Name the origin of the Payload admin, as in `allowedOrigins: ['https://cms.example.com']`.",
     );
     expect(plainOrigin).toBe(
-      'payload-live-preview: `allowedOrigins` takes https origins in production; got "http://admin.local". Name the https origin of the admin; http passes only where `NODE_ENV` is not `production`.',
+      'payload-live-preview: `allowedOrigins` takes https origins; got "http://admin.local". Name the https origin of the admin. An http origin passes only where `NODE_ENV` is `development` or `test`, and it is `production` here.',
     );
   });
 
@@ -243,8 +243,8 @@ describe('strict', () => {
     ).not.toThrow();
   });
 
-  it('says once when it accepts an http admin origin only because NODE_ENV is not set', () => {
-    // A production server without NODE_ENV counts as development, so the https rule is off there.
+  it('refuses an http admin origin where NODE_ENV is not set, and says what it read', () => {
+    // A server started as `node build` has no NODE_ENV, and is a production server more often than not.
     delete process.env['NODE_ENV'];
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     const options = {
@@ -252,28 +252,70 @@ describe('strict', () => {
       allowedOrigins: ['https://admin.example.com', 'http://admin.local', 'http://cms.local'],
       mergeTimeoutMs: 10_000,
     };
-    expect(() => assertStrictConfiguration(options)).not.toThrow();
-    assertStrictConfiguration(options);
-    expect(warn).toHaveBeenCalledOnce();
-    const message = String(warn.mock.calls[0]?.[0]);
-    // In full, the list of origins included: no word of it names a mode 3.0 does not have.
+    let message = '';
+    try {
+      assertStrictConfiguration(options);
+    } catch (error) {
+      message = (error as Error).message;
+    }
+    // In full: the first origin at fault, and the value the check read.
     expect(message).toBe(
-      '[payload-live-preview] the adapter accepted "http://admin.local", "http://cms.local" because `NODE_ENV` is not set, which it treats as development. Set `NODE_ENV=production` on a production server, where `allowedOrigins` takes https origins only.',
+      'payload-live-preview: `allowedOrigins` takes https origins; got "http://admin.local". Name the https origin of the admin. An http origin passes only where `NODE_ENV` is `development` or `test`, and it is not set here.',
     );
-    expect(message).not.toContain('https://admin.example.com');
-
-    warn.mockClear();
-    resetDevWarnings();
-    process.env['NODE_ENV'] = 'development';
-    assertStrictConfiguration(options);
-    delete process.env['NODE_ENV'];
-    assertStrictConfiguration({
-      authorizePreview: hook,
-      allowedOrigins: [ADMIN],
-      mergeTimeoutMs: 10_000,
-    });
     expect(warn).not.toHaveBeenCalled();
+    // Without an http origin an unset NODE_ENV refuses nothing.
+    expect(() =>
+      assertStrictConfiguration({ authorizePreview: hook, allowedOrigins: [ADMIN] }),
+    ).not.toThrow();
+    process.env['NODE_ENV'] = 'development';
   });
+
+  it('reads an environment it cannot read, or a runtime without `process`, as not set', () => {
+    const options = { authorizePreview: hook, allowedOrigins: ['http://admin.local'] };
+    try {
+      vi.stubGlobal('process', {
+        get env(): never {
+          throw new Error('denied');
+        },
+      });
+      expect(() => assertStrictConfiguration(options)).toThrow('and it is not set here.');
+      vi.stubGlobal('process', undefined);
+      expect(() => assertStrictConfiguration(options)).toThrow('and it is not set here.');
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it.each(['development', 'test'])(
+    'accepts an http admin origin under NODE_ENV=%s, without a word',
+    (value) => {
+      process.env['NODE_ENV'] = value;
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+      expect(() =>
+        assertStrictConfiguration({
+          authorizePreview: hook,
+          allowedOrigins: ['http://admin.local'],
+          mergeTimeoutMs: 10_000,
+        }),
+      ).not.toThrow();
+      expect(warn).not.toHaveBeenCalled();
+      process.env['NODE_ENV'] = 'development';
+    },
+  );
+
+  it.each(['staging', 'preview', ''])(
+    'refuses an http admin origin under NODE_ENV=%j: only development and test are named',
+    (value) => {
+      process.env['NODE_ENV'] = value;
+      expect(() =>
+        assertStrictConfiguration({
+          authorizePreview: hook,
+          allowedOrigins: ['http://admin.local'],
+        }),
+      ).toThrow(`and it is \`${value}\` here.`);
+      process.env['NODE_ENV'] = 'development';
+    },
+  );
 
   it('accepts https admin origins in production, which is the configuration strict exists for', () => {
     process.env['NODE_ENV'] = 'production';

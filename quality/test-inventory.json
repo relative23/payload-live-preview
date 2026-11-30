@@ -20,9 +20,9 @@
     "vitest.stryker.config.ts"
   ],
   "totals": {
-    "files": 547,
-    "suites": 1059,
-    "tests": 4788,
+    "files": 548,
+    "suites": 1060,
+    "tests": 4798,
     "benchmarks": 12
   },
   "groups": {
@@ -63,9 +63,9 @@
       "benchmarks": 0
     },
     "unit": {
-      "files": 444,
-      "suites": 948,
-      "tests": 4360,
+      "files": 445,
+      "suites": 949,
+      "tests": 4370,
       "benchmarks": 0
     }
   },
@@ -1068,7 +1068,7 @@
       "path": "tests/unit/adapters/policy-authorization.test.ts",
       "group": "unit",
       "suites": 4,
-      "tests": 25,
+      "tests": 28,
       "benchmarks": 0
     },
     {
@@ -2839,7 +2839,7 @@
       "path": "tests/unit/package-internal-assets.test.ts",
       "group": "unit",
       "suites": 1,
-      "tests": 4,
+      "tests": 5,
       "benchmarks": 0
     },
     {
@@ -3070,7 +3070,7 @@
       "path": "tests/unit/quality/architecture-policy.test.ts",
       "group": "unit",
       "suites": 1,
-      "tests": 10,
+      "tests": 11,
       "benchmarks": 0
     },
     {
@@ -3484,6 +3484,13 @@
       "group": "unit",
       "suites": 1,
       "tests": 6,
+      "benchmarks": 0
+    },
+    {
+      "path": "tests/unit/quality/sbom.test.ts",
+      "group": "unit",
+      "suites": 1,
+      "tests": 5,
       "benchmarks": 0
     },
     {

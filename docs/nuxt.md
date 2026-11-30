@@ -49,7 +49,7 @@ with the type imported from `payload-live-preview/nuxt-module`.
 
 The options are serialized into the generated plugin, so a function cannot travel in them: `authorizePreview` travels by reference instead ([ADR 0024](architecture/0024-authorization-by-module-reference.md)). The plugin imports the module `authorizePreviewModule` names and passes its default export on, so the module starts with the hook 3.0 requires. With the reference the module also registers the server handler below, so the decision is made before the app renders and a page reads it on `event.context`, as [Read `event.context`](#read-eventcontext) shows. A path beginning with `./` is relative to the project root and an alias such as `~/` is Nuxt's own: the module writes the file either one names, with its extension, because `nuxt dev` loads the generated plugin as it stands and cannot find a TypeScript file by its bare path (the production build can). A package specifier is passed to Nitro unchanged, and a reference beginning `../` is refused. `shouldInject` has no such reference; a preview that needs it writes the plugin below by hand.
 
-Without either, the server refuses to start. It does the same for an `http:` admin origin in a production build (`NODE_ENV=production`): the server stops at startup and the error names the origin, while `nuxt dev` accepts it. Through 2.x `strict: false` or `defaults: 'v1'` injected on client-controlled intent alone, which is not authorization: anyone who added the query parameter received the runtime. 3.0 removed both, and a module given either refuses to start ([ADR 0026](architecture/0026-deprecations-warn-before-3-0.md)).
+Without either, the server refuses to start. It does the same for an `http:` admin origin wherever `NODE_ENV` is not `development` or `test`, a server started without one included: the server stops at startup and the error names the origin, while `nuxt dev` accepts it. Through 2.x `strict: false` or `defaults: 'v1'` injected on client-controlled intent alone, which is not authorization: anyone who added the query parameter received the runtime. 3.0 removed both, and a module given either refuses to start ([ADR 0026](architecture/0026-deprecations-warn-before-3-0.md)).
 
 ## One options object
 
@@ -74,7 +74,7 @@ export const livePreviewOptions: LivePreviewNuxtOptions = {
 };
 ```
 
-The module also requires `https:` admin origins in production and no referer trust. The three strategies — `payload-session`, `signed-token`, `verifier` — and what each one binds: [authorization.md](authorization.md).
+The module also requires `https:` admin origins, except where `NODE_ENV` is `development` or `test`, and no referer trust. The three strategies — `payload-session`, `signed-token`, `verifier` — and what each one binds: [authorization.md](authorization.md).
 
 ## The Nitro plugin
 
