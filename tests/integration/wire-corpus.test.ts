@@ -3,6 +3,7 @@ import { resolve } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { EventEmitter } from '@events/emitter';
 import { LivePreviewRuntime } from '@core/session/lifecycle';
+import type { RouteStrategy } from '@core/strategies/strategies';
 import { buildBuiltinRenderers } from '@field-types/index';
 import { observeCapabilities } from '@core/protocol/protocol-version';
 
@@ -28,6 +29,13 @@ const DIRECTORY = resolve('tests/fixtures/wire-corpus');
  */
 const CAPTURES = [
   { version: '3.85.0' },
+  { version: '3.88.0' },
+  { version: '3.89.0' },
+  { version: '4.0.0-beta.4' },
+  { version: '4.0.0-beta.6' },
+] as const;
+/** The captures that hold a session from its first message on; 3.85.0 is one message. */
+const SESSIONS = [
   { version: '3.88.0' },
   { version: '3.89.0' },
   { version: '4.0.0-beta.4' },
@@ -61,8 +69,9 @@ afterEach(() => {
   runtime = undefined;
 });
 
-function start(origin: string, skipUnchanged = false): LivePreviewRuntime {
+function start(origin: string, skipUnchanged = false, route?: RouteStrategy): LivePreviewRuntime {
   runtime = new LivePreviewRuntime({
+    ...(route === undefined ? {} : { strategies: { route } }),
     eventSourcePolicy: 'any',
     renderers: buildBuiltinRenderers(),
     originMatcher: (candidate) => candidate === origin,
@@ -258,5 +267,37 @@ describe.each(CAPTURES)('Payload $version', ({ version }) => {
     // Measured from the first carrying message on: the half before the save
     // skips freely and would hide exactly the half this asserts.
     expect(rt.inspect().revisions.skippedUnchanged - beforeFirstCarrying).toBeGreaterThan(0);
+  });
+});
+
+/**
+ * The panel posts `payload-document-event` a moment after its first message on
+ * every load, and that message names no save. A page with a field it does not
+ * bind waits for the next save with its route (ADR 0018), and this event is
+ * not that save.
+ */
+describe.each(SESSIONS)('Payload $version, the event behind the first message', ({ version }) => {
+  it('is no save: the route is not rendered', async () => {
+    const corpus = load(version);
+    const [first, second] = corpus.messages;
+    expect(first?.['externallyUpdatedRelationship']).toBeNull();
+    expect(second).toEqual({ type: 'payload-document-event' });
+    document.body.innerHTML = '<p data-payload-field="title"></p>';
+    let refreshes = 0;
+    const rt = start(corpus.adminOrigin, false, {
+      plan: () => false,
+      refresh: () => {
+        refreshes += 1;
+        return Promise.resolve('partial');
+      },
+    });
+
+    fire(corpus.adminOrigin, first);
+    fire(corpus.adminOrigin, second);
+    await idle(rt);
+    await new Promise((resolve) => setTimeout(resolve, 20));
+
+    expect(rt.inspect().revisions.completed).toBe(1);
+    expect(refreshes).toBe(0);
   });
 });

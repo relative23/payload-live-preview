@@ -1,0 +1,5 @@
+---
+'payload-live-preview': patch
+---
+
+The document event Payload's admin posts when the preview becomes ready is no longer taken for a save. The admin posts `payload-document-event` after every save, and also a moment after its first message whenever its live-preview panel becomes ready. Since 3.0.0-rc.2 the first message of a load arms one render of the route for the next save, where a route strategy is set and the page has a field it does not bind, and that event fired it: the route was rendered once right after every load, for what the document had just rendered, and the first save after it rendered nothing. The admin names the last save of its session in every message (`externallyUpdatedRelationship`), so the event now counts as a save only where that name has moved. The first save after a load renders the route once, as the notes of rc.2 say, and a load alone asks the server for nothing. A sender of your own that names no saves keeps its answer: each of its document events is a save. The `documentSave` event still fires for every `payload-document-event`.

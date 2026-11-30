@@ -10,6 +10,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { FragmentStrategy, RouteOutcome, RouteStrategy } from '@core/strategies/strategies';
 import type { LivePreviewRuntime } from '@core/session/lifecycle';
+import type { PayloadDocumentEventDetail } from '@/runtime/types/payload-protocol';
 import { fragmentStrategyFrom } from '@fragment/strategy';
 import { buildBuiltinRenderers } from '@field-types/index';
 import { fireMessage, makeRuntime } from './lifecycle-startup-harness';
@@ -432,6 +433,128 @@ describe('an element no patch can write, edited twice', () => {
     await saved();
 
     expect(route.refreshes).toBe(afterFirstSave + 2);
+    runtime.destroy();
+  });
+});
+
+/**
+ * Payload's panel posts `payload-document-event` after a save and whenever it
+ * becomes ready: a moment after its first message on every load, the second
+ * message of each wire capture. It names the last save of its admin session
+ * in every message (`externallyUpdatedRelationship`, `null` until there is
+ * one), so the event is a save where that name has moved. Measured against a
+ * real admin on 2026-11-30: three loads with nothing edited rendered the route
+ * three times, because the first message arms the render for the next save
+ * and the event behind it was taken for that save.
+ */
+describe("the document event Payload's panel posts when it becomes ready", () => {
+  const PAGE = { id: 7, title: 'Server rendered', callout: 'nowhere on the page' };
+  const SAVE: PayloadDocumentEventDetail = {
+    entitySlug: 'pages',
+    id: 7,
+    operation: 'update',
+    updatedAt: '2026-11-30T10:00:00.000Z',
+  };
+
+  /** A message as the panel posts it, naming the last save it knows of. */
+  async function panel(
+    data: Record<string, unknown>,
+    lastSave: PayloadDocumentEventDetail | null,
+  ): Promise<void> {
+    fireMessage({
+      type: 'payload-live-preview',
+      collectionSlug: 'pages',
+      data,
+      externallyUpdatedRelationship: lastSave,
+    });
+    await vi.advanceTimersByTimeAsync(50);
+  }
+
+  it('is no save after a load: the route is not rendered', async () => {
+    const route = fakeRoute('partial');
+    const runtime = start(route);
+    await panel(PAGE, null);
+
+    await saved();
+
+    expect(route.refreshes).toBe(0);
+    expect(runtime.inspect().route.refreshes).toBe(0);
+    runtime.destroy();
+  });
+
+  it('is none either where it comes before the first message', async () => {
+    const route = fakeRoute('partial');
+    const runtime = start(route);
+    await saved();
+
+    await panel(PAGE, null);
+
+    expect(route.refreshes).toBe(0);
+    runtime.destroy();
+  });
+
+  it('leaves the render to the first save, and a second greeting renders nothing', async () => {
+    const route = fakeRoute('partial');
+    const runtime = start(route);
+    await panel(PAGE, null);
+    await saved();
+    expect(route.refreshes).toBe(0);
+
+    await panel(PAGE, SAVE);
+    await saved();
+    expect(route.refreshes).toBe(1);
+
+    await saved();
+    expect(route.refreshes).toBe(1);
+    runtime.destroy();
+  });
+
+  it.each([
+    ['after', false],
+    ['before', true],
+  ] as const)(
+    "is a save where the first message names the document's own save, the event %s it",
+    async (_order, eventFirst) => {
+      const route = fakeRoute('partial');
+      const runtime = start(route);
+      if (eventFirst) await saved();
+      await panel(PAGE, SAVE);
+      if (!eventFirst) await saved();
+
+      expect(route.refreshes).toBe(1);
+      runtime.destroy();
+    },
+  );
+
+  it('is none where the first message names the save of another document', async () => {
+    const route = fakeRoute('partial');
+    const runtime = start(route);
+    const other = { entitySlug: 'posts', id: 3, updatedAt: '2026-11-30T09:00:00.000Z' };
+    await panel(PAGE, other);
+    await saved();
+    expect(route.refreshes).toBe(0);
+
+    await panel(PAGE, SAVE);
+    await saved();
+
+    expect(route.refreshes).toBe(1);
+    runtime.destroy();
+  });
+
+  it('does not count for the save an unbound edit waits for', async () => {
+    const route = fakeRoute('partial');
+    const runtime = start(route);
+    await panel(PAGE, null);
+    await saved();
+    await panel({ ...PAGE, callout: 'typed, not yet saved' }, null);
+    expect(route.refreshes).toBe(1);
+
+    await saved();
+    expect(route.refreshes).toBe(1);
+
+    await panel({ ...PAGE, callout: 'typed, not yet saved' }, SAVE);
+    await saved();
+    expect(route.refreshes).toBe(2);
     runtime.destroy();
   });
 });

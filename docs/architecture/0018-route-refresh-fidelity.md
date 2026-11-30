@@ -161,6 +161,20 @@ bind renders the route for it at once. A save reported before the new
 document's runtime listens is heard by neither document; that page follows
 with the next save.
 
+Payload's panel posts the same event when it becomes ready, a save or not: a
+moment after its first message on every load in the admin, the second message
+of each session in `tests/fixtures/wire-corpus`. Taken for a save, it fired the
+render the first message had just armed. Measured on 2026-11-30 with the
+published 3.0.0-rc.2 against the admin of Payload 3.92.1: three loads with
+nothing edited rendered the route three times, and the first save after each
+rendered nothing. The panel names the last save of its admin session in every
+message (`externallyUpdatedRelationship`, `null` until there is one), and a
+save alone moves that name. So a document event is a save where the name has
+moved since the last event that was one. What the first message names is where
+the count starts, unless it is the previewed document's own save: the frame
+may have loaded before that save landed, which is the race above. A sender
+that names no saves in its messages is taken at its word, as before.
+
 The render a save asks for now counts as the refresh of the revision it lands
 on. Without that the re-apply of a first message or of a navigation's replay
 armed the next save again: after a navigation every later save rendered the
