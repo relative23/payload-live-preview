@@ -274,30 +274,43 @@ describe.each(CAPTURES)('Payload $version', ({ version }) => {
  * The panel posts `payload-document-event` a moment after its first message on
  * every load, and that message names no save. A page with a field it does not
  * bind waits for the next save with its route (ADR 0018), and this event is
- * not that save.
+ * not that save. The one later in the session is: the message before it names
+ * the save.
  */
-describe.each(SESSIONS)('Payload $version, the event behind the first message', ({ version }) => {
-  it('is no save: the route is not rendered', async () => {
-    const corpus = load(version);
-    const [first, second] = corpus.messages;
-    expect(first?.['externallyUpdatedRelationship']).toBeNull();
-    expect(second).toEqual({ type: 'payload-document-event' });
-    document.body.innerHTML = '<p data-payload-field="title"></p>';
-    let refreshes = 0;
-    const rt = start(corpus.adminOrigin, false, {
-      plan: () => false,
-      refresh: () => {
-        refreshes += 1;
-        return Promise.resolve('partial');
-      },
+describe.each(SESSIONS)(
+  'Payload $version, the two document events of the session',
+  ({ version }) => {
+    it('render the route for the save, and not for the panel becoming ready', async () => {
+      const corpus = load(version);
+      document.body.innerHTML = '<p data-payload-field="title"></p>';
+      let refreshes = 0;
+      const rt = start(corpus.adminOrigin, false, {
+        plan: () => false,
+        refresh: () => {
+          refreshes += 1;
+          return Promise.resolve('partial');
+        },
+      });
+      /** Per document event: what the message before it names, and the renders the event asked for. */
+      const events: { after: string; renders: number }[] = [];
+      let last = 'nothing';
+
+      for (const message of corpus.messages) {
+        const before = refreshes;
+        fire(corpus.adminOrigin, message);
+        await idle(rt);
+        if (message['type'] === 'payload-document-event') {
+          await new Promise((resolve) => setTimeout(resolve, 20));
+          events.push({ after: last, renders: refreshes - before });
+        } else {
+          last = message['externallyUpdatedRelationship'] === null ? 'no save' : 'a save';
+        }
+      }
+
+      expect(events).toEqual([
+        { after: 'no save', renders: 0 },
+        { after: 'a save', renders: 1 },
+      ]);
     });
-
-    fire(corpus.adminOrigin, first);
-    fire(corpus.adminOrigin, second);
-    await idle(rt);
-    await new Promise((resolve) => setTimeout(resolve, 20));
-
-    expect(rt.inspect().revisions.completed).toBe(1);
-    expect(refreshes).toBe(0);
-  });
-});
+  },
+);

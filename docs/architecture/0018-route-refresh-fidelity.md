@@ -172,8 +172,10 @@ message (`externallyUpdatedRelationship`, `null` until there is one), and a
 save alone moves that name. So a document event is a save where the name has
 moved since the last event that was one. What the first message names is where
 the count starts, unless it is the previewed document's own save: the frame
-may have loaded before that save landed, which is the race above. A sender
-that names no saves in its messages is taken at its word, as before.
+may have loaded before that save landed, which is the race above. The price of
+that exception: a preview opened again in an admin session that has saved the
+document renders the route once at the load. A sender that names no saves in
+its messages is taken at its word, as before.
 
 The render a save asks for now counts as the refresh of the revision it lands
 on. Without that the re-apply of a first message or of a navigation's replay
