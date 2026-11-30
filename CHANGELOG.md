@@ -1,5 +1,17 @@
 # payload-live-preview
 
+## 3.0.0-rc.2
+
+### Minor Changes
+
+- c8c417b: `pll doctor --updates` asks the npm registry which versions the package has under its dist-tags and says whether the installed one is behind, with the command that installs the newer one and a pointer to the upgrade guide for a new major. It exits `4` when the installed version is behind; a pre-release ahead of an installed release is named and does not count. `--registry <url>` names a mirror. The request names the package and nothing of the project, and only this command makes it: no build, server or page of the package looks for updates.
+
+### Patch Changes
+
+- 3e7679f: `pll doctor --v3` names a `<RichText>` of `payload-live-preview/astro/RichText.astro` that passes neither `document` nor `requireDocument`. On 3.0 that element throws `SanitizerEnvironmentError` in a server render and in a static build (ledger row 18), and the check read calls in scripts only: a site whose type check and tests were green failed in its production build on the first page with rich text. An element whose attributes come from a name (`{...props}`) is listed as not read.
+- 88f85a1: A page that loads in the middle of an editing session is brought up to the draft by the next save. A preview frame that loads again while the editor works (a reload of the frame or of its window, a full-page navigation inside it, a router that falls back to one after a failed refresh) hears nothing from Payload's admin until the next edit, and the runtime took that edit, its first message, for what the page already showed. Where it changed a field the page does not bind, nothing asked for the route: the page kept the older value through the save, until the next such change. The runtime does not know which save its page was rendered from. So where a route strategy is set and the page has a field it does not bind, the first save Payload reports after a load now renders the route once, and so does one reported while the frame was still loading. That is one render per load, also where the page was current; a page that binds every field asks for none. After a navigation inside the preview, every later save rendered the route again until the next edit; it now renders once.
+- def74c4: The adapters' startup refusals name the option at fault and no longer a "strict mode", which 3.0 does not have: `authorizePreview` is required, `allowedOrigins` is required and takes https origins in production, and `previewSignals` may not hold `'referer'`. Astro's `mode: 'middleware'` names `authorizePreviewModule` when it is handed the hook itself, and its refusal on an Astro without the middleware hooks no longer calls inline the default mode. The option comments an editor shows say the same.
+
 ## 3.0.0-rc.1
 
 ### Patch Changes

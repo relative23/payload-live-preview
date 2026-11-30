@@ -29,13 +29,17 @@
     "rich-text-fails-closed",
     "switches-say-what-they-turn-on",
     "the-2x-aliases-leave",
+    "the-doctor-asks-for-updates",
+    "the-doctor-names-a-rich-text-without-a-document",
     "the-doctor-names-what-is-left",
     "the-doctor-speaks-of-3-0",
+    "the-first-save-renders-a-loaded-page-once",
     "the-internal-names-leave-the-entries",
     "the-payload-entry-merges-into-plugin",
     "the-route-belongs-to-the-router",
     "the-route-of-a-hydrated-page",
     "the-session-check-sends-its-origin",
-    "the-setup-in-short"
+    "the-setup-in-short",
+    "the-startup-messages-name-the-option"
   ]
 }
