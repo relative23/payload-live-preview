@@ -664,7 +664,8 @@ full-page navigation, a router that falls back to one) hears nothing from the
 admin until the next edit, and that edit is its first message. So where the
 page has a field it does not bind, the route is rendered once when Payload
 reports the next save: one render per load, and none for a page that binds
-every field. The first message after a soft navigation
+every field. A save reported while the frame was still loading counts as that
+save. The first message after a soft navigation
 (`refreshAfterNavigation()`) is answered the same way. It lands on a route the
 server rendered a moment ago, so it refreshes nothing, and a field the new
 route does not bind is rendered once Payload reports the next save, as after a

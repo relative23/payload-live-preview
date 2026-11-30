@@ -152,6 +152,15 @@ is one render after the first save of every load, also where the page was
 current; a page that binds every field of the document asks for none, and so
 does one under `onUnfaithfulPatch: 'warn'` or `'ignore'`.
 
+The load of a frame and the autosave of the edit before it race. Replayed with
+a clock against a development server, in one run of three the save's event and
+the frame's first message arrived in the same task: the event found no revision
+to render for. A save reported before the first message is rendered is
+therefore kept, and the first message of a page that has a field it does not
+bind renders the route for it at once. A save reported before the new
+document's runtime listens is heard by neither document; that page follows
+with the next save.
+
 The render a save asks for now counts as the refresh of the revision it lands
 on. Without that the re-apply of a first message or of a navigation's replay
 armed the next save again: after a navigation every later save rendered the
