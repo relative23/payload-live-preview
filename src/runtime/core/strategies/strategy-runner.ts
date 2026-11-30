@@ -168,9 +168,7 @@ export class StrategyRunner {
       transaction.locale,
       ownerKeys,
       // On the first message every path is new, there being no message before it.
-      baseline
-        ? declaredSubfields(deps.subfieldCoverage, {}, transaction.renderData?.fields)
-        : this.subfields(transaction),
+      this.subfields(transaction, baseline ? {} : undefined),
       deps.strategies,
     );
     const [first] = unbound;
@@ -198,14 +196,12 @@ export class StrategyRunner {
     return true;
   }
 
-  /** What the declared mode compares below the top level for this revision. */
-  private subfields(transaction: UpdateTransaction): SubfieldValues | undefined {
-    const { previousFields } = this.state.changes;
-    return declaredSubfields(
-      this.deps.subfieldCoverage,
-      previousFields,
-      transaction.renderData?.fields,
-    );
+  /** What the declared mode compares below the top level for this revision: its fields and, unless told otherwise, the message's before it. */
+  private subfields(
+    transaction: UpdateTransaction,
+    previous = this.state.changes.previousFields,
+  ): SubfieldValues | undefined {
+    return declaredSubfields(this.deps.subfieldCoverage, previous, transaction.renderData?.fields);
   }
 
   /**
