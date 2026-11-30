@@ -46,16 +46,19 @@ export async function refreshRoute(
  * save (`routeAwaitsSave`): render it again, now that the server has the edits.
  * Payload posts the event once the save landed, so no delay is guessed at. A
  * save reported before the first message is kept for that message (`savedEarly`).
+ * Payload's panel posts the same event whenever it becomes ready; its messages
+ * say which of the two this one is.
  */
 export function refreshAfterSave(run: RouteRun): void {
   const { deps, state } = run;
   const { route } = deps.strategies;
   const current = state.activeUpdate;
-  // Until the first message is rendered no revision can be rendered again: it answers this save.
+  // Until the first message is rendered no revision can be rendered again: it answers this event.
   if (state.changes.isBaseline) {
     state.savedEarly = true;
     return;
   }
+  if (!state.relationships.reportsSave()) return;
   // A stopped runtime has no active update, so this also refuses after stop().
   if (!state.routeAwaitsSave || route === undefined || current?.renderData === undefined) return;
   deps.log('route', 'document saved; refreshing the route');

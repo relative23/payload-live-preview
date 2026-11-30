@@ -4,7 +4,9 @@
  * that every save of the previewed document raises and that nothing ever
  * clears, so the same event repeats in every message for the rest of the
  * session. Two questions make it news again: has the event changed since the
- * last one, and does it name a document other than the one on this page.
+ * last one, and does it name a document other than the one on this page. The
+ * same edge says whether a `payload-document-event` reports a save or only
+ * the panel becoming ready.
  */
 
 import type {
@@ -51,8 +53,11 @@ export function owesForceRender(
 
 /** A fully read candidate whose identity can be committed after the revision gate. */
 export interface RelationshipInspection {
-  readonly identity: string;
+  /** `undefined` where the message names no event yet: the panel's `null`. */
+  readonly identity: string | undefined;
   readonly edit: PayloadDocumentEventDetail | null;
+  /** The event is the previewed document's own save. */
+  readonly own: boolean;
 }
 
 /** Remembers the last document event the panel sent, so its repeats are one event. */
@@ -63,21 +68,30 @@ export class RelationshipTracker {
    * new document.
    */
   private lastIdentity: string | undefined = undefined;
+  /**
+   * The identity a `payload-document-event` last stood for as a save; `false`
+   * while the sender has named none of its saves. Payload's panel names them
+   * from its first message on, with `null` until one is reported in that
+   * admin session.
+   */
+  private saved: string | undefined | false = false;
 
   /**
    * The edit this message brings that the page has not acted on yet: a changed
-   * event about another document. `null` for a message without the field, for
-   * the repeat, and for the previewed document's own save.
+   * event about another document. `null` for the repeat, for the previewed
+   * document's own save and for a message that names none; no inspection at
+   * all for a message without the field.
    */
   inspect(message: PayloadLivePreviewMessage): RelationshipInspection | null {
     const event = message.externallyUpdatedRelationship;
-    if (typeof event !== 'object' || event === null) return null;
+    if (event === undefined) return null;
+    if (typeof event !== 'object' || event === null) {
+      return { identity: undefined, edit: null, own: false };
+    }
     const identity = JSON.stringify([event.entitySlug, readDocumentId(event), event.updatedAt]);
     const isNew = identity !== this.lastIdentity;
-    return {
-      identity,
-      edit: isNew && namesAnotherDocument(event, message) ? event : null,
-    };
+    const own = !namesAnotherDocument(event, message);
+    return { identity, edit: isNew && !own ? event : null, own };
   }
 
   /**
@@ -86,8 +100,26 @@ export class RelationshipTracker {
    * a stale outer message overwrite the identity a reentrant message set.
    */
   commit(inspection: RelationshipInspection): PayloadDocumentEventDetail | null {
-    const isNew = inspection.identity !== this.lastIdentity;
-    this.lastIdentity = inspection.identity;
+    const { identity } = inspection;
+    // What the first message names is old news, unless it is the previewed
+    // document's own save: the page may have been rendered before that one.
+    if (this.saved === false) this.saved = inspection.own ? undefined : identity;
+    if (identity === undefined) return null;
+    const isNew = identity !== this.lastIdentity;
+    this.lastIdentity = identity;
     return isNew ? inspection.edit : null;
+  }
+
+  /**
+   * Whether the `payload-document-event` that arrived reports a save. Payload's
+   * panel posts one whenever it becomes ready as well, a moment after its
+   * first message on every load, and a save alone moves the event its
+   * messages name. A sender that names none is taken at its word.
+   */
+  reportsSave(): boolean {
+    const { saved } = this;
+    if (saved === false) return true;
+    this.saved = this.lastIdentity;
+    return saved !== this.lastIdentity;
   }
 }

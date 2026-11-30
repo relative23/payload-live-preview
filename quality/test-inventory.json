@@ -21,8 +21,8 @@
   ],
   "totals": {
     "files": 547,
-    "suites": 1057,
-    "tests": 4781,
+    "suites": 1059,
+    "tests": 4788,
     "benchmarks": 12
   },
   "groups": {
@@ -46,8 +46,8 @@
     },
     "integration": {
       "files": 25,
-      "suites": 29,
-      "tests": 111,
+      "suites": 30,
+      "tests": 112,
       "benchmarks": 0
     },
     "real-payload": {
@@ -64,8 +64,8 @@
     },
     "unit": {
       "files": 444,
-      "suites": 947,
-      "tests": 4354,
+      "suites": 948,
+      "tests": 4360,
       "benchmarks": 0
     }
   },
@@ -717,8 +717,8 @@
     {
       "path": "tests/integration/wire-corpus.test.ts",
       "group": "integration",
-      "suites": 1,
-      "tests": 7,
+      "suites": 2,
+      "tests": 8,
       "benchmarks": 0
     },
     {
@@ -2082,8 +2082,8 @@
     {
       "path": "tests/unit/core/route-after-save.test.ts",
       "group": "unit",
-      "suites": 6,
-      "tests": 24,
+      "suites": 7,
+      "tests": 30,
       "benchmarks": 0
     },
     {

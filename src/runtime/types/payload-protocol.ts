@@ -28,7 +28,10 @@ export interface PayloadDocumentEventDetail {
   readonly [extra: string]: unknown;
 }
 
-/** Sent on save. Stock Payload 3.x sends the bare `{ type }`; the other fields come from custom senders. */
+/**
+ * Sent after a save, and by Payload's panel whenever it becomes ready. Stock
+ * Payload sends the bare `{ type }`; the other fields come from custom senders.
+ */
 export interface PayloadDocumentEventMessage {
   readonly type: 'payload-document-event';
   readonly action?: 'updated' | 'created' | 'deleted';

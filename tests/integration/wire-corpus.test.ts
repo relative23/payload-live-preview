@@ -3,6 +3,7 @@ import { resolve } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { EventEmitter } from '@events/emitter';
 import { LivePreviewRuntime } from '@core/session/lifecycle';
+import type { RouteStrategy } from '@core/strategies/strategies';
 import { buildBuiltinRenderers } from '@field-types/index';
 import { observeCapabilities } from '@core/protocol/protocol-version';
 
@@ -28,6 +29,13 @@ const DIRECTORY = resolve('tests/fixtures/wire-corpus');
  */
 const CAPTURES = [
   { version: '3.85.0' },
+  { version: '3.88.0' },
+  { version: '3.89.0' },
+  { version: '4.0.0-beta.4' },
+  { version: '4.0.0-beta.6' },
+] as const;
+/** The captures that hold a session from its first message on; 3.85.0 is one message. */
+const SESSIONS = [
   { version: '3.88.0' },
   { version: '3.89.0' },
   { version: '4.0.0-beta.4' },
@@ -61,8 +69,9 @@ afterEach(() => {
   runtime = undefined;
 });
 
-function start(origin: string, skipUnchanged = false): LivePreviewRuntime {
+function start(origin: string, skipUnchanged = false, route?: RouteStrategy): LivePreviewRuntime {
   runtime = new LivePreviewRuntime({
+    ...(route === undefined ? {} : { strategies: { route } }),
     eventSourcePolicy: 'any',
     renderers: buildBuiltinRenderers(),
     originMatcher: (candidate) => candidate === origin,
@@ -260,3 +269,48 @@ describe.each(CAPTURES)('Payload $version', ({ version }) => {
     expect(rt.inspect().revisions.skippedUnchanged - beforeFirstCarrying).toBeGreaterThan(0);
   });
 });
+
+/**
+ * The panel posts `payload-document-event` a moment after its first message on
+ * every load, and that message names no save. A page with a field it does not
+ * bind waits for the next save with its route (ADR 0018), and this event is
+ * not that save. The one later in the session is: the message before it names
+ * the save.
+ */
+describe.each(SESSIONS)(
+  'Payload $version, the two document events of the session',
+  ({ version }) => {
+    it('render the route for the save, and not for the panel becoming ready', async () => {
+      const corpus = load(version);
+      document.body.innerHTML = '<p data-payload-field="title"></p>';
+      let refreshes = 0;
+      const rt = start(corpus.adminOrigin, false, {
+        plan: () => false,
+        refresh: () => {
+          refreshes += 1;
+          return Promise.resolve('partial');
+        },
+      });
+      /** Per document event: what the message before it names, and the renders the event asked for. */
+      const events: { after: string; renders: number }[] = [];
+      let last = 'nothing';
+
+      for (const message of corpus.messages) {
+        const before = refreshes;
+        fire(corpus.adminOrigin, message);
+        await idle(rt);
+        if (message['type'] === 'payload-document-event') {
+          await new Promise((resolve) => setTimeout(resolve, 20));
+          events.push({ after: last, renders: refreshes - before });
+        } else {
+          last = message['externallyUpdatedRelationship'] === null ? 'no save' : 'a save';
+        }
+      }
+
+      expect(events).toEqual([
+        { after: 'no save', renders: 0 },
+        { after: 'a save', renders: 1 },
+      ]);
+    });
+  },
+);

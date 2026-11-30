@@ -665,8 +665,11 @@ admin until the next edit, and that edit is its first message. So where the
 page has a field it does not bind, the route is rendered once when Payload
 reports the next save: one render per load, and none for a page that binds
 every field. A save reported while the frame was still loading counts as that
-save. The first message after a soft navigation
-(`refreshAfterNavigation()`) is answered the same way. It lands on a route the
+save. The event Payload's panel posts when it becomes ready, a moment after
+its first message, does not, with one exception: where the admin has already
+saved this document in its session, the page may be older than that save, and
+the route is rendered once at the load. The first message after a soft
+navigation (`refreshAfterNavigation()`) is answered the same way. It lands on a route the
 server rendered a moment ago, so it refreshes nothing, and a field the new
 route does not bind is rendered once Payload reports the next save, as after a
 partial refresh.
