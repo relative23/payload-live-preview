@@ -53,6 +53,10 @@ export function refreshAfterSave(run: RouteRun): void {
   // A stopped runtime has no active update, so this also refuses after stop().
   if (!state.routeAwaitsSave || route === undefined || current?.renderData === undefined) return;
   deps.log('route', 'document saved; refreshing the route');
+  // The save's render is this revision's refresh: its re-apply onto the fresh
+  // markup asks for no other, or a first message and a navigation's replay,
+  // which no refresh of their own marked, would wait for the next save again.
+  current.routeRefreshed = true;
   runRoute(run, current, current.renderData, route, true).catch((error: unknown) => {
     routeFailed(run, error);
   });

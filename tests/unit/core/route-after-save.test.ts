@@ -115,15 +115,18 @@ describe('a save with nothing left to refresh', () => {
     runtime.destroy();
   });
 
-  it('asks nothing when every change so far was patched in place', async () => {
+  it('asks nothing when every change since the last render was patched in place', async () => {
     const route = fakeRoute('partial');
     const runtime = start(route);
     await send({ title: 'Server rendered', callout: 'saved callout' });
+    // The loaded page's one render, see "the first save a runtime hears of" below.
+    await saved();
+    expect(route.refreshes).toBe(1);
     await send({ title: 'Patched in place', callout: 'saved callout' });
 
     await saved();
 
-    expect(route.refreshes).toBe(0);
+    expect(route.refreshes).toBe(1);
     runtime.destroy();
   });
 
@@ -134,6 +137,120 @@ describe('a save with nothing left to refresh', () => {
     await send({ title: 'Patched in place' });
     runtime.navigationCommit();
     await vi.advanceTimersByTimeAsync(50);
+
+    await saved();
+
+    expect(route.refreshes).toBe(0);
+    runtime.destroy();
+  });
+});
+
+/**
+ * A runtime does not know which save its page was rendered from. A frame that
+ * loads again in the middle of a session (a reload, a full-page navigation, a
+ * router that falls back to one) hears nothing from the admin until the next
+ * edit, and that message is the runtime's first: on it every field counts as
+ * changed, so none counts as an edit. Measured against a real admin on
+ * 2026-11-30: the select the editor changed after such a load kept its saved
+ * value on the page through the save, until the change after it.
+ */
+describe('the first save a runtime hears of', () => {
+  it('renders the route, because the page was rendered before that save', async () => {
+    const route = fakeRoute('partial');
+    const runtime = start(route);
+    await send({ title: 'Server rendered', callout: 'changed since the page was rendered' });
+    expect(route.refreshes).toBe(0);
+
+    await saved();
+
+    expect(route.refreshes).toBe(1);
+    expect(runtime.inspect().route.refreshes).toBe(1);
+    runtime.destroy();
+  });
+
+  it('renders it once, not on every later save', async () => {
+    const route = fakeRoute('partial');
+    const runtime = start(route);
+    await send({ title: 'Server rendered', callout: 'changed since the page was rendered' });
+
+    await saved();
+    await saved();
+
+    expect(route.refreshes).toBe(1);
+    runtime.destroy();
+  });
+
+  it('does so where the route is held until the save as well', async () => {
+    const route = fakeRoute('partial');
+    const runtime = start(route, { routeAfterSave: true });
+    await send({ title: 'Server rendered', callout: 'changed since the page was rendered' });
+
+    await saved();
+
+    expect(route.refreshes).toBe(1);
+    runtime.destroy();
+  });
+
+  it('re-applies the first message onto the markup the save produced', async () => {
+    const route = fakeRoute('partial');
+    const runtime = start(route);
+    await send({ title: 'Typed, not what the server rendered', callout: 'changed' });
+
+    await saved();
+
+    expect(document.querySelector('h1')?.textContent).toBe('Typed, not what the server rendered');
+    runtime.destroy();
+  });
+
+  it('leaves a page alone that binds every field of the document', async () => {
+    const route = fakeRoute('partial');
+    const runtime = start(route);
+    await send({ id: 7, title: 'Server rendered', updatedAt: '2026-11-30T01:00:00.000Z' });
+
+    await saved();
+
+    expect(route.refreshes).toBe(0);
+    runtime.destroy();
+  });
+
+  it.each([
+    ['declared', 1],
+    ['descendant', 0],
+  ] as const)(
+    "looks below a group the page binds a part of as an edit does: subfieldCoverage '%s'",
+    async (subfieldCoverage, renders) => {
+      const route = fakeRoute('partial');
+      document.body.innerHTML = '<h1 data-payload-field="hero.title">Server rendered</h1>';
+      const runtime = makeRuntime({ strategies: { route }, warn: () => {}, subfieldCoverage });
+      runtime.start();
+      await send({
+        hero: { title: 'Server rendered', variant: 'changed since the page was rendered' },
+      });
+
+      await saved();
+
+      expect(route.refreshes).toBe(renders);
+      runtime.destroy();
+    },
+  );
+
+  it('says nothing about the first message: no code, no shortfall, no count', async () => {
+    const log = vi.fn<(...args: unknown[]) => void>();
+    const route = fakeRoute('partial');
+    const runtime = start(route, { log });
+
+    await send({ title: 'Server rendered', callout: 'changed since the page was rendered' });
+
+    expect(log.mock.calls.some((call) => call.includes('LP0807'))).toBe(false);
+    expect(runtime.inspect().revisions.display?.shortfalls).toEqual([]);
+    expect(runtime.inspect().fidelity).toMatchObject({ unfaithful: 0, escalated: 0, fields: [] });
+    runtime.destroy();
+  });
+
+  it('is not asked of a page that only warns of what it cannot show', async () => {
+    const route = fakeRoute('partial');
+    const runtime = start(route, { onUnfaithfulPatch: 'warn' });
+    await send({ title: 'Server rendered', callout: 'changed since the page was rendered' });
 
     await saved();
 
@@ -180,6 +297,19 @@ describe('a navigation onto a page that does not bind the document', () => {
     await send({ title: 'Server rendered', callout: 'saved callout' });
     await navigateAway(runtime);
 
+    await saved();
+
+    expect(route.refreshes).toBe(1);
+    runtime.destroy();
+  });
+
+  it('renders it once for that save, not on every later one', async () => {
+    const route = fakeRoute('partial');
+    const runtime = start(route);
+    await send({ title: 'Server rendered', callout: 'saved callout' });
+    await navigateAway(runtime);
+
+    await saved();
     await saved();
 
     expect(route.refreshes).toBe(1);

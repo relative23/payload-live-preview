@@ -656,12 +656,19 @@ covers the field `hero`, because the diff names top-level fields. A
 or a route marker lists in `data-payload-depends` when the page configures the
 strategy that renders it ([bindings.md](bindings.md#what-a-page-accounts-for)).
 The document fields Payload sends with every update (`id`, `updatedAt`,
-`_status` and their kin) never count, and neither does the connection's first
-message, where every field looks changed and the page was just rendered from
-them. The first message after a soft navigation (`refreshAfterNavigation()`)
-lands on a route the server rendered a moment ago, so it refreshes nothing
-either: a field the new route does not bind is rendered once Payload reports
-the next save, as after a partial refresh.
+`_status` and their kin) never count. The connection's first message is no
+edit either: every field looks changed there, so it reports nothing and
+refreshes nothing. The runtime does not know which save that page was rendered
+from, though. A frame that loads again while the editor works (a reload, a
+full-page navigation, a router that falls back to one) hears nothing from the
+admin until the next edit, and that edit is its first message. So where the
+page has a field it does not bind, the route is rendered once when Payload
+reports the next save: one render per load, and none for a page that binds
+every field. The first message after a soft navigation
+(`refreshAfterNavigation()`) is answered the same way. It lands on a route the
+server rendered a moment ago, so it refreshes nothing, and a field the new
+route does not bind is rendered once Payload reports the next save, as after a
+partial refresh.
 
 The refresh is throttled by the route strategy's own `minIntervalMs` (1 s by
 default), and a revision refreshes at most once — a second attempt is refused

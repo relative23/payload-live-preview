@@ -125,3 +125,36 @@ answered like a partial render: no refresh, and the next save renders the
 route. A route marker still refreshes after a navigation.
 `tests/unit/core/route-nested-paths.test.ts` and
 `tests/unit/core/route-after-save.test.ts` pin both.
+
+## Addendum (2026-11-30): what a page loaded in the middle of a session asks for
+
+The connection's first message is the baseline: every field counts as changed
+on it, so an unbound field in it was no edit, and a save that followed asked
+for nothing. That holds for a preview the admin has just opened, whose first
+message is the document the page was rendered from. It does not hold for a
+frame that loads again while the editor works. Payload's admin posts the
+document when its form changes and not when the frame loads a second time, so
+the new document's first message is the editor's next edit. Measured against
+the admin of Payload 3.92.1 in a Next.js application, in development and in
+production mode, in Chromium, Firefox and WebKit: after the frame loaded
+itself again, a select the page does not bind kept its saved value on the page
+through the autosave, until the change after it. A router that answers a
+failed refresh by loading the document (Next.js: "Falling back to browser
+navigation") leaves the same page behind, and so does a full-page navigation
+inside the frame.
+
+The runtime cannot tell the two first messages apart: neither carries which
+save the page was rendered from. So the first message is now answered like the
+replay after a navigation. It reports nothing and refreshes nothing, and where
+the page has a field it does not bind, under `subfieldCoverage: 'declared'` a
+path inside a group as well, the next save renders the route once. The price
+is one render after the first save of every load, also where the page was
+current; a page that binds every field of the document asks for none, and so
+does one under `onUnfaithfulPatch: 'warn'` or `'ignore'`.
+
+The render a save asks for now counts as the refresh of the revision it lands
+on. Without that the re-apply of a first message or of a navigation's replay
+armed the next save again: after a navigation every later save rendered the
+route until the next edit, which the paragraph above this addendum's
+predecessor ("does not arm the next one") had promised for an edit alone.
+`tests/unit/core/route-after-save.test.ts` pins both.

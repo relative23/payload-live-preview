@@ -174,7 +174,7 @@ Notes on the rows that need one:
   once it finds itself in a preview context. The current Next.js fixture's
   delivery, held by `tests/e2e/specs/public-response.spec.ts`, is 1 344 bytes
   in its direct script element, including the arming for React's first commit
-  (ADR 0015), against 157 724 for authorized inline delivery. It fetches one
+  (ADR 0015), against 157 849 for authorized inline delivery. It fetches one
   response the browser may
   keep for a year, because the file name is the hash of its contents. It needs
   the asset route mounted, which each adapter page shows; the caching, the
@@ -266,9 +266,12 @@ true`.
   something to hand over and nothing to hand it to; `inspect().fidelity.canEscalate`
   reports whether any strategy exists. `'warn'` reports a patch that fell short
   as LP0411 and keeps it, and a scalar field with no binding is named by LP0203
-  under every mode; `'ignore'` keeps the patch silently. It skips the connection's
-  first message, where every field counts as changed and the page has just been
-  rendered from them ([docs/hybrid.md](hybrid.md#a-change-nothing-binds)).
+  under every mode; `'ignore'` keeps the patch silently. The connection's first
+  message is no edit: every field counts as changed there, so nothing is
+  reported and no render is asked for at once. A page with a field it does not
+  bind is rendered once by the next save Payload reports, because the runtime
+  does not know which save the page was rendered from
+  ([docs/hybrid.md](hybrid.md#a-change-nothing-binds)).
   `inspect().fidelity` counts the findings under every mode — `unfaithful`,
   and `escalated` for the ones a strategy took — so a page that has nowhere to
   escalate to shows the gap rather than hiding it.

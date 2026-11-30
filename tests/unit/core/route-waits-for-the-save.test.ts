@@ -80,12 +80,15 @@ describe("routeStrategy: 'after-save'", () => {
     const route = fakeRoute();
     const runtime = start(route, true);
     await type('a');
+    // The loaded page's one render: its first message is no edit, and it was rendered before this save.
     await save();
-    expect(route.refreshes).toBe(0);
+    expect(route.refreshes).toBe(1);
+    await save();
+    expect(route.refreshes).toBe(1);
     await type('b');
     await save();
     await save();
-    expect(route.refreshes).toBe(1);
+    expect(route.refreshes).toBe(2);
     runtime.destroy();
   });
 

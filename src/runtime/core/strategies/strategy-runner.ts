@@ -147,29 +147,41 @@ export class StrategyRunner {
    * (LP0203, or LP0201 for an empty value, already names the field) and `'ignore'` keeps the stale value,
    * exactly as before; only the ledger sees them now.
    *
-   * The baseline message is skipped, because there every field counts as
-   * changed and the page has just been rendered from them anyway — and so is
-   * the re-apply after a refresh, which would otherwise report it all twice.
-   * A navigation's replay lands on the server's render of the saved document
-   * too: a refresh would fetch those bytes again, so it is answered as a
-   * partial render is, by the next save.
+   * The baseline message is no edit: there every field counts as changed, so
+   * nothing is reported and nothing is asked for at once — and neither is the
+   * re-apply after a refresh, which would otherwise report it all twice. But
+   * the runtime does not know which save its page was rendered from: a frame
+   * that loads again in the middle of a session hears nothing from the admin
+   * until the next edit, and that edit is its baseline. So a page with a field
+   * it has nowhere to put is rendered once more by the next save, as it is
+   * after a navigation's replay, which lands on the server's render of the
+   * saved document too: a refresh now would fetch those bytes again.
    */
   hasUnboundChange(transaction: UpdateTransaction, ownerKeys: OwnerScope): boolean {
     const { deps, state } = this;
-    if (transaction.baseline || transaction.routeRefreshed) return false;
+    const { baseline } = transaction;
+    const escalates = deps.onUnfaithfulPatch === 'escalate' && deps.strategies.route !== undefined;
+    if (transaction.routeRefreshed || (baseline && !escalates)) return false;
     const unbound = unboundChangedFields(
       deps.cache,
       transaction.touched,
       transaction.locale,
       ownerKeys,
-      this.subfields(transaction),
+      // On the first message every path is new, there being no message before it.
+      baseline
+        ? declaredSubfields(deps.subfieldCoverage, {}, transaction.renderData?.fields)
+        : this.subfields(transaction),
       deps.strategies,
     );
-    let answered = 0;
-    for (const fieldName of unbound) if (reportUnboundChange(state, fieldName)) answered += 1;
     const [first] = unbound;
     if (first === undefined) return false;
-    if (deps.onUnfaithfulPatch !== 'escalate' || deps.strategies.route === undefined) {
+    if (baseline) {
+      state.routeAwaitsSave = true;
+      return false;
+    }
+    let answered = 0;
+    for (const fieldName of unbound) if (reportUnboundChange(state, fieldName)) answered += 1;
+    if (!escalates) {
       if (deps.onUnfaithfulPatch === 'escalate') {
         warnEscalationUnavailable(deps, state, unbound.length);
       }
