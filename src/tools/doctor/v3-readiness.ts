@@ -194,10 +194,12 @@ function richTextElements(
       .slice(frontmatter.length)
       .replace(/<!--[\s\S]*?-->/gu, (comment) => comment.replace(/[^\n]/gu, ' '));
   const found: { line: number; verdict: V3Verdict }[] = [];
-  for (const tag of template.matchAll(
-    new RegExp(`<${name.replace(/\$/gu, '\\$')}(?=[\\s/>])`, 'gu'),
-  )) {
-    const from = tag.index + tag[0].length;
+  // Found by its text and not by a pattern built from the name: a name is not escaped for one.
+  const open = `<${name}`;
+  for (let at = template.indexOf(open); at !== -1; at = template.indexOf(open, at + open.length)) {
+    // `<RichTextList` is another element.
+    if (!/^[\s/>]?$/u.test(template.charAt(at + open.length))) continue;
+    const from = at + open.length;
     let end = from;
     let depth = 0;
     let quote: string | undefined;
@@ -211,7 +213,7 @@ function richTextElements(
       else if (char === '>' && depth === 0) break;
     }
     found.push({
-      line: lineNumberAt(source, tag.index),
+      line: lineNumberAt(source, at),
       verdict: judgeElement(template.slice(from, end).replace(/\/\s*$/u, '')),
     });
   }
