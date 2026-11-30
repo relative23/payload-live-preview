@@ -20,9 +20,9 @@
     "vitest.stryker.config.ts"
   ],
   "totals": {
-    "files": 546,
-    "suites": 1055,
-    "tests": 4762,
+    "files": 547,
+    "suites": 1056,
+    "tests": 4770,
     "benchmarks": 12
   },
   "groups": {
@@ -63,9 +63,9 @@
       "benchmarks": 0
     },
     "unit": {
-      "files": 443,
-      "suites": 945,
-      "tests": 4335,
+      "files": 444,
+      "suites": 946,
+      "tests": 4343,
       "benchmarks": 0
     }
   },
@@ -2406,6 +2406,13 @@
       "group": "unit",
       "suites": 6,
       "tests": 25,
+      "benchmarks": 0
+    },
+    {
+      "path": "tests/unit/doctor/v3-rich-text.test.ts",
+      "group": "unit",
+      "suites": 1,
+      "tests": 8,
       "benchmarks": 0
     },
     {

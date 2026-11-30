@@ -6,7 +6,8 @@
  * package, with options given as a literal, as a `const` of the same file or
  * as a `const` a relative import names. A call whose options come from
  * anywhere else is listed as not read, so an empty list never means more than
- * it says. Nothing is rewritten; `pll migrate` does that for the renames, and
+ * it says. The package's Astro component is read where it is written, as an
+ * element of a template. Nothing is rewritten; `pll migrate` does that for the renames, and
  * the report names the files it has work in and the refused names it leaves
  * (`./v3-leftovers`).
  */
@@ -25,7 +26,7 @@ import {
   type RelativeImport,
 } from './v3-options';
 import { formatLeftovers, readLeftovers, type V3Leftover, type V3Rewrite } from './v3-leftovers';
-import { judgeCall, V3_RULES, type V3Rule } from './v3-rules';
+import { judgeCall, RICH_TEXT_RULE, V3_RULES, type V3Rule, type V3Verdict } from './v3-rules';
 
 /** One call in the source, by file and line. */
 export interface V3Place {
@@ -132,6 +133,91 @@ function modulesNamed(
   return specifiers;
 }
 
+/** The package's Astro component, which a page imports by default and writes as an element. */
+const RICH_TEXT_COMPONENT = 'payload-live-preview/astro/RichText.astro';
+const ASTRO_FRONTMATTER = /^---\r?\n[\s\S]*?\r?\n---/u;
+/** The two props that settle what the render does without a DOM (ADR 0025). */
+const SETTLES = /(?:^|\s)(?:document|requireDocument)(?=\s|=|$)/u;
+
+/**
+ * Whether an element's attributes hand the render a document or say what to do without one. Only
+ * what stands at the top is a prop: a word inside a value, a string or a comment is not. An object
+ * written in place of attributes (`{...(cond && { field })}`) is read by its text; one that comes
+ * from a name (`{...props}`) cannot be followed.
+ */
+function judgeElement(attributes: string): V3Verdict {
+  let top = '';
+  let unread = false;
+  let depth = 0;
+  let quote: string | undefined;
+  let opened = 0;
+  for (let index = 0; index < attributes.length; index += 1) {
+    const char = attributes.charAt(index);
+    if (quote !== undefined) {
+      if (char === quote) quote = undefined;
+    } else if (char === '"' || char === "'" || char === '`') quote = char;
+    else if (char === '{') {
+      if (depth === 0) opened = index + 1;
+      depth += 1;
+    } else if (char === '}') {
+      depth -= 1;
+      if (depth !== 0) continue;
+      const inner = attributes.slice(opened, index).trim();
+      // `{document}` is the prop by its own name.
+      if (!inner.startsWith('...')) top += ` ${/^[\w$]+$/u.test(inner) ? inner : ''} `;
+      else if (!inner.includes('{')) unread = true;
+      else if (/\b(?:document|requireDocument)\b/u.test(inner)) return undefined;
+    } else if (depth === 0) top += char;
+  }
+  if (SETTLES.test(top)) return undefined;
+  return unread ? 'unread' : 'changes';
+}
+
+/** Each `<RichText>` of an Astro file, under the name the file imports it by, with its line and verdict. */
+function richTextElements(
+  source: string,
+): { readonly line: number; readonly verdict: V3Verdict }[] {
+  const frontmatter = ASTRO_FRONTMATTER.exec(source)?.[0];
+  if (!frontmatter?.includes(RICH_TEXT_COMPONENT)) return [];
+  const [block] = scriptBlocks(source, 'page.astro');
+  if (block === undefined) return [];
+  const name = parseScript(source.slice(block.start, block.end), block.kind)
+    .getImportDeclarations()
+    .find((declaration) => declaration.getModuleSpecifierValue() === RICH_TEXT_COMPONENT)
+    ?.getDefaultImport()
+    ?.getText();
+  if (name === undefined) return [];
+  // A comment keeps its length, so the lines below it keep their numbers.
+  const template =
+    ' '.repeat(frontmatter.length) +
+    source
+      .slice(frontmatter.length)
+      .replace(/<!--[\s\S]*?-->/gu, (comment) => comment.replace(/[^\n]/gu, ' '));
+  const found: { line: number; verdict: V3Verdict }[] = [];
+  for (const tag of template.matchAll(
+    new RegExp(`<${name.replace(/\$/gu, '\\$')}(?=[\\s/>])`, 'gu'),
+  )) {
+    const from = tag.index + tag[0].length;
+    let end = from;
+    let depth = 0;
+    let quote: string | undefined;
+    for (; end < template.length; end += 1) {
+      const char = template.charAt(end);
+      if (quote !== undefined) {
+        if (char === quote) quote = undefined;
+      } else if (char === '"' || char === "'" || char === '`') quote = char;
+      else if (char === '{') depth += 1;
+      else if (char === '}') depth -= 1;
+      else if (char === '>' && depth === 0) break;
+    }
+    found.push({
+      line: lineNumberAt(source, tag.index),
+      verdict: judgeElement(template.slice(from, end).replace(/\/\s*$/u, '')),
+    });
+  }
+  return found;
+}
+
 /** Read every source file under `root` against the 3.0 rows. */
 export async function runV3Readiness(root: string, options: V3Options = {}): Promise<V3Report> {
   const io = options.io ?? { list: collectFiles, read: (path) => readFile(path, 'utf8') };
@@ -200,6 +286,13 @@ export async function runV3Readiness(root: string, options: V3Options = {}): Pro
         }
         if ([...verdicts.values()].includes('unread')) unread.push(place);
       }
+    }
+    if (extname(file).toLowerCase() !== '.astro') continue;
+    for (const element of richTextElements(source)) {
+      const place = { file: name, line: element.line, call: 'RichText' };
+      if (element.verdict === 'changes') {
+        places.set(RICH_TEXT_RULE, [...(places.get(RICH_TEXT_RULE) ?? []), place]);
+      } else if (element.verdict === 'unread') unread.push(place);
     }
   }
   return {

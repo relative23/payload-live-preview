@@ -1,7 +1,8 @@
 /**
  * The rows of the ADR 0007 ledger that 3.0 changes and a reading of the source
  * can decide, each as a rule over one call of the package. A rule answers that
- * the call changes, that its options could not be read, or nothing. Rows that
+ * the call changes, that its options could not be read, or nothing. One rule is
+ * over an element of an Astro template, which `./v3-readiness` reads. Rows that
  * need the running page (a route refresh that returns nothing, row 23) or that
  * `pll migrate` rewrites (rows 1, 13 and 19) are not here.
  */
@@ -29,6 +30,9 @@ export interface V3Rule {
 }
 
 export type V3Verdict = 'changes' | 'unread' | undefined;
+
+/** The rule for the package's Astro component, which hands `lexicalToHtml()` what the element passes. */
+export const RICH_TEXT_RULE = 'rich-text-document';
 
 interface Rule extends V3Rule {
   readonly judge: (call: PackageCall) => V3Verdict;
@@ -123,6 +127,16 @@ const RULES: readonly Rule[] = [
       );
       return perhaps ? 'unread' : 'changes';
     },
+  },
+  {
+    id: RICH_TEXT_RULE,
+    row: 18,
+    title:
+      '`<RichText>` without a `document` throws `SanitizerEnvironmentError` in a server render; 2.x returns unsanitised markup with a warning',
+    remedy:
+      'Pass `document={…}` to the component, such as `parseHTML(…).document` of linkedom. `requireDocument={false}` keeps the 2.x behaviour.',
+    // The component is an element of a template and no call: the reader of the files decides it.
+    judge: () => undefined,
   },
   {
     id: 'defaults-v1',
