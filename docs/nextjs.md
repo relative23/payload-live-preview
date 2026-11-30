@@ -246,7 +246,7 @@ On Next.js 15.5 name the file `middleware.ts` and export the function as
 `middleware`: only Next.js 16 knows the `proxy` name (15.5.28 defines the file
 name `middleware` alone, 16.3.8 both).
 
-The adapter also requires `https:` admin origins in production and no referer trust. The three strategies — `payload-session`, `signed-token`, `verifier` — and what each one binds: [authorization.md](authorization.md).
+The adapter also requires `https:` admin origins, except where `NODE_ENV` is `development` or `test`, and no referer trust. The three strategies — `payload-session`, `signed-token`, `verifier` — and what each one binds: [authorization.md](authorization.md).
 
 ## The decision in a page
 

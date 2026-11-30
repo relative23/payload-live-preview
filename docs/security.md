@@ -56,7 +56,7 @@ No response changes on intent alone: an adapter that decides per request
 (`createLivePreviewMiddleware()`, `livePreviewHandle()`,
 `defineLivePreviewServerHandler()`, `livePreviewNitroPlugin()`, and Next.js's
 `LivePreviewScript` on its first render) refuses to start without
-`authorizePreview`, without non-empty `allowedOrigins`, with an origin that is not `https:` (in production), or with `'referer'` among
+`authorizePreview`, without non-empty `allowedOrigins`, with an origin that is not `https:` (unless `NODE_ENV` is `development` or `test`), or with `'referer'` among
 the `previewSignals`. Astro's
 `livePreview()` integration in its default `mode: 'loader'` and in `'inline'`
 injects at build time and checks none of this; its `'middleware'` mode takes

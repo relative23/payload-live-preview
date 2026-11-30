@@ -103,9 +103,11 @@ const config: PlaywrightTestConfig = {
       // The Astro adapter's middleware delivery (mode:'middleware'): SSR runtime
       // injection at request time via the integration-registered middleware,
       // under the strict default with the hook by module reference (ADR 0024).
+      // The built server frames an admin on plain HTTP, which the adapter takes
+      // only where NODE_ENV says development or test.
       name: 'astro-middleware',
       command:
-        'npm --prefix examples/astro-middleware run build && npm --prefix examples/astro-middleware run start',
+        'npm --prefix examples/astro-middleware run build && NODE_ENV=test npm --prefix examples/astro-middleware run start',
       url: 'http://localhost:4183/?preview=true',
       reuseExistingServer: !isCI,
       timeout: 120_000,
@@ -147,8 +149,9 @@ const config: PlaywrightTestConfig = {
       name: 'hybrid',
       // The SSR fixture for the fragment strategy: built with the Node adapter
       // and served by its standalone entry, so the fragment endpoint renders.
+      // NODE_ENV=test for the plain-HTTP admin, as for astro-middleware above.
       command:
-        'npm --prefix examples/astro-hybrid run build && HOST=127.0.0.1 PORT=4177 node examples/astro-hybrid/dist/server/entry.mjs',
+        'npm --prefix examples/astro-hybrid run build && NODE_ENV=test HOST=127.0.0.1 PORT=4177 node examples/astro-hybrid/dist/server/entry.mjs',
       url: 'http://localhost:4177/bench',
       reuseExistingServer: !isCI,
       timeout: 120_000,

@@ -99,6 +99,7 @@ codemod action. Entries are appended, never edited, so the ledger is a history.
 | 47  | 3.0 (decided 2026-11-27)           | default | on a page a framework hydrates, `routeStrategy: true`, `'after-save'` and the route a fragment endpoint brings fetch the route and morph it in where the page lent no route refresh                                                                                          | every route strategy on such a page (`hydration: 'react'`, `'vue'`, `'sveltekit'`) refreshes through the lent refresh alone, as `'router'` does; a page that lent none is left as it is and LP0808 names what to render. `true` and `'after-save'` still decide when. Astro, plain HTML and `'manual'` keep the morph     | `pll doctor --v3` names the call                          | none: render `LivePreviewNavigation` (Next.js) or call `livePreviewNavigation()` (SvelteKit); the Nuxt module lends its refresh itself. A value only the project has decides whether it wants the component                                                                                                                                   |
 | 48  | 3.0 (decided 2026-11-28)           | range   | `payload` peer `^3.0.0 \|\| ^4.0.0-0` (row 30)                                                                                                                                                                                                                               | `>=3.90.0 <4.0.0 \|\| ^4.0.0-0`. Every Payload 3 release before 3.90.0 carries critical advisories that are patched only there (GHSA-66wr-7vmr-p5jq, GHSA-f7hx-52q9-hcrf), which is why the range begins there, as row 35 does for Astro. The package gate checks the plugin's types against 3.90.0                       | —                                                         | none: update Payload inside its major to 3.90.0 or newer; a project that stays on an older Payload 3 stays on 2.x                                                                                                                                                                                                                             |
 | 49  | 3.0 (decided 2026-11-28)           | default | the `payload-session` strategy asks `/me` with the cookie alone, adds the origin of `serverURL` in one retry when `/me` reports no user, and remembers per endpoint that the origin was needed                                                                               | the cookie goes with an `Origin` from the first request: `origin` where the strategy names one, the origin of `serverURL` otherwise. One request per check and nothing remembered. Only Payload 3.79.0 and older take the cookie alone with a CSRF list, and row 48 ends their support                                    | —                                                         | none: set `origin` to an origin Payload's `csrf` list holds where that list does not hold the origin of `serverURL`                                                                                                                                                                                                                           |
+| 50  | 3.0 (decided 2026-11-30)           | default | an adapter takes an `http:` admin origin wherever `NODE_ENV` is not `production`, an unset `NODE_ENV` included, and warns once when it took one for that reason                                                                                                              | an `http:` origin in `allowedOrigins` passes only where `NODE_ENV` is `development` or `test`; everywhere else, a server without `NODE_ENV` and a runtime without `process` included, the adapter refuses to start and names the origin and the value it read. The warning is gone                                        | —                                                         | none mechanical: name the admin's `https:` origin; set `NODE_ENV` on a development or test server that is started without one                                                                                                                                                                                                                 |
 
 2026-09-16 (2.0.1): row 5's "outside local dev" names an exception the runtime
 does not have. `disableReferrerDetection` is `true` everywhere under `'v2'`;
@@ -122,6 +123,22 @@ of 3.x, and Payload 4.0.0-beta.12 asks for `^24.22.3 || >=26.13.1` itself.
 official 24.0.0 binary (run by hand on 2026-11-25) and run in CI on the newest
 Node 24 and 26; every other CI job runs Node 24.22.3. A project on Node 20 or
 22 stays on 2.x.
+
+2026-11-30 (3.0): row 50 is new and carried out. An adapter read `NODE_ENV`
+as "not `production`", so a server started without it took an `http:` admin
+origin and warned. Such a server is a production server more often than not:
+`node build` from SvelteKit's Node adapter, Astro's standalone entry, a
+container that does not set the variable. The check now names the two values
+that mean a development setup, `development` and `test`, and refuses the origin
+everywhere else, a runtime without `process` included as before. Measured
+before the flip: Vite 8.3.8 sets `NODE_ENV` where it is unset and Next.js
+16.4.3 does in its binary, so the development servers name `development`
+themselves; the nine example fixtures (228 tests in Chromium) and eight
+real-admin targets pass, the development servers of Next.js, SvelteKit and
+Nuxt unchanged and the three built Astro servers of the suites with
+`NODE_ENV=test` in their start command. Without it the built
+`astro-middleware` example answers its first request with the error, with it
+the page.
 
 2026-11-28 (3.0): the numbers of row 46 moved. Loaded whole, `/client` is 38
 files with 186 685 bytes and the root 49 files with 375 855: the browser entry

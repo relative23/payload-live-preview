@@ -5,7 +5,6 @@
  * the option at fault and no mode.
  */
 
-import { isDevelopmentProcess, warnOnce } from '@/runtime/types/dev-warning';
 import { resolvePolicyOptions, type PreviewPolicyOptions } from './policy-options';
 
 /** The configuration errors raised at startup rather than on a public response. */
@@ -26,29 +25,34 @@ export function assertStrictConfiguration(options: PreviewPolicyOptions): void {
     );
   }
   const plain = origins.filter((origin) => !isHttpsOrigin(origin));
-  if (plain.length > 0 && !isDevelopmentProcess()) {
-    throw new Error(
-      `payload-live-preview: \`allowedOrigins\` takes https origins in production; got "${plain[0]}". ` +
-        'Name the https origin of the admin; http passes only where `NODE_ENV` is not `production`.',
-    );
-  }
-  // Past the refusal `process.env` was readable and not production. Unset counts as
-  // development there, which a production server without it is not.
-  const env = (globalThis as { process?: { env?: Record<string, string | undefined> } }).process
-    ?.env;
-  if (plain.length > 0 && env?.['NODE_ENV'] === undefined) {
-    warnOnce(
-      'strict-http-without-node-env',
-      `the adapter accepted ${plain.map((origin) => `"${origin}"`).join(', ')} because \`NODE_ENV\` ` +
-        'is not set, which it treats as development. Set `NODE_ENV=production` on a production ' +
-        'server, where `allowedOrigins` takes https origins only.',
-    );
+  if (plain.length > 0) {
+    // An http origin is a development setup, and only a process that says so gets one: a
+    // server started without `NODE_ENV`, such as `node build`, is a production server more
+    // often than not (ADR 0007, row 50).
+    const nodeEnv = readNodeEnv();
+    if (nodeEnv !== 'development' && nodeEnv !== 'test') {
+      throw new Error(
+        `payload-live-preview: \`allowedOrigins\` takes https origins; got "${plain[0]}". ` +
+          'Name the https origin of the admin. An http origin passes only where `NODE_ENV` is ' +
+          `\`development\` or \`test\`, and it is ${nodeEnv === undefined ? 'not set' : `\`${nodeEnv}\``} here.`,
+      );
+    }
   }
   if (resolvePolicyOptions(options).previewSignals.includes('referer')) {
     throw new Error(
       "payload-live-preview: `previewSignals` may not hold 'referer': the referrer is not " +
         'trusted as a preview signal. Remove it.',
     );
+  }
+}
+
+/** `NODE_ENV` as the process holds it; `undefined` where it is not set or there is no `process`. */
+function readNodeEnv(): string | undefined {
+  try {
+    return (globalThis as { process?: { env?: Record<string, string | undefined> } }).process
+      ?.env?.['NODE_ENV'];
+  } catch {
+    return undefined;
   }
 }
 

@@ -16,13 +16,14 @@ const isCI = process.env['CI'] === 'true';
 const requested = process.env['PLP_REAL_PAYLOAD_TARGET'] ?? 'astro';
 /**
  * The frameworks whose example verifies the editor's real session
- * (`payload-session`) before it starts the runtime. Strict mode refuses an admin
- * origin that is not HTTPS only under `NODE_ENV=production`, and this admin is
- * plain HTTP on localhost, so the targets that frame it run without it: the
- * Next.js, SvelteKit and Nuxt examples on their dev server, and Astro's built
- * Node server because nothing sets NODE_ENV (`astro dev` daemonizes in Astro 7,
- * which Playwright reads as a crash). The `*-production` targets run with
- * `NODE_ENV=production`, against the admin's HTTPS front.
+ * (`payload-session`) before it starts the runtime. The adapters take an admin
+ * origin that is not HTTPS only where `NODE_ENV` is `development` or `test`,
+ * and this admin is plain HTTP on localhost, so the targets that frame it say
+ * so: the Next.js, SvelteKit and Nuxt examples run on their dev server, which
+ * sets `development`, and Astro's built Node server is started with
+ * `NODE_ENV=test` (`astro dev` daemonizes in Astro 7, which Playwright reads as
+ * a crash). The `*-production` targets run with `NODE_ENV=production`, against
+ * the admin's HTTPS front.
  */
 interface Surface {
   readonly port: string;
@@ -53,7 +54,7 @@ const SESSION_SURFACES: Record<string, Surface> = {
   'astro-session': {
     port: '4478',
     directory: 'astro-middleware',
-    command: 'npm run build && HOST=127.0.0.1 PORT=4478 node ./dist/server/entry.mjs',
+    command: 'npm run build && NODE_ENV=test HOST=127.0.0.1 PORT=4478 node ./dist/server/entry.mjs',
   },
   // The React hook and the Vue composable: pages of the same examples that render
   // from the merged document instead of from bindings the DOM runtime patches.
@@ -167,7 +168,7 @@ type WebServer = Extract<
 const previewServer: WebServer =
   target === 'hybrid'
     ? {
-        command: `npm --prefix examples/astro-hybrid run build && HOST=127.0.0.1 PORT=${previewPort} node examples/astro-hybrid/dist/server/entry.mjs`,
+        command: `npm --prefix examples/astro-hybrid run build && NODE_ENV=test HOST=127.0.0.1 PORT=${previewPort} node examples/astro-hybrid/dist/server/entry.mjs`,
         url: `${previewURL}/bench`,
         reuseExistingServer: !isCI,
         timeout: 120_000,
