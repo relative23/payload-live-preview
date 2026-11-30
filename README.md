@@ -417,14 +417,14 @@ Every event, transforms, custom field renderers, the built-in plugins and the pl
 - **Binding attributes are disclosure.** `data-payload-field` names a CMS field and `data-payload-owner` a document. `createPreviewBindings({ authorization })` suppresses them, companions included, on public responses. Never key CSS off `data-payload-*`.
 - **Policed writes, no prototype pollution.** `data-payload-attribute` refuses event handlers, `style`, `srcdoc`, `formaction`, `form`, `id`, `name`, `is`, `srcset` and `imagesrcset`; nested lookups refuse `__proto__`, `prototype` and `constructor`, and incoming data is never merged into existing objects.
 
-Full details in [docs/security.md](docs/security.md). Report vulnerabilities per [SECURITY.md](SECURITY.md).
+Full details in [docs/security.md](docs/security.md). Report vulnerabilities per [SECURITY.md](SECURITY.md), which also says how long each line receives security fixes. Each archive carries a software bill of materials, `dist/sbom.cdx.json`.
 
 ## Troubleshooting
 
 - **Nothing updates.** Run `__livePreview.inspect()` in the preview iframe's console first — the handle exists once the injected runtime has started inside a preview frame; a page that starts `LivePreviewClient` itself calls `client.inspect()`. It names the cause in most cases. The common ones: the admin origin is missing from `allowedOrigins`, the page is not inside an iframe, the bound element does not exist (an empty field needs an anchor).
 - **Relationship fields show IDs.** Set `serverURL` with `mergeDepth`; Payload 3.x posts unpopulated form values.
 - **The preview iframe refuses to load.** The host sets `X-Frame-Options` or a restrictive `frame-ancestors`. The adapters merge `frame-ancestors` on authorized preview responses, and browsers frame by that directive alone; an `X-Frame-Options: DENY` from a proxy still blocks a preview response that has none, so it must go there.
-- **The adapter refuses the configuration.** An adapter that decides per request needs `authorizePreview`, a non-empty `allowedOrigins` (`https:` in production) and no referer trust. 3.0 removed the two ways around that, `strict: false` and `defaults: 'v1'`; `pll migrate` writes out the rows the profile stood for.
+- **The adapter refuses the configuration.** An adapter that decides per request needs `authorizePreview`, a non-empty `allowedOrigins` (`https:`, unless `NODE_ENV` is `development` or `test`) and no referer trust. 3.0 removed the two ways around that, `strict: false` and `defaults: 'v1'`; `pll migrate` writes out the rows the profile stood for.
 
 `inspect()` readings, `pll doctor` and every diagnostic code: [docs/troubleshooting.md](docs/troubleshooting.md). `pll doctor` sends its preview request with `?preview=true`; a preview behind `authorizePreview` is audited with an editor's credential. A signed token goes in the URL as `?previewToken=$PREVIEW_TOKEN`, which the visitor request drops; `--header "x-preview-token: $PREVIEW_TOKEN"` works only where the token strategy sets `transport: { kind: 'header' }`; a Payload session is `--header "Cookie: payload-token=$PAYLOAD_TOKEN"`. Keep the credential in an environment variable and run `node_modules/.bin/pll`, not `npx pll`, which prints the whole command line.
 
@@ -444,7 +444,7 @@ The setup in short: [llms.txt](llms.txt), which ships in the package beside this
 - [docs/renderers.md](docs/renderers.md) — events, transforms, renderers and plugins
 - [docs/deployment.md](docs/deployment.md) — CSP, caches, proxies
 - [docs/troubleshooting.md](docs/troubleshooting.md) — `inspect()`, `pll doctor`, diagnostic codes
-- [docs/security.md](docs/security.md) · [docs/migration.md](docs/migration.md) · [docs/interop.md](docs/interop.md) · [docs/reveal.md](docs/reveal.md)
+- [docs/security.md](docs/security.md) · [docs/regulation.md](docs/regulation.md) · [docs/migration.md](docs/migration.md) · [docs/interop.md](docs/interop.md) · [docs/reveal.md](docs/reveal.md)
 - Maintainers: [docs/testing.md](docs/testing.md), [docs/benchmarks.md](docs/benchmarks.md), [docs/audit.md](docs/audit.md), [architecture decisions](docs/architecture/README.md), [CONTRIBUTING.md](CONTRIBUTING.md)
 
 ## License

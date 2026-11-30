@@ -14,20 +14,31 @@ import {
 } from '../../scripts/package-smoke-manifest';
 
 const ASSET = 'dist/adapters/astro/FragmentBridge.astro';
+const BILL = 'dist/sbom.cdx.json';
 const publicFiles = ['LICENSE', 'README.md', 'llms.txt', 'package.json'];
 
 describe('internal Astro bridge asset', () => {
   it('requires the non-exported template in the archive', async () => {
-    expect(await findPackedContentFailures(new Set(publicFiles))).toContain(
+    expect(await findPackedContentFailures(new Set([...publicFiles, BILL]))).toEqual([
       `missing required package file: ${ASSET}`,
-    );
-    expect(await findPackedContentFailures(new Set([...publicFiles, ASSET]))).toEqual([]);
+    ]);
+    expect(await findPackedContentFailures(new Set([...publicFiles, ASSET, BILL]))).toEqual([]);
+  });
+
+  it('requires the bill of materials in the archive, and takes no other JSON under dist', async () => {
+    expect(await findPackedContentFailures(new Set([...publicFiles, ASSET]))).toEqual([
+      `missing required package file: ${BILL}`,
+    ]);
+    expect(
+      await findPackedContentFailures(new Set([...publicFiles, ASSET, BILL, 'dist/other.json'])),
+    ).toEqual(['package content is outside the public allow-list: dist/other.json']);
   });
 
   it('refuses a CommonJS file, its map and its declarations in the archive, which 3.0 does not build', async () => {
     const archive = new Set([
       ...publicFiles,
       ASSET,
+      BILL,
       'dist/index.js',
       'dist/index.js.map',
       'dist/index.d.ts',

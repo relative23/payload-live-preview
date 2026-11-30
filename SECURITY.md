@@ -2,16 +2,22 @@
 
 ## Supported versions
 
-| Version            | Supported                             |
-| ------------------ | ------------------------------------- |
-| 3.x                | Yes                                   |
-| 2.x                | Fixes until 3.1.0 is published        |
-| 1.x                | Security fixes only, until 2026-12-13 |
-| < 1.0 (alpha/beta) | No                                    |
+| Version            | Supported                                   |
+| ------------------ | ------------------------------------------- |
+| 3.x                | Security fixes until at least December 2031 |
+| 2.x                | Fixes until 3.1.0 is published              |
+| 1.x                | Security fixes only, until 2026-12-13       |
+| < 1.0 (alpha/beta) | No                                          |
 
-2.x is the line for Payload 2 and for Node 20 and 22, and receives fixes until 3.1.0 is
-published. 1.x receives security fixes for 90 days after 2.0.0, which was published on
-2026-09-14.
+3.x receives security fixes until at least the end of December 2031, five years from 3.0.0,
+and keeps receiving them until then when a later major is out. 2.x is the line for Payload 2
+and for Node 20 and 22, and receives fixes until 3.1.0 is published. 1.x receives security
+fixes for 90 days after 2.0.0, which was published on 2026-09-14.
+
+A security fix is a patch release on npm, free of charge. No published version is taken off
+the registry. A version outside these lines receives no fixes, and when a line ends its
+versions are marked deprecated on npm with a pointer to the line that follows, so an install
+says so.
 
 The package does not look for updates by itself. From 3.0 on, `npx pll doctor --updates` asks
 the npm registry when you want to know, and says whether the installed version is behind.
@@ -40,6 +46,10 @@ The package's page on npmjs.com shows the commit and the workflow file under "Pr
 tag `v<version>` in this repository points at the same commit. Neither check says the code is free
 of defects: they tie an archive to its source and to the pipeline that built it.
 
+From 3.0 on each archive holds a software bill of materials, `dist/sbom.cdx.json`, in the
+CycloneDX format. The archive holds this package alone; the bill names the optional peers and
+the framework packages an adapter is loaded by.
+
 ## Reporting a vulnerability
 
 Please report vulnerabilities privately — do not open a public issue.
@@ -47,11 +57,18 @@ Please report vulnerabilities privately — do not open a public issue.
 - Preferred: [GitHub private vulnerability reporting](https://github.com/relative23/payload-live-preview/security/advisories/new) on this repository.
 - Alternatively: email dev@relative23.com.
 
-Include the affected version, a proof of concept or reproduction steps, and the impact as you understand it.
+Include the affected version, a proof of concept or reproduction steps, and the impact as you understand it. Write in English or German. Both channels are read by the maintainer, relative23, in person.
 
-## Response expectations
+## How a report is handled
 
-This is a solo-maintained project. Reports are handled on a best-effort basis; you can expect an acknowledgement within a few days and a fix or mitigation as soon as practical. Please allow a reasonable disclosure window before publishing details.
+The project has one maintainer, and this is what a reporter can expect:
+
+1. An acknowledgement within seven days.
+2. An assessment: whether the report is confirmed, which versions it affects, and how severe it is. The reporter hears the result and the plan.
+3. A confirmed vulnerability is fixed in every supported line it affects, in a patch release that does not wait for other work. Where a fix cannot come at once, a mitigation is named.
+4. With the fix, a GitHub Security Advisory is published on this repository: what was wrong, the affected versions, the severity, the version that fixes it and what to do. It credits the reporter unless they ask otherwise. `npm audit` reports a published advisory to every project that has an affected version installed.
+5. Until the fix is published the details stay private. Please keep them private as well: for 90 days from the report at most, unless another date is agreed.
+6. A vulnerability that turns out to lie in Payload, in a framework or in another project is passed on to its maintainers.
 
 ## Scope
 
@@ -91,3 +108,5 @@ and check nothing. Browser defenses are layered:
 
 The full security model is documented in [docs/security.md](docs/security.md), and
 [docs/threat-model.md](docs/threat-model.md) has every asset, adversary and control on one page.
+What the European Cyber Resilience Act asks of a product is answered point by point in
+[docs/regulation.md](docs/regulation.md).

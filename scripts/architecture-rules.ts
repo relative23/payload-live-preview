@@ -12,6 +12,7 @@ import {
   type ArchitectureDependency,
   type ArchitectureModule,
 } from './architecture-graph';
+import { packageOf } from './build-sbom';
 import { TRUSTED_CORE_POLICY_FILE, type TrustedCorePolicy } from './trusted-core-policy';
 
 export type ArchitectureViolationKind =
@@ -21,6 +22,7 @@ export type ArchitectureViolationKind =
   | 'layer-boundary'
   | 'runtime-cycle'
   | 'server-boundary'
+  | 'unlisted-package'
   | 'unresolved-internal';
 
 export interface ArchitectureViolation {
@@ -345,6 +347,33 @@ export function findArchitectureViolations(
  * a module-level capability to review.
  */
 const SITE_LEVEL_KINDS: ReadonlySet<CapabilityKind> = new Set(['attribute-sink']);
+
+/**
+ * A package a source imports at run time that the bill of materials does not name. The build
+ * bundles whatever is not declared external, so such an import would put third-party code into
+ * the archive that `dist/sbom.cdx.json` says is not there (scripts/build-sbom.ts).
+ */
+export function findUnlistedPackages(
+  modules: readonly ArchitectureModule[],
+  listed: ReadonlySet<string>,
+): readonly ArchitectureViolation[] {
+  const violations: ArchitectureViolation[] = [];
+  for (const module of modules) {
+    for (const { kind, specifier, target } of module.dependencies) {
+      if (kind === 'type' || target !== undefined) continue;
+      if (specifier.startsWith('.') || specifier.startsWith('virtual:')) continue;
+      if (isInternalSourceSpecifier(specifier) || isNodeBuiltin(specifier)) continue;
+      if (listed.has(packageOf(specifier))) continue;
+      violations.push({
+        kind: 'unlisted-package',
+        module: module.path,
+        dependency: specifier,
+        message: `${module.path} imports ${specifier}, a package the bill of materials does not name`,
+      });
+    }
+  }
+  return violations.sort((left, right) => left.message.localeCompare(right.message));
+}
 
 /**
  * Every module holds exactly the capabilities the reviewed policy says it
