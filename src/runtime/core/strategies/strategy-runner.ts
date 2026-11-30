@@ -28,7 +28,7 @@ import {
   type FragmentPlan,
   type RouteStrategy,
 } from './strategies';
-import { refreshRoute } from './route-run';
+import { refreshAfterSave, refreshRoute } from './route-run';
 import { KEY_ATTRIBUTE } from '../bindings/structural-applier';
 import {
   warnEscalationUnavailable,
@@ -147,29 +147,42 @@ export class StrategyRunner {
    * (LP0203, or LP0201 for an empty value, already names the field) and `'ignore'` keeps the stale value,
    * exactly as before; only the ledger sees them now.
    *
-   * The baseline message is skipped, because there every field counts as
-   * changed and the page has just been rendered from them anyway — and so is
-   * the re-apply after a refresh, which would otherwise report it all twice.
-   * A navigation's replay lands on the server's render of the saved document
-   * too: a refresh would fetch those bytes again, so it is answered as a
-   * partial render is, by the next save.
+   * The baseline message is no edit: there every field counts as changed, so
+   * nothing is reported and nothing is asked for at once — and neither is the
+   * re-apply after a refresh, which would otherwise report it all twice. But
+   * the runtime does not know which save its page was rendered from: a frame
+   * that loads again in the middle of a session hears nothing from the admin
+   * until the next edit, and that edit is its baseline. So a page with a field
+   * it has nowhere to put is rendered once more by the next save, as it is
+   * after a navigation's replay, which lands on the server's render of the
+   * saved document too: a refresh now would fetch those bytes again. A save
+   * Payload reported before the first message was rendered is that next save.
    */
   hasUnboundChange(transaction: UpdateTransaction, ownerKeys: OwnerScope): boolean {
     const { deps, state } = this;
-    if (transaction.baseline || transaction.routeRefreshed) return false;
+    const { baseline } = transaction;
+    const escalates = deps.onUnfaithfulPatch === 'escalate' && deps.strategies.route !== undefined;
+    if (transaction.routeRefreshed || (baseline && !escalates)) return false;
     const unbound = unboundChangedFields(
       deps.cache,
       transaction.touched,
       transaction.locale,
       ownerKeys,
-      this.subfields(transaction),
+      // On the first message every path is new, there being no message before it.
+      this.subfields(transaction, baseline ? {} : undefined),
       deps.strategies,
     );
-    let answered = 0;
-    for (const fieldName of unbound) if (reportUnboundChange(state, fieldName)) answered += 1;
     const [first] = unbound;
     if (first === undefined) return false;
-    if (deps.onUnfaithfulPatch !== 'escalate' || deps.strategies.route === undefined) {
+    if (baseline) {
+      state.routeAwaitsSave = true;
+      // A save reported while the frame was loading found no revision to render for.
+      if (state.savedEarly) refreshAfterSave(this);
+      return false;
+    }
+    let answered = 0;
+    for (const fieldName of unbound) if (reportUnboundChange(state, fieldName)) answered += 1;
+    if (!escalates) {
       if (deps.onUnfaithfulPatch === 'escalate') {
         warnEscalationUnavailable(deps, state, unbound.length);
       }
@@ -186,14 +199,12 @@ export class StrategyRunner {
     return true;
   }
 
-  /** What the declared mode compares below the top level for this revision. */
-  private subfields(transaction: UpdateTransaction): SubfieldValues | undefined {
-    const { previousFields } = this.state.changes;
-    return declaredSubfields(
-      this.deps.subfieldCoverage,
-      previousFields,
-      transaction.renderData?.fields,
-    );
+  /** What the declared mode compares below the top level for this revision: its fields and, unless told otherwise, the message's before it. */
+  private subfields(
+    transaction: UpdateTransaction,
+    previous = this.state.changes.previousFields,
+  ): SubfieldValues | undefined {
+    return declaredSubfields(this.deps.subfieldCoverage, previous, transaction.renderData?.fields);
   }
 
   /**
