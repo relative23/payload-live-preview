@@ -333,6 +333,12 @@ export const DELIVERY_BUDGETS: readonly DeliveryBudget[] = [
  * The route strategy the prelude carries counts a host refresh that returns
  * no promise as failed: the paired inline profiles put the fragment profile at
  * +32 bytes with the runtime unchanged, and this row measures +32.
+ *
+ * 2026-12-01 (3.0.0-rc.4 review): 14 341 → 14 187, measured in all three
+ * browsers (chromium, firefox, webkit). The paired inline profiles put the
+ * fragment prelude at −154 bytes (fragment profile +3 622, runtime +3 776)
+ * from `detachReplaced()` in `morph.ts` and removing unused `collectIslands()`
+ * from `islands.ts`, and this row measures −154.
  */
 export const AUTHORIZED_NEXT_DELIVERY: DeliveryBudget = {
   name: 'Next.js, script in the root layout, authorized editor',
@@ -341,7 +347,7 @@ export const AUTHORIZED_NEXT_DELIVERY: DeliveryBudget = {
   carries: 'runtime',
   bindings: true,
   scriptElements: 2,
-  overheadBytes: 14_341,
+  overheadBytes: 14_187,
   why: 'the same layout still hands an authorized editor the whole runtime — the zero above is a decision, not a broken adapter',
 };
 
