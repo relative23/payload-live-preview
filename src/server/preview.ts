@@ -410,6 +410,12 @@ function settle<T>(attempt: ReadAttempt, result: PreviewFetchResult<T>): Preview
   return result;
 }
 
+function withoutTrailingSlashes(value: string): string {
+  let end = value.length;
+  while (value.endsWith('/', end)) end -= 1;
+  return value.slice(0, end);
+}
+
 function normalizeServerURL(serverURL: string): string {
   let url: URL;
   try {
@@ -420,7 +426,7 @@ function normalizeServerURL(serverURL: string): string {
   if (url.protocol !== 'https:' && url.protocol !== 'http:') {
     throw new Error(`payload-live-preview: serverURL must be http(s), got "${url.protocol}"`);
   }
-  return `${url.origin}${url.pathname.replace(/\/+$/, '')}`;
+  return `${url.origin}${withoutTrailingSlashes(url.pathname)}`;
 }
 
 function failureReason(

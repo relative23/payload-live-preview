@@ -286,7 +286,7 @@ a stall that grows common is looked into instead of absorbed.
   number, and why it moved. It is the byte budget's counterpart for the thing a
   reader pays instead of bandwidth.
 - `scripts/check-trusted-core.ts` · part of `npm run test:architecture` — the
-  nine modules a reader has to trust before handing the package a page, held
+  eight modules a reader has to trust before handing the package a page, held
   at their measured line count and their reviewed imports from outside
   ([quality/trusted-core.json](../quality/trusted-core.json)). The capability
   rules beside it in `architecture-rules.ts` and `sink-rules.ts` say which

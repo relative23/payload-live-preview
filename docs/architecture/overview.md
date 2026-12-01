@@ -51,12 +51,12 @@ would be four chances to differ on the one thing that must not differ. See
 ### The authorization — a verdict, not a boolean
 
 `AuthorizedPreviewContext`, produced inside the package only by
-`authorizePreviewRequest()`: a frozen object carrying a registry-symbol brand
-(`Symbol.for`, so every entry bundle recognises it). A hand-written
-`{ authorized: true }` is not one, and every privileged path checks the brand
-and the freeze rather than a boolean. The brand is not a secret — its key is
-exported, and code in the same process could build one on purpose — so it
-stops accidents and casts, not code that already runs inside the application.
+`authorizePreviewRequest()`: a frozen object recorded in a module-private
+`WeakSet` (shared across entries through one module graph since 3.0, ADR 0007
+rows 43–44) and marked in TypeScript with an unexported `unique symbol`. A
+hand-written `{ authorized: true }`, a spread copy, or a JSON round trip is not
+recognised, and every privileged path checks membership rather than a boolean or
+a forged property.
 
 _Why it exists:_ intent is a query parameter, and a query parameter is
 something a visitor types. Draft content, binding attributes and the runtime
@@ -94,18 +94,17 @@ case. See [ADR 0011](0011-fragment-protocol-and-abuse-model.md) and
 
 ### The runtime — one source, several deliveries
 
-One source (`src/runtime/core/session/runtime.ts`) becomes the runtime at build time, twice:
-the full artifact and a lean one with optional features left out. The
-bootstrap (`src/runtime/core/session/loader.ts`) and the fragment and route preludes
-(`src/runtime/fragment/inline.ts`, `src/runtime/fragment/route-inline.ts`) are entries of their
-own, built beside it by `scripts/build-runtime.ts`. What differs is delivery:
-inlined into the response, or fetched as a content-hashed asset the browser may
-keep for a year.
+One source (`src/runtime/core/session/runtime.ts`) becomes the browser runtime
+at build time. The bootstrap (`src/runtime/core/session/loader.ts`) and the
+fragment and route preludes (`src/runtime/fragment/inline.ts`,
+`src/runtime/fragment/route-inline.ts`) are entries of their own, built beside
+it by `scripts/build-runtime.ts` (3.0 removed the separate lean runtime build).
+What differs is delivery: inlined into the response, or fetched as a
+content-hashed asset the browser may keep for a year.
 
 _Why it exists as one source:_ two runtimes would be two behaviours, and the
 difference would surface as a bug in whichever one a given site happened to
-have. The lean artifact is the same source with branches folded out, not a
-second implementation. See [ADR 0001](0001-single-source-runtime.md),
+have. See [ADR 0001](0001-single-source-runtime.md),
 [ADR 0012](0012-package-topology-and-delivery-profiles.md) and
 [what a public visitor pays](../deployment.md#what-a-public-visitor-pays).
 
@@ -123,7 +122,7 @@ went wrong without it.
   keeps named exceptions: three DOM-keyed `WeakMap` leases (the highlight
   plugin's style and class, the announcer's live region), the realm-wide
   Lexical, block and field renderer registries, the process-wide sanitizer
-  default for direct callers, and caches that hold no update state (`Intl`
+  policy default for direct callers, and caches that hold no update state (`Intl`
   formatters, the Trusted Types policy, once-only warnings). Two previews on
   one page, or a test suite, must not share an update.
   [ADR 0002](0002-per-instance-isolation.md)
@@ -143,9 +142,8 @@ went wrong without it.
   announces or by what the wire actually shows, and Payload-specific behaviour
   sits behind a profile. Payload does not version its message; we must not
   guess. [ADR 0010](0010-protocol-capabilities-by-observation.md)
-- **Defaults profiles** — `defaults: 'v2'` is the current table and
-  `defaults: 'v1'` restores the 1.x one in a single option, so a migration is
-  staged rather than attempted all at once.
+- **Defaults profiles** — `defaults: 'v2'` is the only table in 3.0; `defaults: 'v1'`
+  staged 1.x upgrades through 2.x and was removed in 3.0.
   [ADR 0007](0007-v2-defaults-and-renames-ledger.md)
 - **The renames ledger** — every rename, move and re-default is one row, and
   `pll migrate` is generated from it. A migration guide nobody can execute is a

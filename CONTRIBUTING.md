@@ -60,11 +60,11 @@ gate reads the server boundary off the last two.
 | `src/runtime/security`                                              | Sanitizer, escaping, URL validation, CSP helpers                                                |
 | `src/runtime/lexical`                                               | Lexical rich-text rendering                                                                     |
 | `src/runtime/field-types`                                           | Built-in field renderers                                                                        |
-| `src/runtime/schema`                                                | Payload field-schema parsing, lookup index and array diff                                       |
+| `src/runtime/schema`                                                | Array and blocks structural diff                                                                |
 | `src/runtime/detection`                                             | Preview-context, origin and locale detection                                                    |
 | `src/runtime/events`, `src/runtime/plugins`, `src/runtime/dsl`      | Event emitter; plugin manager and built-in plugins; the binding DSL                             |
 | `src/runtime/types`                                                 | Shared wire and context types — a leaf domain that imports nothing at runtime                   |
-| `src/server`, `src/server/payload`                                  | Privileged server helpers (`./server`); `payload.config.ts` helpers (`./payload`)               |
+| `src/server`, `src/server/payload`                                  | Privileged server helpers (`./server`); Payload config plugin (`./plugin`)                      |
 | `src/tools/codegen`, `src/tools/migrate`, `src/tools/doctor`        | Schema-driven code generation, the upgrade's codemods, the deployment probe — server-only tools |
 | `src/index.ts`, `src/*-entry.ts`                                    | The package entries; `etc/api/` holds one API report per entry                                  |
 | `scripts/`                                                          | Build, gate and release tooling; each gate's header comment says what it protects               |

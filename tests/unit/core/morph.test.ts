@@ -368,6 +368,94 @@ describe('replacement paths', () => {
     expect(live.firstElementChild).not.toBe(owned);
     expect(live.firstElementChild?.textContent).toBe('plain now');
   });
+
+  it('places reordered keyed children at their new slots when their tags also change', () => {
+    const live = el(`<div><div ${KEY}="a">A</div><div ${KEY}="b">B</div></div>`);
+    morphElement(
+      live,
+      el(`<div><span ${KEY}="b">B</span><span ${KEY}="a">A</span></div>`),
+      options,
+    );
+    expect(live.innerHTML).toBe(`<span ${KEY}="b">B</span><span ${KEY}="a">A</span>`);
+  });
+
+  it('rotates keyed children mixing compatible identity preservation and tag/boundary replacement', () => {
+    const live = el(
+      `<div><div ${KEY}="a">A</div><div ${KEY}="b" data-payload-owned>B</div><div ${KEY}="c">C</div></div>`,
+    );
+    const keepA = live.children[0];
+    morphElement(
+      live,
+      el(`<div><span ${KEY}="c">C!</span><div ${KEY}="a">A!</div><div ${KEY}="b">B!</div></div>`),
+      options,
+    );
+    expect(live.children[1]).toBe(keepA);
+    expect(live.innerHTML).toBe(
+      `<span ${KEY}="c">C!</span><div ${KEY}="a">A!</div><div ${KEY}="b">B!</div>`,
+    );
+  });
+
+  it('places an incompatibly replaced unkeyed child after preceding whitespace', () => {
+    const live = el('<div>\n<div data-payload-owned>x</div><span>b</span></div>');
+    const span = live.children[1];
+    morphElement(live, el('<div>\n<div>y</div><span>b!</span></div>'), options);
+    expect(live.innerHTML).toBe('\n<div>y</div><span>b!</span>');
+    expect(live.children[1]).toBe(span);
+  });
+
+  it('detaches only the replaced node so a retained sibling is never moved in the DOM', () => {
+    const observeRemoved = (root: Element, run: () => void): Node[] => {
+      const removed: Node[] = [];
+      const observer = new MutationObserver((records) => {
+        for (const record of records) removed.push(...Array.from(record.removedNodes));
+      });
+      observer.observe(root, { childList: true });
+      run();
+      observer.takeRecords().forEach((record) => removed.push(...Array.from(record.removedNodes)));
+      observer.disconnect();
+      return removed;
+    };
+
+    // Keyed: replacing `a` (tag change) must neither move surviving `b` nor detach a kept key.
+    const keyed = el(`<div><div ${KEY}="a">A</div><div ${KEY}="b">B</div></div>`);
+    const [keyA, keyB] = Array.from(keyed.children);
+    const keyedKeepRemoved = observeRemoved(keyed, () => {
+      morphElement(
+        keyed,
+        el(`<div><div ${KEY}="a">A!</div><div ${KEY}="b">B!</div></div>`),
+        options,
+      );
+    });
+    expect(keyedKeepRemoved).not.toContain(keyA);
+    expect(keyedKeepRemoved).not.toContain(keyB);
+
+    const keyedReplaceRemoved = observeRemoved(keyed, () => {
+      morphElement(
+        keyed,
+        el(`<div><span ${KEY}="a">A2</span><div ${KEY}="b">B2</div></div>`),
+        options,
+      );
+    });
+    expect(keyedReplaceRemoved).toContain(keyA);
+    expect(keyedReplaceRemoved).not.toContain(keyB);
+
+    // Unkeyed sameKind boundary replacement must leave the following sibling unmoved.
+    const boundary = el('<div><div data-payload-owned>x</div><span>b</span></div>');
+    const [owned, spanAfterBoundary] = Array.from(boundary.children);
+    const boundaryRemoved = observeRemoved(boundary, () => {
+      morphElement(boundary, el('<div><div>y</div><span>b!</span></div>'), options);
+    });
+    expect(boundaryRemoved).toContain(owned);
+    expect(boundaryRemoved).not.toContain(spanAfterBoundary);
+
+    // Unkeyed text -> comment replacement must leave the following sibling unmoved.
+    const textComment = el('<div>hello<span>b</span></div>');
+    const spanAfterText = textComment.children[0]!;
+    const textRemoved = observeRemoved(textComment, () => {
+      morphElement(textComment, el('<div><!-- note --><span>b!</span></div>'), options);
+    });
+    expect(textRemoved).not.toContain(spanAfterText);
+  });
 });
 
 describe('whitespace between children', () => {

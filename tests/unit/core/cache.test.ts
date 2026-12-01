@@ -1,9 +1,10 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   ElementCache,
   FIELD_ATTRIBUTE,
   TARGET_ATTRIBUTE_ATTRIBUTE,
   TYPE_ATTRIBUTE,
+  renderingStrategy,
   resolveFieldType,
 } from '@core/bindings/cache';
 
@@ -449,5 +450,91 @@ describe('ElementCache — binding ownership', () => {
 
     expect(cache.get('title')?.[0]?.owner).toBeUndefined();
     expect(cache.get('intro')?.[0]?.owner).toBeUndefined();
+  });
+});
+
+describe('ElementCache — single-pass DOM walk', () => {
+  it('collects bindings, islands, navigation roots, covers, and rendered depends in one walk without querySelectorAll', () => {
+    const root = makeHtml(`
+      <div data-payload-owner="pages:1">
+        <h1 data-payload-field="title">Hello</h1>
+        <astro-island client="load"></astro-island>
+        <div data-payload-island="patch" data-payload-field="patched">P</div>
+        <div data-payload-island="patch">ignored-patch-island</div>
+        <section data-payload-fragment="hero" data-payload-depends="hero,cta" data-payload-covers="hero.meta">H</section>
+        <div data-payload-strategy="route" data-payload-depends="seo">R</div>
+        <div data-payload-field="boundRoute" data-payload-strategy="route">BR</div>
+        <p data-payload-field="plainDep" data-payload-depends="other">PD</p>
+      </div>
+    `);
+    const qsaSpy = vi.spyOn(root, 'querySelectorAll');
+    const filter = vi.fn(() => true);
+    const cache = new ElementCache({ filter });
+    const stats = cache.buildFromRoot(root);
+
+    expect(qsaSpy).toHaveBeenCalledTimes(0);
+    expect(stats.elementCount).toBe(4);
+    expect(cache.islands).toHaveLength(1);
+    expect(cache.islandOwners.get(cache.islands[0]!)).toBe('pages:1');
+    // Fragments (even with or without field) and fieldless route roots qualify; bound route elements do not.
+    expect(cache.navigationReplayRoots).toHaveLength(2);
+    expect(cache.covers).toEqual([{ paths: ['hero.meta'], owner: 'pages:1' }]);
+    expect(cache.rendered).toEqual([
+      { strategy: 'fragment', paths: ['hero', 'cta'], owner: 'pages:1' },
+      { strategy: 'route', paths: ['seo'], owner: 'pages:1' },
+    ]);
+    // Pure islands and patch-only islands without other attributes skip `filter`; multi-attribute elements call it once.
+    expect(filter).toHaveBeenCalledTimes(6);
+  });
+
+  it('inherits enclosing owner, fragment, and <head> context when scanning a subtree root', () => {
+    const outer = makeHtml(`
+      <section data-payload-owner="pages:9" data-payload-fragment="card">
+        <div class="sub"><span data-payload-field="title">A</span></div>
+      </section>
+    `);
+    const sub = outer.querySelector('.sub')!;
+    const cache = new ElementCache();
+    cache.buildFromRoot(sub);
+    const binding = cache.get('title')?.[0];
+    expect(binding?.owner).toBe('pages:9');
+    expect(binding?.strategyKind).toBe('fragment');
+    expect(binding?.fragmentBoundary).toBe(outer.querySelector('[data-payload-fragment="card"]'));
+
+    const headWrap = document.createElement('div');
+    const meta = document.createElement('meta');
+    meta.setAttribute('data-payload-field', 'seoTitle');
+    meta.setAttribute('data-payload-depends', 'seo.title');
+    headWrap.append(meta);
+    document.head.append(headWrap);
+    try {
+      expect(renderingStrategy(meta)).toBe('route');
+      cache.buildFromRoot(headWrap);
+      expect(cache.get('seoTitle')?.[0]?.strategyKind).toBe('route');
+      expect(cache.rendered).toEqual([
+        { strategy: 'route', paths: ['seo.title'], owner: undefined },
+      ]);
+      // Scanning `document` directly must also detect `<head>` top-down without `closest()`.
+      cache.buildFromRoot(document);
+      expect(cache.get('seoTitle')?.[0]?.strategyKind).toBe('route');
+      expect(cache.rendered).toEqual([
+        { strategy: 'route', paths: ['seo.title'], owner: undefined },
+      ]);
+    } finally {
+      headWrap.remove();
+    }
+  });
+
+  it('still records an island boundary even when the filter excludes other declarations on the same element', () => {
+    const root = makeHtml(`
+      <div data-payload-island="" data-payload-covers="excluded" data-payload-fragment="f" data-payload-depends="d" class="skip"></div>
+    `);
+    const cache = new ElementCache({ filter: (el) => !el.classList.contains('skip') });
+    cache.buildFromRoot(root);
+
+    expect(cache.islands).toHaveLength(1);
+    expect(cache.covers).toEqual([]);
+    expect(cache.rendered).toEqual([]);
+    expect(cache.navigationReplayRoots).toEqual([]);
   });
 });

@@ -169,13 +169,13 @@ size.
 | Consumer imports                                                 | gzip ceiling |
 | ---------------------------------------------------------------- | ------------ |
 | `escapeHtml` from `payload-live-preview`                         | 223 B        |
-| `lexicalToHtml` from `payload-live-preview`                      | 6,002 B      |
-| `initLivePreview` from `payload-live-preview`                    | 53,507 B     |
-| `generateInlineScript` from `payload-live-preview`               | 54,039 B     |
-| `initLivePreview` from `payload-live-preview/client`             | 53,512 B     |
-| `lexicalToHtml` from `payload-live-preview/lexical`              | 5,997 B      |
-| `morphElement` from `payload-live-preview/client`                | 1,527 B      |
-| `createLivePreviewMiddleware` from `payload-live-preview/nextjs` | 59,841 B     |
+| `lexicalToHtml` from `payload-live-preview`                      | 6,132 B      |
+| `initLivePreview` from `payload-live-preview`                    | 54,833 B     |
+| `generateInlineScript` from `payload-live-preview`               | 55,464 B     |
+| `initLivePreview` from `payload-live-preview/client`             | 54,855 B     |
+| `lexicalToHtml` from `payload-live-preview/lexical`              | 6,127 B      |
+| `morphElement` from `payload-live-preview/client`                | 1,483 B      |
+| `createLivePreviewMiddleware` from `payload-live-preview/nextjs` | 61,276 B     |
 | `useLivePreviewDocument` from `payload-live-preview/react`       | 6,383 B      |
 | `useLivePreviewDocument` from `payload-live-preview/vue`         | 6,270 B      |
 | `PluginManager` from `payload-live-preview/client`               | 3,299 B      |
@@ -194,9 +194,9 @@ chunk boundary around every module that defines a public name
 | `escapeHtml`                                       | 576 B       |
 | `highlightPlugin`                                  | 2,310 B     |
 | `PluginManager`                                    | 10,240 B    |
-| `morphElement`                                     | 5,900 B     |
+| `morphElement`                                     | 5,621 B     |
 | `createDocumentSession`                            | 19,700 B    |
-| `initLivePreview`                                  | 168,565 B   |
+| `initLivePreview`                                  | 172,425 B   |
 
 Before this gate existed, every row was 64 KB gzip: the root barrel
 did not tree-shake at all. Three causes, all fixed in the same change:

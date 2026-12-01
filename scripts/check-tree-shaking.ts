@@ -64,7 +64,11 @@ async function main(): Promise<void> {
     // manifest's `exports` and `sideEffects` apply exactly as they would after
     // `npm install`.
     await mkdir(join(consumer, 'node_modules'));
-    await symlink(ROOT, join(consumer, 'node_modules', 'payload-live-preview'), 'dir');
+    await symlink(
+      ROOT,
+      join(consumer, 'node_modules', 'payload-live-preview'),
+      process.platform === 'win32' ? 'junction' : 'dir',
+    );
     await writeFile(
       join(consumer, 'package.json'),
       '{ "name": "treeshake-consumer", "type": "module", "private": true }\n',

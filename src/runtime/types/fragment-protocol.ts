@@ -63,6 +63,25 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
+function isSafeRoute(value: unknown): value is string {
+  if (
+    typeof value !== 'string' ||
+    !value.startsWith('/') ||
+    value.startsWith('//') ||
+    value.length > 2048 ||
+    value.includes('?') ||
+    value.includes('#') ||
+    value.includes('\\')
+  ) {
+    return false;
+  }
+  for (let index = 0; index < value.length; index += 1) {
+    const code = value.charCodeAt(index);
+    if (code <= 0x1f || code === 0x7f) return false;
+  }
+  return !value.split('/').some((segment) => segment === '.' || segment === '..');
+}
+
 /** Shape check for a request body; `null` when it is not one. @internal */
 export function parseFragmentRequest(
   value: unknown,
@@ -86,7 +105,7 @@ export function parseFragmentRequestResult(
   const key = value['key'];
   if (key !== undefined && (typeof key !== 'string' || key.length > 128)) return null;
   const route = value['route'];
-  if (typeof route !== 'string' || !route.startsWith('/') || route.length > 2048) return null;
+  if (!isSafeRoute(route)) return null;
   const search = value['search'];
   if (
     typeof search !== 'string' ||

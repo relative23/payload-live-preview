@@ -258,9 +258,10 @@ gets the placeholder and neither line: there was nothing to keep.
 ### The sanitizer adds `target="_blank"` itself
 
 An anchor whose `href` is an external `http(s)` URL leaves the sanitizer with
-`rel="noopener noreferrer"`, and with `target="_blank"` unless the markup
-already set a `target`. This applies to every sanitized write — a CMS link
-inside rich text, a plugin renderer's HTML, an array template — so a link
+`noopener` and `noreferrer` ensured in `rel` (preserving benign existing tokens
+such as `nofollow` while dropping `opener`), and with `target="_blank"` unless
+the markup already set a `target`. This applies to every sanitized write — a CMS
+link inside rich text, a plugin renderer's HTML, an array template — so a link
 that must open in the same tab needs an explicit `target="_self"`.
 
 ## `renderRichText`: one renderer for SSR and preview

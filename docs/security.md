@@ -153,8 +153,9 @@ sanitizer:
 - **`style` attributes stripped** to neutralize the CSS-injection vector.
 - **URL attributes validated.** `href`, `src`, `srcset`, `poster`, `cite` go through `isSafeUrl`; a `srcset` candidate is tested as a whole as well as by its URL.
 - **The output is a fixed point.** The sanitizer parses, sanitises and writes again until a pass changes nothing, so the string it returns is the one a consumer's `innerHTML` rebuilds. Output that does not settle after six parses is returned as an empty string, with a development warning.
-- **External `<a>` hardened.** Sets `rel="noopener noreferrer"`, and `target="_blank"` unless the link already has a `target`.
+- **External `<a>` hardened.** Ensures `noopener` and `noreferrer` in `rel` (preserving benign tokens such as `nofollow` or `sponsored` while dropping `opener`), and sets `target="_blank"` unless the link already has a `target`.
 - **HTML comments removed.**
+- **Iterative walk with depth ceiling.** The DOM traversal runs iteratively (avoiding JS call-stack overflows on deeply nested SSR documents) and drops elements nested beyond 256 levels fail-closed rather than leaving deep subtrees unsanitized.
 - **`is` emptied, not removed.** A parsed element's `is` value is immutable
   and the serializer writes it back after the attribute is gone, so removing
   it would hand the re-parse the page's customized built-in of that name;

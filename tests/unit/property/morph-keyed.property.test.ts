@@ -17,14 +17,21 @@ const options = { keyAttributes: [KEY] };
 
 const key = fc.stringMatching(/^[a-z][a-z0-9]{0,5}$/);
 const text = fc.stringMatching(/^[A-Za-z0-9 ]{0,12}$/);
+const tag = fc.constantFrom('li', 'div', 'span');
 const item = fc.record({ key, text, flag: fc.boolean() });
+const mixedItem = fc.record({ key, tag, text, flag: fc.boolean(), owned: fc.boolean() });
 const keyedList = fc.uniqueArray(item, { selector: (entry) => entry.key, maxLength: 12 });
+const mixedKeyedList = fc.uniqueArray(mixedItem, { selector: (entry) => entry.key, maxLength: 10 });
 const unkeyedList = fc.array(fc.record({ text, flag: fc.boolean() }), { maxLength: 12 });
 
 interface Keyed {
   readonly key: string;
   readonly text: string;
   readonly flag: boolean;
+}
+interface MixedKeyed extends Keyed {
+  readonly tag: string;
+  readonly owned: boolean;
 }
 interface Plain {
   readonly text: string;
@@ -35,6 +42,15 @@ function keyedHtml(items: readonly Keyed[]): string {
   return items
     .map(
       (entry) => `<li ${KEY}="${entry.key}"${entry.flag ? ' class="on"' : ''}>${entry.text}</li>`,
+    )
+    .join('');
+}
+
+function mixedKeyedHtml(items: readonly MixedKeyed[]): string {
+  return items
+    .map(
+      (entry) =>
+        `<${entry.tag} ${KEY}="${entry.key}"${entry.flag ? ' class="on"' : ''}${entry.owned ? ' data-payload-owned=""' : ''}>${entry.text}</${entry.tag}>`,
     )
     .join('');
 }
@@ -105,6 +121,43 @@ describe('the keyed morph, for any list', () => {
       } else {
         expect(first.isConnected).toBe(false);
       }
+    },
+  );
+
+  it.prop([mixedKeyedList, mixedKeyedList], propertyParameters(20261201))(
+    'reorders mixed-tag and boundary keyed items into the exact rendered order and replaces only incompatible keys',
+    (before, after) => {
+      const live = list(mixedKeyedHtml(before));
+      const beforeByKey = new Map(before.map((entry) => [entry.key, entry]));
+      const identities = new Map(
+        Array.from(live.children, (child) => [child.getAttribute(KEY) ?? '', child]),
+      );
+      const rendered = list(mixedKeyedHtml(after));
+      const wanted = rendered.innerHTML;
+      expect(morphElement(live, rendered, options)).toBe(live);
+      expect(live.children.length).toBe(after.length);
+      for (let i = 0; i < after.length; i += 1) {
+        const expected = after[i]!;
+        const child = live.children[i]!;
+        expect(child.getAttribute(KEY)).toBe(expected.key);
+        expect(child.tagName.toLowerCase()).toBe(expected.tag);
+        const prior = beforeByKey.get(expected.key);
+        const kept = identities.get(expected.key);
+        if (prior?.tag === expected.tag && prior.owned === expected.owned) {
+          expect(child).toBe(kept);
+          // Boundaries are left untouched by ADR 0008; non-boundaries match rendered content.
+          if (!expected.owned) expect(child.textContent).toBe(expected.text);
+        } else {
+          expect(child).not.toBe(kept);
+          expect(child.textContent).toBe(expected.text);
+        }
+      }
+      // For lists with no surviving owned boundaries, the full HTML matches identically.
+      const hasSurvivingOwned = after.some((entry) => {
+        const prior = beforeByKey.get(entry.key);
+        return prior?.tag === entry.tag && prior.owned && entry.owned;
+      });
+      if (!hasSurvivingOwned) expect(live.innerHTML).toBe(wanted);
     },
   );
 });

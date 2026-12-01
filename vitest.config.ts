@@ -40,7 +40,13 @@ export default defineConfig({
       // Only the native packed fixtures compile this exact internal template;
       // fail closed if a unit test accidentally tries to execute it unmocked.
       load(id) {
-        if (id !== resolve(import.meta.dirname, 'src/adapters/astro/FragmentBridge.astro')) {
+        if (
+          id.replaceAll('\\', '/') !==
+          resolve(import.meta.dirname, 'src/adapters/astro/FragmentBridge.astro').replaceAll(
+            '\\',
+            '/',
+          )
+        ) {
           return null;
         }
         return 'throw new Error("FragmentBridge.astro requires the native Astro compiler; mock it only in unit tests"); export default undefined;';

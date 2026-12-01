@@ -75,12 +75,11 @@ writes the rows it stood for into the options, except the two 3.0 cannot keep:
 | `delivery`                | —      | —             | yes (Astro uses `mode`)                                             | —                        | `'inline'`                                                                                                     |
 | `assetPath`               | —      | —             | yes, with `delivery: 'asset'`                                       | —                        | `'/payload-live-preview'`                                                                                      |
 | `mode`                    | —      | —             | Astro integration only                                              | —                        | `'loader'`                                                                                                     |
-| `runtime`                 | —      | yes           | yes                                                                 | —                        | — (the full runtime)                                                                                           |
 | `nonce`                   | —      | —             | render helpers only                                                 | —                        | —                                                                                                              |
 
 Three option objects outside these four places have options of their own.
-`useLivePreviewDocument()` from `/react` and `/vue` takes `initialData` and
-`serverURL` (both required) and names some rows differently: `depth` (`1`),
+`useLivePreviewDocument()` from `/react` and `/vue` takes `initialData`,
+`serverURL` and `document` (all required) and names some rows differently: `depth` (`1`),
 `enableReferrerDetection` (`false`), `enableLocalhostMatching` (`true`)
 ([docs/react.md](react.md#the-hook)).
 `withLivePreview()` in `next.config.ts` takes `allowedOrigins` (required,
@@ -109,11 +108,11 @@ fifty-five rows.
   them into one option is exactly the mistake this package is built to avoid
   ([ADR 0006](architecture/0006-authorized-preview-context.md)).
 - **How the runtime reaches the page** — `autoInject`, `shouldInject`,
-  `delivery`, `assetPath`, `mode`, `runtime`, `nonce`, `hydration`, for a page
+  `delivery`, `assetPath`, `mode`, `nonce`, `hydration`, for a page
   a framework takes over after it is parsed, and `softNavigationEvents`, for
   one whose router replaces content without a load. A site that renders the
-  tag itself, one that serves the runtime as a cached asset, and one that ships
-  a smaller build all need a different answer, and the wrong default costs
+  tag itself and one that serves the runtime as a cached asset each need a
+  different answer, and the wrong default costs
   every visitor bytes ([deployment.md](deployment.md#what-a-public-visitor-pays)).
 - **What the response's CSP says** — `manageCsp`, `strictDynamic`,
   `frameAncestorsExtra`, `scriptSrcExtra`. The admin has to be allowed to frame
@@ -174,7 +173,7 @@ Notes on the rows that need one:
   once it finds itself in a preview context. The current Next.js fixture's
   delivery, held by `tests/e2e/specs/public-response.spec.ts`, is 1 344 bytes
   in its direct script element, including the arming for React's first commit
-  (ADR 0015), against 158 181 for authorized inline delivery. It fetches one
+  (ADR 0015), against 161 803 for authorized inline delivery. It fetches one
   response the browser may
   keep for a year, because the file name is the hash of its contents. It needs
   the asset route mounted, which each adapter page shows; the caching, the

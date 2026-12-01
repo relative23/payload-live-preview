@@ -10,7 +10,7 @@ import {
   parseDependencyList,
   type DependencyMap,
 } from '../update/dependencies';
-import { collectIslands } from './islands';
+import { isIslandBoundary } from './islands';
 import { enclosingFragment, FRAGMENT_ATTRIBUTE, resolveStrategy } from '../strategies/strategies';
 import type { CachedElement, ElementPredicate, FieldType, RendererKey } from '../types';
 
@@ -68,10 +68,20 @@ export const BINDING_ATTRIBUTES: readonly string[] = [
   INPUT_TYPE_ATTRIBUTE,
 ];
 
-const FIELD_SELECTOR = `[${FIELD_ATTRIBUTE}]`;
 const OWNER_SELECTOR = `[${OWNER_ATTRIBUTE}]`;
 /** Structural strategy roots whose arrival after navigation needs the retained document. @internal */
 export const NAVIGATION_REPLAY_SELECTOR = `[${FRAGMENT_ATTRIBUTE}], [${STRATEGY_ATTRIBUTE}="route"]`;
+const ELEMENT_NODE = 1;
+
+interface AncestorContext {
+  readonly owner: string | undefined;
+  readonly fragment: Element | null;
+  readonly inHead: boolean;
+}
+
+function isElementNode(node: ParentNode): node is Element {
+  return (node as Node).nodeType === ELEMENT_NODE;
+}
 
 /** The document a binding belongs to: its nearest `data-payload-owner`, itself included. */
 export function resolveBindingOwner(element: Element): string | undefined {
@@ -131,11 +141,14 @@ export interface RenderedDeclaration extends CoverDeclaration {
  * route-bound element — marked `route`, or a binding in `<head>` left unmarked
  * (`src/runtime/fragment/boundary.ts`, `src/runtime/fragment/route.ts`). @internal
  */
-export function renderingStrategy(element: Element): RenderedDeclaration['strategy'] | undefined {
+export function renderingStrategy(
+  element: Element,
+  inHead?: boolean,
+): RenderedDeclaration['strategy'] | undefined {
   if ((element.getAttribute(FRAGMENT_ATTRIBUTE) ?? '').length > 0) return 'fragment';
   const explicit = element.getAttribute(STRATEGY_ATTRIBUTE);
   if (explicit !== null) return explicit === 'route' ? 'route' : undefined;
-  return element.hasAttribute(FIELD_ATTRIBUTE) && element.closest('head') !== null
+  return element.hasAttribute(FIELD_ATTRIBUTE) && (inHead ?? element.closest('head') !== null)
     ? 'route'
     : undefined;
 }
@@ -162,6 +175,27 @@ export function hasSameBindingIdentity(a: CachedElement, b: CachedElement): bool
   );
 }
 
+/** Rendering metadata that changes what is written even when identity and field value stay equal. */
+export function hasSameBindingPresentation(a: CachedElement, b: CachedElement): boolean {
+  return (
+    a.fieldType === b.fieldType &&
+    a.explicitFieldType === b.explicitFieldType &&
+    a.targetAttribute === b.targetAttribute &&
+    a.hrefField === b.hrefField &&
+    a.srcField === b.srcField &&
+    a.altField === b.altField &&
+    a.arrayTemplate === b.arrayTemplate &&
+    a.arraySeparator === b.arraySeparator &&
+    a.format === b.format &&
+    a.hidesWhenEmpty === b.hidesWhenEmpty
+  );
+}
+
+interface FieldIndex {
+  readonly byKey: ReadonlyMap<string, ReadonlySet<string>>;
+  readonly countByOwner: ReadonlyMap<string | undefined, number>;
+}
+
 /**
  * Elements share a field name when the same field is rendered in several
  * places; within a field the order is DOM order.
@@ -172,6 +206,7 @@ export class ElementCache {
   private readonly filter: ElementPredicate;
   private count = 0;
   private dependencies: DependencyMap | null = null;
+  private index: FieldIndex | null = null;
   private islandRoots: readonly Element[] = [];
   private ownersByIsland: ReadonlyMap<Element, string | undefined> = new Map();
   private navigationRoots: readonly Element[] = [];
@@ -180,6 +215,63 @@ export class ElementCache {
 
   constructor(options: ElementCacheOptions = {}) {
     this.filter = options.filter ?? alwaysTrue;
+  }
+
+  /** Bound field names that can change when any top-level key in `changed` moves. @internal */
+  fieldNamesForChanged(changed: ReadonlySet<string>, locale: string | undefined): Set<string> {
+    const { byKey } = this.fieldIndex();
+    const suffix = locale === undefined ? undefined : `_${locale}`;
+    const affected = new Set<string>();
+    const collect = (key: string): void => {
+      const names = byKey.get(key);
+      if (names === undefined) return;
+      for (const name of names) affected.add(name);
+    };
+    for (const key of changed) {
+      collect(key);
+      if (suffix !== undefined && key.endsWith(suffix)) {
+        collect(key.slice(0, -suffix.length));
+      }
+    }
+    return affected;
+  }
+
+  /** Cached bindings in `ownerKeys` scope (`false`: all). @internal */
+  countInScope(ownerKeys: readonly string[] | false): number {
+    if (ownerKeys === false) return this.count;
+    const { countByOwner } = this.fieldIndex();
+    let total = 0;
+    for (const owner of ownerKeys) total += countByOwner.get(owner) ?? 0;
+    return total;
+  }
+
+  private fieldIndex(): FieldIndex {
+    if (this.index !== null) return this.index;
+    const byKey = new Map<string, Set<string>>();
+    const countByOwner = new Map<string | undefined, number>();
+    const link = (key: string, fieldName: string): void => {
+      let names = byKey.get(key);
+      if (names === undefined) {
+        names = new Set();
+        byKey.set(key, names);
+      }
+      names.add(fieldName);
+    };
+    const indexPath = (path: string, fieldName: string, locale: string | undefined): void => {
+      link(path, fieldName);
+      const dot = path.indexOf('.');
+      if (dot > 0) link(path.slice(0, dot), fieldName);
+      if (locale !== undefined) link(`${path}_${locale}`, fieldName);
+    };
+    for (const entry of this.values()) {
+      countByOwner.set(entry.owner, (countByOwner.get(entry.owner) ?? 0) + 1);
+      indexPath(entry.fieldName, entry.fieldName, entry.locale);
+      if (entry.hrefField !== undefined) indexPath(entry.hrefField, entry.fieldName, entry.locale);
+      if (entry.srcField !== undefined) indexPath(entry.srcField, entry.fieldName, entry.locale);
+      if (entry.altField !== undefined) indexPath(entry.altField, entry.fieldName, entry.locale);
+    }
+    this.index = { byKey, countByOwner };
+    return this.index;
   }
 
   /** Source → dependents declared with `data-payload-depends`; memoised until the cache changes. */
@@ -224,33 +316,88 @@ export class ElementCache {
     const t0 = performance.now();
     this.clear();
     let elementCount = 0;
-    for (const element of root.querySelectorAll(FIELD_SELECTOR)) {
-      if (this.add(element) !== undefined) elementCount += 1;
+    const islands: Element[] = [];
+    const ownersByIsland = new Map<Element, string | undefined>();
+    const navigationRoots: Element[] = [];
+    const coverDeclarations: CoverDeclaration[] = [];
+    const renderedDeclarations: RenderedDeclaration[] = [];
+
+    const rootElement = isElementNode(root) ? root : null;
+    const rootContext: AncestorContext = {
+      owner: rootElement === null ? undefined : resolveBindingOwner(rootElement),
+      fragment: rootElement === null ? null : enclosingFragment(rootElement),
+      inHead: rootElement !== null && rootElement.closest('head') !== null,
+    };
+
+    const stack: { element: Element; context: AncestorContext }[] = [];
+    const pushChildren = (parent: ParentNode, context: AncestorContext): void => {
+      for (
+        let child = parent.lastElementChild;
+        child !== null;
+        child = child.previousElementSibling
+      ) {
+        stack.push({ element: child, context });
+      }
+    };
+    pushChildren(root, rootContext);
+
+    for (let frame = stack.pop(); frame !== undefined; frame = stack.pop()) {
+      const { element, context } = frame;
+      const ownAttr = element.getAttribute(OWNER_ATTRIBUTE);
+      const owner = ownAttr === null ? context.owner : ownAttr.length === 0 ? undefined : ownAttr;
+      const hasFragment = element.hasAttribute(FRAGMENT_ATTRIBUTE);
+      const fragment = hasFragment ? element : context.fragment;
+      const inHead = context.inHead || element.tagName.toLowerCase() === 'head';
+      const nextContext: AncestorContext = { owner, fragment, inHead };
+
+      pushChildren(element, nextContext);
+
+      if (isIslandBoundary(element)) {
+        islands.push(element);
+        ownersByIsland.set(element, owner);
+      }
+      const hasField = element.hasAttribute(FIELD_ATTRIBUTE);
+      const hasNav = hasFragment || element.getAttribute(STRATEGY_ATTRIBUTE) === 'route';
+      const hasCovers = element.hasAttribute(COVERS_ATTRIBUTE);
+      const hasDepends = element.hasAttribute(DEPENDS_ATTRIBUTE);
+      if (!hasField && !hasNav && !hasCovers && !hasDepends) continue;
+      if (!this.filter(element)) continue;
+
+      let entry: CachedElement | undefined;
+      if (hasField) {
+        entry = this.resolveBinding(element, nextContext);
+        if (entry !== undefined) {
+          this.append(entry);
+          this.entryByElement.set(element, entry);
+          elementCount += 1;
+        }
+      }
+      if (hasNav && (hasFragment || entry === undefined)) {
+        navigationRoots.push(element);
+      }
+      if (hasCovers) {
+        coverDeclarations.push({
+          paths: parseDependencyList(element.getAttribute(COVERS_ATTRIBUTE)),
+          owner,
+        });
+      }
+      if (hasDepends) {
+        const strategy = renderingStrategy(element, inHead);
+        if (strategy !== undefined) {
+          renderedDeclarations.push({
+            strategy,
+            paths: parseDependencyList(element.getAttribute(DEPENDS_ATTRIBUTE)),
+            owner,
+          });
+        }
+      }
     }
-    this.islandRoots = collectIslands(root);
-    this.ownersByIsland = new Map(
-      this.islandRoots.map((island) => [island, resolveBindingOwner(island)]),
-    );
-    this.navigationRoots = [...root.querySelectorAll(NAVIGATION_REPLAY_SELECTOR)].filter(
-      (element) =>
-        this.filter(element) &&
-        (element.hasAttribute(FRAGMENT_ATTRIBUTE) ||
-          (element.getAttribute(FIELD_ATTRIBUTE) ?? '').length === 0),
-    );
-    this.coverDeclarations = [...root.querySelectorAll(`[${COVERS_ATTRIBUTE}]`)]
-      .filter((element) => this.filter(element))
-      .map((element) => ({
-        paths: parseDependencyList(element.getAttribute(COVERS_ATTRIBUTE)),
-        owner: resolveBindingOwner(element),
-      }));
-    this.renderedDeclarations = [...root.querySelectorAll(`[${DEPENDS_ATTRIBUTE}]`)]
-      .filter((element) => this.filter(element))
-      .flatMap((element): RenderedDeclaration[] => {
-        const strategy = renderingStrategy(element);
-        if (strategy === undefined) return [];
-        const paths = parseDependencyList(element.getAttribute(DEPENDS_ATTRIBUTE));
-        return [{ strategy, paths, owner: resolveBindingOwner(element) }];
-      });
+
+    this.islandRoots = islands;
+    this.ownersByIsland = ownersByIsland;
+    this.navigationRoots = navigationRoots;
+    this.coverDeclarations = coverDeclarations;
+    this.renderedDeclarations = renderedDeclarations;
     return {
       elementCount,
       fieldCount: this.entriesByField.size,
@@ -267,6 +414,7 @@ export class ElementCache {
     const entry = this.filter(element) ? this.resolveBinding(element) : undefined;
     const previous = this.entryByElement.get(element);
     this.dependencies = null;
+    this.index = null;
     if (entry === undefined) {
       if (previous !== undefined) this.removeEntry(element, previous);
       return undefined;
@@ -286,6 +434,7 @@ export class ElementCache {
     const entry = this.entryByElement.get(element);
     if (!entry) return false;
     this.dependencies = null;
+    this.index = null;
     return this.removeEntry(element, entry);
   }
 
@@ -323,6 +472,7 @@ export class ElementCache {
     this.entryByElement = new WeakMap();
     this.count = 0;
     this.dependencies = null;
+    this.index = null;
     this.islandRoots = [];
     this.ownersByIsland = new Map();
     this.navigationRoots = [];
@@ -358,7 +508,7 @@ export class ElementCache {
     this.count += 1;
   }
 
-  private resolveBinding(element: Element): CachedElement | undefined {
+  private resolveBinding(element: Element, context?: AncestorContext): CachedElement | undefined {
     const fieldName = element.getAttribute(FIELD_ATTRIBUTE);
     if (fieldName === null || fieldName.length === 0) return undefined;
     const explicit = element.getAttribute(TYPE_ATTRIBUTE);
@@ -370,17 +520,17 @@ export class ElementCache {
     const arraySeparator = element.getAttribute(ARRAY_SEPARATOR_ATTRIBUTE);
     const locale = element.getAttribute(LOCALE_ATTRIBUTE);
     const format = element.getAttribute(FORMAT_ATTRIBUTE);
-    const owner = resolveBindingOwner(element);
+    const owner = context === undefined ? resolveBindingOwner(element) : context.owner;
     const dependsOn = parseDependencyList(element.getAttribute(DEPENDS_ATTRIBUTE));
     const strategy = element.getAttribute(STRATEGY_ATTRIBUTE);
     const guessed = element.getAttribute(GUESSED_ATTRIBUTE);
-    const fragmentBoundary = enclosingFragment(element);
+    const fragmentBoundary = context === undefined ? enclosingFragment(element) : context.fragment;
     return {
       element,
       fieldName,
       fieldType: resolveFieldType(element),
       explicitFieldType: explicit !== null && isRendererKey(explicit),
-      strategyKind: resolveStrategy(element) ?? 'unknown',
+      strategyKind: resolveStrategy(element, context) ?? 'unknown',
       ...(fragmentBoundary !== null ? { fragmentBoundary } : {}),
       ...(targetAttribute !== null && targetAttribute.length > 0 ? { targetAttribute } : {}),
       ...(hrefField !== null && hrefField.length > 0 ? { hrefField } : {}),
