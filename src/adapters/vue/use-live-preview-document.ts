@@ -47,6 +47,7 @@ export interface LivePreviewDocumentRefs<T> {
  * const { data, status } = useLivePreviewDocument<Page>({
  *   serverURL: import.meta.env.VITE_PAYLOAD_URL,
  *   allowedOrigins: [import.meta.env.VITE_PAYLOAD_ADMIN_ORIGIN],
+ *   document: { collection: 'pages', id: page.id },
  *   initialData: page,
  *   depth: 1,
  * });

@@ -118,6 +118,80 @@ describe('createFragmentEndpoint — refusals carry no information', () => {
     ).toBe(403);
   });
 
+  it('honours allowedOrigins behind TLS termination while still refusing cross-site and same-site fetches', async () => {
+    const internalRequest = async (headers: Record<string, string>) =>
+      new Request('http://127.0.0.1:3000/payload/fragment', {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/json',
+          origin: SITE,
+          ...headers,
+        },
+        body: JSON.stringify(await validBody()),
+      });
+
+    // Without allowedOrigins, the public HTTPS origin mismatches the internal HTTP request URL.
+    expect(
+      (await endpoint()({ request: await internalRequest({ 'sec-fetch-site': 'same-origin' }) }))
+        .status,
+    ).toBe(403);
+
+    const proxied = endpoint({ allowedOrigins: [SITE] });
+    // Allowed behind TLS termination for same-origin, none, or browsers that omit Sec-Fetch-Site.
+    for (const headers of [
+      { 'sec-fetch-site': 'same-origin' },
+      { 'sec-fetch-site': 'none' },
+      {},
+    ] as Record<string, string>[]) {
+      expect((await proxied({ request: await internalRequest(headers) })).status).toBe(200);
+    }
+    // Never widens cross-origin acceptance when Sec-Fetch-Site reports cross-site or same-site.
+    for (const fetchSite of ['cross-site', 'same-site']) {
+      expect(
+        (await proxied({ request: await internalRequest({ 'sec-fetch-site': fetchSite }) })).status,
+      ).toBe(403);
+    }
+  });
+
+  it.each([
+    '//evil.example/page',
+    '/page?injected=1',
+    '/page#fragment',
+    '/page\\escape',
+    '/page\x00null',
+    '/page\x1fctrl',
+    '/page\x7fdel',
+    '/../secret',
+    '/a/../b',
+    '/./page',
+    '/a/.',
+    '/..',
+    '/.',
+  ])('400 for unsafe route shape %j', async (badRoute) => {
+    expect(parseFragmentRequest(await validBody({ route: badRoute }))).toBeNull();
+    const response = await post(await validBody({ route: badRoute }));
+    expect(response.status).toBe(400);
+    expect(await response.json()).toEqual({ error: 'shape' });
+  });
+
+  it.each(['/posts/v3.0', '/.well-known/check', '/a/..b', '/a/b..', '/~user/page'])(
+    'accepts valid routes containing dots or printable ASCII that are not traversal segments: %s',
+    async (safeRoute) => {
+      const body = await validBody({
+        route: safeRoute,
+        search: `?preview=true&previewToken=${await token(safeRoute)}`,
+      });
+      expect(parseFragmentRequest(body)).not.toBeNull();
+      const response = await post(body);
+      expect(response.status).toBe(200);
+      expect(render).toHaveBeenLastCalledWith(
+        Hero,
+        { title: 'Hallo', locale: 'de' },
+        expect.objectContaining({ route: safeRoute }),
+      );
+    },
+  );
+
   it('415 for a non-JSON content type, 413 over the body limit, 400 for the wrong shape', async () => {
     expect(
       (await post(await validBody(), { headers: { 'content-type': 'text/plain' } })).status,

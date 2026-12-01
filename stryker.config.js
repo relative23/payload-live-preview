@@ -95,7 +95,7 @@ const nightlyMutate = [
   ...new Set([...criticalFiles, ...prMutate, 'src/runtime/core/bindings/a11y.ts']),
 ].sort();
 /**
- * The trusted core (`quality/trusted-core.json`): the nine modules a reader
+ * The trusted core (`quality/trusted-core.json`): the eight modules a reader
  * has to trust before handing the package a page, mutated on their own so the
  * figure `docs/audit.md` quotes is theirs and not the average of eighty files.
  * The target is every mutant killed; the policy file holds the measured score.

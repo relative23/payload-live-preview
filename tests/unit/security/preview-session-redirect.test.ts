@@ -112,4 +112,32 @@ describe('payload-session and redirects', () => {
     expect(result).toEqual({ authorized: false, outcome: 'unavailable', context: null });
     expect(redirected).toBe(0);
   });
+
+  it.each([
+    [401, 'invalid'],
+    [403, 'unavailable'],
+    [500, 'unavailable'],
+  ] as const)(
+    'aborts the controller on HTTP %i so an unread error body is closed',
+    async (status, expected) => {
+      let seenSignal: AbortSignal | undefined;
+      const fetch: FetchLike = (_url, init) => {
+        seenSignal = init.signal;
+        return Promise.resolve({
+          ok: false,
+          status,
+          json: () => Promise.resolve({}),
+        });
+      };
+
+      const result = await authorizePreviewRequest(request(), {
+        type: 'payload-session',
+        serverURL: 'https://cms.example.com',
+        fetch,
+      });
+
+      expect(result.outcome).toBe(expected);
+      expect(seenSignal?.aborted).toBe(true);
+    },
+  );
 });

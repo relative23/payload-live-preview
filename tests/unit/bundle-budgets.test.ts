@@ -55,9 +55,13 @@ describe('release bundle budgets', () => {
     // +168/+74/+78 route, +168/+75/+67 fragments; reserves unchanged.
     // 2026-11-30 (3.0, the document event the panel posts when it becomes ready is not a save):
     // +289/+82/+26 default, +289/+91/+43 route, +289/+92/+80 fragments; reserves unchanged.
-    expect(INLINE_BUDGET).toEqual({ raw: 144_007, gzip: 45_802, brotli: 40_159 });
-    expect(INLINE_ROUTE_BUDGET).toEqual({ raw: 152_634, gzip: 48_326, brotli: 42_172 });
-    expect(INLINE_FRAGMENT_BUDGET).toEqual({ raw: 158_219, gzip: 50_245, brotli: 44_043 });
+    // 2026-12-01 (3.0.0-rc.4 review: morph detach fix, route hardening, sanitizer policy cache,
+    // rel preservation & iterative depth ceiling, incremental skipUnchanged field index &
+    // single-pass cache walk): +3776/+1317/+982 default, +3622/+1350/+993 route,
+    // +3622/+1303/+993 fragments; reserves unchanged.
+    expect(INLINE_BUDGET).toEqual({ raw: 147_783, gzip: 47_119, brotli: 41_141 });
+    expect(INLINE_ROUTE_BUDGET).toEqual({ raw: 156_256, gzip: 49_676, brotli: 43_165 });
+    expect(INLINE_FRAGMENT_BUDGET).toEqual({ raw: 161_841, gzip: 51_548, brotli: 45_036 });
   });
 
   it('keeps the route prelude the cheaper of the two strategy preludes', () => {

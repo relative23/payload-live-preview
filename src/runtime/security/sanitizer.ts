@@ -240,6 +240,14 @@ interface ResolvedPolicy {
 }
 
 let defaultMode: SanitizerPolicyMode = 'strict';
+const EMPTY_DATA_SET: ReadonlySet<string> = new Set();
+// Lazy: a module-scope `Object.entries` call is a side effect bundlers keep.
+let defaultAttrByTag: ReadonlyMap<string, ReadonlySet<string>> | undefined;
+
+function baseAttrByTag(): ReadonlyMap<string, ReadonlySet<string>> {
+  defaultAttrByTag ??= new Map(Object.entries(ATTR_BY_TAG));
+  return defaultAttrByTag;
+}
 
 /**
  * The default for calls without an explicit `policy`, per package entry. A
@@ -256,22 +264,19 @@ function resolvePolicy(
 ): ResolvedPolicy {
   const mode = options?.policy ?? instancePolicy ?? defaultMode;
   if (!options) {
-    const attrMap = new Map<string, ReadonlySet<string>>();
-    for (const [tag, attrs] of Object.entries(ATTR_BY_TAG)) attrMap.set(tag, attrs);
     return {
       allowedTags: ALLOWED_TAGS,
-      attrByTag: attrMap,
+      attrByTag: baseAttrByTag(),
       allowFormControls: false,
       templateMode: false,
       mode,
-      allowedData: new Set(),
+      allowedData: EMPTY_DATA_SET,
     };
   }
   const allowed = new Set(ALLOWED_TAGS);
   options.additionalAllowedTags?.forEach((tag) => allowed.add(tag));
   if (options.allowFormControls === true) for (const tag of FORM_CONTROLS) allowed.add(tag);
-  const attrMap = new Map<string, ReadonlySet<string>>();
-  for (const [tag, attrs] of Object.entries(ATTR_BY_TAG)) attrMap.set(tag, attrs);
+  const attrMap = new Map(baseAttrByTag());
   for (const [tag, attrs] of Object.entries(options.additionalAllowedAttributes ?? {})) {
     const merged = new Set(attrMap.get(tag));
     for (const attr of attrs) merged.add(attr);
@@ -381,34 +386,47 @@ export function hasSanitizerDocument(): boolean {
   return resolveDocument() !== undefined;
 }
 
-function sanitizeFragment(node: ParentNode, policy: ResolvedPolicy): void {
-  // Snapshot: children are mutated during the walk.
-  for (const child of Array.from(node.childNodes)) {
-    if (child.nodeType === ELEMENT_NODE) {
-      sanitizeElement(child as Element, policy);
-    } else if (child.nodeType === COMMENT_NODE) {
-      child.remove();
+const MAX_DOM_DEPTH = 256;
+
+function sanitizeFragment(root: ParentNode, policy: ResolvedPolicy): void {
+  // Iterative walk with a fail-closed depth ceiling: deep SSR markup
+  // (`jsdom`/`linkedom`) cannot overflow the call stack or serializer, and
+  // subtrees past `MAX_DOM_DEPTH` are removed rather than left unsanitized.
+  const stack: { node: ChildNode; depth: number }[] = [];
+  const pushChildren = (parent: ParentNode, depth: number): void => {
+    for (const child of Array.from(parent.childNodes)) {
+      stack.push({ node: child, depth });
     }
+  };
+  pushChildren(root, 1);
+
+  for (let frame = stack.pop(); frame !== undefined; frame = stack.pop()) {
+    const { node, depth } = frame;
+    if (node.nodeType !== ELEMENT_NODE) {
+      if (node.nodeType === COMMENT_NODE) node.remove();
+      continue;
+    }
+    const element = node as Element;
+    const tag = element.tagName.toLowerCase();
+
+    if (
+      depth > MAX_DOM_DEPTH ||
+      (REMOVE_COMPLETELY.has(tag) && !(policy.allowFormControls && FORM_CONTROLS.has(tag)))
+    ) {
+      element.remove();
+      continue;
+    }
+
+    if (!policy.allowedTags.has(tag)) {
+      pushChildren(element, depth + 1);
+      element.replaceWith(...element.childNodes);
+      continue;
+    }
+
+    sanitizeAttributes(element, tag, policy);
+    if (tag === 'a') hardenAnchor(element);
+    pushChildren(element, depth + 1);
   }
-}
-
-function sanitizeElement(element: Element, policy: ResolvedPolicy): void {
-  const tag = element.tagName.toLowerCase();
-
-  if (REMOVE_COMPLETELY.has(tag) && !(policy.allowFormControls && FORM_CONTROLS.has(tag))) {
-    element.remove();
-    return;
-  }
-
-  if (!policy.allowedTags.has(tag)) {
-    sanitizeFragment(element, policy);
-    element.replaceWith(...element.childNodes);
-    return;
-  }
-
-  sanitizeAttributes(element, tag, policy);
-  if (tag === 'a') hardenAnchor(element);
-  sanitizeFragment(element, policy);
 }
 
 function sanitizeAttributes(element: Element, tag: string, policy: ResolvedPolicy): void {
@@ -485,7 +503,19 @@ function isSafeSrcset(value: string): boolean {
 function hardenAnchor(anchor: Element): void {
   const href = anchor.getAttribute('href');
   if (href === null || !isExternalHttpUrl(href)) return;
-  anchor.setAttribute('rel', 'noopener noreferrer');
+  // Keep benign link relations (`nofollow`, `sponsored`, …), drop `opener`, and enforce hardening.
+  const tokens: string[] = [];
+  const seen = new Set<string>(['opener']);
+  for (const token of (anchor.getAttribute('rel') ?? '').split(/\s/u)) {
+    const lower = token.toLowerCase();
+    if (lower.length === 0 || seen.has(lower)) continue;
+    seen.add(lower);
+    tokens.push(lower);
+  }
+  for (const required of ['noopener', 'noreferrer']) {
+    if (!seen.has(required)) tokens.push(required);
+  }
+  anchor.setAttribute('rel', tokens.join(' '));
   if (!anchor.hasAttribute('target')) anchor.setAttribute('target', '_blank');
 }
 

@@ -143,6 +143,7 @@ export class UpdatePipeline {
       renderData: undefined,
       fragmentBoundariesRun: new WeakSet(),
       touched: new Set(),
+      changedFields: new Set(),
       baseline: false,
       navigated: false,
       invalidated: new Set(),
@@ -270,10 +271,10 @@ export class UpdatePipeline {
     // A navigation replay counts every field as changed but is not the baseline.
     transaction.baseline = changes.baseline && !navigationReplay;
     transaction.navigated = navigationReplay;
+    const affected = new Set([...changes.changed, ...changes.invalidated]);
     transaction.invalidated = refined ? NOTHING_CHANGED : changes.invalidated;
-    transaction.touched = refined
-      ? NOTHING_CHANGED
-      : new Set([...changes.changed, ...changes.invalidated]);
+    transaction.touched = refined ? NOTHING_CHANGED : affected;
+    transaction.changedFields = affected;
     transaction.renderData = data;
     this.scheduleAllFields(transaction, data);
   }
@@ -337,6 +338,11 @@ export class UpdatePipeline {
     const isCurrent = (): boolean => state.isCurrent(transaction);
     const ownerKeys = ownerKeysForUpdate(deps, state, transaction, data.fields);
     if (!isCurrent()) return;
+    const scopeKey = ownerKeys === false ? '*' : ownerKeys === null ? null : ownerKeys.join('\0');
+    const previousScope = state.lastScheduledScope;
+    // Any early return (route short-circuit, mid-pass supersession) invalidates the cursor
+    // because `state.changes` has already moved past this message.
+    if (!lateBindings) state.lastScheduledScope = null;
     const { touched } = transaction;
     // A revision that touches the route refreshes it first; the re-apply lands on the fresh markup.
     // A route held until the save brings none: what the page binds is patched now, or it would
@@ -376,16 +382,46 @@ export class UpdatePipeline {
     );
     if (!isCurrent()) return;
     const trackIdentity = deps.skipUnchanged;
+    const indexed =
+      !lateBindings &&
+      !transaction.forceRender &&
+      plan === null &&
+      scopeKey !== null &&
+      previousScope === scopeKey &&
+      state.lastScheduledLocale === transaction.locale;
     let scheduled = 0;
-    for (const [fieldName, bindings] of deps.cache.entries()) {
+    let visitedInScope = 0;
+    let buckets: Iterable<
+      [string, readonly (typeof deps.cache extends { values(): Iterable<infer E> } ? E : never)[]]
+    >;
+    if (ownerKeys === null) {
+      buckets = [];
+    } else if (indexed) {
+      const candidates = deps.cache.fieldNamesForChanged(
+        transaction.changedFields,
+        transaction.locale,
+      );
+      state.addUnsettledInScope(ownerKeys, candidates);
+      const selected: [string, NonNullable<ReturnType<typeof deps.cache.get>>][] = [];
+      for (const fieldName of candidates) {
+        const bindings = deps.cache.get(fieldName);
+        if (bindings !== undefined) selected.push([fieldName, bindings]);
+      }
+      buckets = selected;
+    } else {
+      buckets = deps.cache.entries();
+    }
+    for (const [fieldName, bindings] of buckets) {
       if (!isCurrent()) return;
       for (const target of bindings) {
         if (onlyElements !== undefined && !onlyElements.has(target.element)) continue;
         if (ownerKeys !== false && !isBindingInScope(target.owner, ownerKeys)) continue;
+        visitedInScope += 1;
         // A binding inside a boundary the server renders is patched only as the
         // fallback — but it can still be the field being edited, so the reveal
         // has to notice it here, before the boundary is re-rendered.
         if (plan?.covers(target) === true) {
+          state.markUnsettled(target);
           // Resolving the value is only worth it when something reveals.
           if (deps.revealEditedField) {
             const raw = bindingValue(data.fields, target, fieldName, transaction.locale);
@@ -395,12 +431,14 @@ export class UpdatePipeline {
         }
         const kind = target.strategyKind ?? resolveStrategy(target.element) ?? 'unknown';
         if (kind === 'unknown') {
+          state.markUnsettled(target);
           this.strategies.warnUnsupportedStrategy(target);
           continue;
         }
         if (kind === 'fragment' && plan === null) this.strategies.warnFragmentFallback(target);
         const value = bindingValue(data.fields, target, fieldName, transaction.locale);
         if (value === undefined) {
+          state.markUnsettled(target);
           state.absentFields.add(fieldName);
           continue;
         }
@@ -430,6 +468,7 @@ export class UpdatePipeline {
           state.skippedUnchangedCount += 1;
           continue;
         }
+        state.markUnsettled(target);
         const update: ScheduledUpdate = {
           target,
           value: transformed,
@@ -441,6 +480,14 @@ export class UpdatePipeline {
         deps.scheduler.schedule(update);
         scheduled += 1;
       }
+    }
+    if (indexed && ownerKeys !== null) {
+      const skipped = deps.cache.countInScope(ownerKeys) - visitedInScope;
+      if (skipped > 0) state.skippedUnchangedCount += skipped;
+    }
+    if (!lateBindings && trackIdentity && deps.transformValue === undefined) {
+      state.lastScheduledScope = scopeKey;
+      state.lastScheduledLocale = transaction.locale;
     }
     if (!lateBindings) {
       diagnoseOrphanFields(

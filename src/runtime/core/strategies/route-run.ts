@@ -173,7 +173,7 @@ async function runRoute(
     if (outcome === 'partial') stats.partial += 1;
     state.routeAwaitsSave = outcome === 'partial' && !forSave;
     // Route markup has no local application identities; every prior stamp is stale.
-    state.lastAppliedIdentity = new WeakMap();
+    state.resetAppliedIdentities();
     // The fresh markup carries no stamp: the guesses go back on before the
     // cache is rebuilt from it, or the rebuild would not know them.
     if (currentData !== undefined) run.host.restoreGuesses(current, currentData);

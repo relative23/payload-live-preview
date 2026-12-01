@@ -328,6 +328,30 @@ describe('injectIntoHead', () => {
     );
   });
 
+  it.each(['</HEAD>', '</Head >', '</HEAD\n>'])(
+    'treats %s case-insensitively as the head closing boundary',
+    (closing) => {
+      const html = `<html><HEAD><title>t</title>${closing}<body><meta charset="utf-8"></body></html>`;
+      expect(injectIntoHead(html, TAG)).toBe(
+        `<html><HEAD>${TAG}<title>t</title>${closing}<body><meta charset="utf-8"></body></html>`,
+      );
+    },
+  );
+
+  it('does not mistake </header> for </head> when locating <meta charset>', () => {
+    const html = '<html><head><header></header><meta charset="utf-8"></head></html>';
+    expect(injectIntoHead(html, TAG)).toBe(
+      `<html><head><header></header><meta charset="utf-8">${TAG}</head></html>`,
+    );
+  });
+
+  it('still finds <meta charset> when the document omits </head>', () => {
+    const html = '<html><head><meta charset="utf-8"><p>body</p></html>';
+    expect(injectIntoHead(html, TAG)).toBe(
+      `<html><head><meta charset="utf-8">${TAG}<p>body</p></html>`,
+    );
+  });
+
   it('ignores a charset meta outside the head and other meta tags', () => {
     expect(
       injectIntoHead(

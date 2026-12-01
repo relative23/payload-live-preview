@@ -150,6 +150,7 @@ export class BindingWriter {
     if (applied) {
       if (update.valueIdentity !== undefined) {
         state.lastAppliedIdentity.set(target.element, update.valueIdentity);
+        state.settleElement(deps.cache, target);
       } else {
         state.lastAppliedIdentity.delete(target.element);
       }

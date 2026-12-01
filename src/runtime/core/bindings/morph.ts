@@ -114,6 +114,11 @@ function morphChildren(live: Element, rendered: Element, options: MorphOptions):
   let cursor: Node | null = live.firstChild;
   let unkeyedIndex = 0;
 
+  const detachReplaced = (candidate: Node): void => {
+    if (candidate === cursor) cursor = candidate.nextSibling;
+    live.removeChild(candidate);
+  };
+
   for (let i = 0; i < renderedNodes.length; i += 1) {
     const next = renderedNodes[i] as Node;
     let kept: Node | null = null;
@@ -125,12 +130,9 @@ function morphChildren(live: Element, rendered: Element, options: MorphOptions):
       const candidate = liveKeyed.get(key);
       if (candidate !== undefined && !claimed.has(candidate)) {
         kept = reconcile(candidate, next, options) === candidate ? candidate : null;
-        if (kept === null) {
-          candidate.replaceWith(next);
-          claimed.add(next);
-          cursor = next.nextSibling;
-          continue;
-        }
+        // Detach an incompatible match and let the loop below place `next` at
+        // `cursor`: replacing in place leaves a reordered key at its old slot.
+        if (kept === null) detachReplaced(candidate);
       }
     } else {
       while (unkeyedIndex < liveUnkeyed.length) {
@@ -139,11 +141,7 @@ function morphChildren(live: Element, rendered: Element, options: MorphOptions):
         if (claimed.has(candidate)) continue;
         if (sameKind(candidate, next)) {
           kept = reconcile(candidate, next, options) === candidate ? candidate : null;
-          if (kept === null) {
-            live.replaceChild(next, candidate);
-            claimed.add(next);
-            cursor = next.nextSibling;
-          }
+          if (kept === null) detachReplaced(candidate);
           break;
         }
         if (candidate instanceof Element) {
@@ -157,21 +155,16 @@ function morphChildren(live: Element, rendered: Element, options: MorphOptions):
             unkeyedIndex -= 1;
             break;
           }
-          live.replaceChild(next, candidate);
-          claimed.add(next);
-          cursor = next.nextSibling;
+          detachReplaced(candidate);
           break;
         }
         if (!(next instanceof Element)) {
           // Text vs comment: replace rather than rewrite one node type's value into the other.
-          live.replaceChild(next, candidate);
-          claimed.add(next);
-          cursor = next.nextSibling;
+          detachReplaced(candidate);
           break;
         }
         // A surplus live text/comment before the element `next` needs; removed below.
       }
-      if (kept === null && claimed.has(next)) continue;
     }
 
     const node: Node = kept ?? next;

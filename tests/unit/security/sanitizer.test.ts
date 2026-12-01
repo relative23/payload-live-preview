@@ -123,6 +123,33 @@ describe('sanitizeHtml — link hardening', () => {
     expect(result).toContain('rel="noopener noreferrer"');
   });
 
+  it('preserves benign rel tokens on external links while dropping opener and guaranteeing noopener noreferrer', () => {
+    expect(sanitizeHtml('<a href="https://example.com" rel="nofollow sponsored">x</a>')).toContain(
+      'rel="nofollow sponsored noopener noreferrer"',
+    );
+
+    const stripped = sanitizeHtml(
+      '<a href="https://example.com" rel="NOFOLLOW OPENER ugc nofollow NoOpener">x</a>',
+    );
+    expect(stripped).toContain('rel="nofollow ugc noopener noreferrer"');
+    expect(stripped).not.toMatch(/\bopener\b/i);
+
+    // Idempotent on a second pass, and whitespace-only rel normalises cleanly.
+    expect(sanitizeHtml(stripped)).toBe(stripped);
+    expect(sanitizeHtml('<a href="https://example.com" rel="   ">x</a>')).toContain(
+      'rel="noopener noreferrer"',
+    );
+  });
+
+  it('does not leak custom attribute overrides into subsequent default calls', () => {
+    expect(
+      sanitizeHtml('<span foo="bar">x</span>', {
+        additionalAllowedAttributes: { span: ['foo'] },
+      }),
+    ).toContain('foo="bar"');
+    expect(sanitizeHtml('<span foo="bar">x</span>')).toBe('<span>x</span>');
+  });
+
   it('leaves anchors without href unchanged', () => {
     expect(sanitizeHtml('<a rel="author">x</a>')).toBe('<a rel="author">x</a>');
   });
@@ -281,5 +308,41 @@ describe('sanitizeHtml — allowFormControls (author templates only)', () => {
     expect(out).not.toContain('onclick');
     expect(out).not.toContain('javascript:');
     expect(out).toContain('<input>');
+  });
+});
+
+describe('sanitizeHtml — depth ceiling and stack safety', () => {
+  const wrap = (tag: string, depth: number, inner: string): string =>
+    `<${tag}>`.repeat(depth) + inner + `</${tag}>`.repeat(depth);
+
+  it('keeps elements up to depth 256 and drops depth 257 fail-closed', () => {
+    const atLimit = sanitizeHtml(wrap('div', 256, 'leaf'));
+    expect((atLimit.match(/<div>/g) ?? []).length).toBe(256);
+    expect(atLimit).toContain('leaf');
+
+    const overLimit = sanitizeHtml(
+      wrap('div', 256, 'kept<span>dropped</span><script>alert(1)</script>'),
+    );
+    expect((overLimit.match(/<div>/g) ?? []).length).toBe(256);
+    expect(overLimit).toContain('kept');
+    expect(overLimit).not.toContain('<span>');
+    expect(overLimit).not.toContain('dropped');
+    expect(overLimit).not.toContain('script');
+  });
+
+  it('counts unwrapped unknown tags toward the depth ceiling', () => {
+    const kept = sanitizeHtml(wrap('x', 255, '<p>kept</p>'));
+    expect(kept).toBe('<p>kept</p>');
+
+    const dropped = sanitizeHtml(wrap('x', 256, '<p>dropped</p>'));
+    expect(dropped).toBe('');
+  });
+
+  it('sanitizes deeply nested SSR markup without overflowing the call stack', () => {
+    const deep = wrap('div', 4_000, '<a href="javascript:alert(1)">bad</a><script>x()</script>');
+    const out = sanitizeHtml(deep);
+    expect((out.match(/<div>/g) ?? []).length).toBe(256);
+    expect(out).not.toContain('script');
+    expect(out).not.toContain('javascript:');
   });
 });

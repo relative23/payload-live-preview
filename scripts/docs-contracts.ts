@@ -464,7 +464,7 @@ async function deliveryFacts(): Promise<DeliveryFacts> {
 async function setRuntimeSizes(): Promise<void> {
   const facts = await deliveryFacts();
   for (const file of await docFiles()) {
-    const name = relative(ROOT, file);
+    const name = relative(ROOT, file).replaceAll('\\', '/');
     if (name.startsWith('docs/architecture/')) continue;
     const text = await readFile(file, 'utf8');
     const set = withRuntimeClaimsSet(text, facts);
@@ -517,7 +517,7 @@ async function main(): Promise<void> {
   const files = await docFiles();
   for (const file of files) {
     const text = await readFile(file, 'utf8');
-    const name = relative(ROOT, file);
+    const name = relative(ROOT, file).replaceAll('\\', '/');
     for (const ref of referencesIn(text, name)) {
       if (isKnownName(ref.name, known[ref.kind])) continue;
       violations.push(`${ref.file}:${String(ref.line)} unknown ${ref.kind} "${ref.name}"`);

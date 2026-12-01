@@ -35,6 +35,7 @@ export interface UseLivePreviewDocumentOptions<T> extends DocumentSessionOptions
  * const { data, status } = useLivePreviewDocument<Page>({
  *   serverURL: process.env.NEXT_PUBLIC_PAYLOAD_URL!,
  *   allowedOrigins: [process.env.NEXT_PUBLIC_PAYLOAD_ADMIN_ORIGIN!],
+ *   document: { collection: 'pages', id: page.id },
  *   initialData: page,
  *   depth: 1,
  * });

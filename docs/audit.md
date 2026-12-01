@@ -33,16 +33,19 @@ The modules that answer them are the **trusted core**:
 | `src/runtime/core/bindings/attribute-binding.ts` |        68 | which attribute a remote value may become                   |
 | `src/runtime/security/url-validator.ts`          |        60 | which URL is safe                                           |
 | `src/runtime/security/escape.ts`                 |        48 | how text becomes escaped markup                             |
-| `src/runtime/security/sanitizer.ts`              |       499 | which tags and attributes CMS content keeps                 |
+| `src/runtime/security/sanitizer.ts`              |       529 | which tags and attributes CMS content keeps                 |
 | `src/runtime/security/trusted-types.ts`          |        87 | the policy every HTML sink goes through                     |
-| **Total**                                        | **1 602** | 1 196 without blank/comment lines; 40 exported declarations |
+| **Total**                                        | **1 632** | 1 220 without blank/comment lines; 40 exported declarations |
 
-Measured on 2026-11-26, for 3.0. Through 2.x the core had a ninth module,
+Measured on 2026-12-01, for 3.0. Through 2.x the core had a ninth module,
 `legacy-population.ts`, 425 lines that planned and read the collection GETs of
 Payload 2. It left with that transport, `data-merger.ts` lost its population
 branch and `message-guards.ts` the schema parse, and the total fell from 2 146
 to 1 633. `sanitizer.ts` then lost `setSanitizerDocument()` and the document it
-held for the whole process, 31 lines.
+held for the whole process (−31 lines, to 1 602), and grew by 30 lines (to 1 632)
+for lazy default-policy caching (`baseAttrByTag()`), preserving benign `rel`
+tokens in `hardenAnchor()`, and iterative DOM traversal with a fail-closed
+256-level depth ceiling (`MAX_DOM_DEPTH`).
 
 The boundary is not a feeling about which files are important. A module is in
 the core because it **holds a capability**: it listens to messages, sends a
@@ -105,7 +108,10 @@ survive and are on the list, six in `message-bus.ts`, two in
 (2026-11-25: the two changed modules mutated on the final source, the six
 others from the report of the last run on `main`). Without
 `setSanitizerDocument()` the sanitizer has 16 mutants fewer, all detected as
-before: 1 393 mutants, the same nine survivors, 99.35 % (2026-11-26).
+before: 1 393 mutants, the same nine survivors, 99.35 % (2026-11-26). Lazy
+default-policy caching, `rel`-preserving link hardening, and the iterative
+depth-bounded walk add 34 mutants to `sanitizer.ts`, all detected: 1 427
+mutants, the same nine survivors, 99.37 % (2026-12-01).
 
 Before `legacy-population.ts` joined, the core was eight modules, measured at
 1 202 mutants on 2026-09-11, 99.17 % killed, 10 survived and none left
@@ -332,8 +338,9 @@ Held by: the core mutation profile; `tests/unit/security/escape.test.ts`.
   `srcset` candidate is checked, whole as well as by its URL, and so is every
   target of a re-admitted `ping`, and the attribute goes if one fails. `isSafeUrl` reads a scheme through
   whitespace and control characters, as DOMPurify does.
-- **S6** An anchor to another HTTP origin gets `rel="noopener noreferrer"` and,
-  if it had none, `target="_blank"`.
+- **S6** An anchor to another HTTP origin gets `noopener` and `noreferrer` in
+  `rel` (preserving benign existing tokens such as `nofollow` while dropping
+  `opener`) and, if it had none, `target="_blank"`.
 - **S7** The policy is resolved per call: an explicit option, else the
   instance's, else the process default — so two clients on one page never
   share a policy through this module (ADR 0002).

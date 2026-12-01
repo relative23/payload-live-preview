@@ -26,6 +26,7 @@ function transaction(fields: Record<string, unknown>): UpdateTransaction {
     renderData: { fields, collectionSlug: 'posts' },
     fragmentBoundariesRun: new WeakSet(),
     touched: new Set(['title']),
+    changedFields: new Set(['title']),
     baseline: false,
     navigated: false,
     invalidated: new Set(),

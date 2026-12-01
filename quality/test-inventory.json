@@ -20,9 +20,9 @@
     "vitest.stryker.config.ts"
   ],
   "totals": {
-    "files": 549,
-    "suites": 1061,
-    "tests": 4802,
+    "files": 550,
+    "suites": 1064,
+    "tests": 4834,
     "benchmarks": 12
   },
   "groups": {
@@ -63,9 +63,9 @@
       "benchmarks": 0
     },
     "unit": {
-      "files": 446,
-      "suites": 950,
-      "tests": 4374,
+      "files": 447,
+      "suites": 953,
+      "tests": 4406,
       "benchmarks": 0
     }
   },
@@ -809,7 +809,7 @@
       "path": "tests/unit/adapters/astro-fragments.test.ts",
       "group": "unit",
       "suites": 5,
-      "tests": 18,
+      "tests": 21,
       "benchmarks": 0
     },
     {
@@ -1075,7 +1075,7 @@
       "path": "tests/unit/adapters/policy.test.ts",
       "group": "unit",
       "suites": 7,
-      "tests": 35,
+      "tests": 38,
       "benchmarks": 0
     },
     {
@@ -1354,8 +1354,8 @@
     {
       "path": "tests/unit/core/cache.test.ts",
       "group": "unit",
-      "suites": 5,
-      "tests": 37,
+      "suites": 6,
+      "tests": 40,
       "benchmarks": 0
     },
     {
@@ -1894,7 +1894,7 @@
       "path": "tests/unit/core/morph.test.ts",
       "group": "unit",
       "suites": 7,
-      "tests": 29,
+      "tests": 33,
       "benchmarks": 0
     },
     {
@@ -2133,6 +2133,13 @@
       "group": "unit",
       "suites": 1,
       "tests": 7,
+      "benchmarks": 0
+    },
+    {
+      "path": "tests/unit/core/skip-unchanged-index.test.ts",
+      "group": "unit",
+      "suites": 1,
+      "tests": 11,
       "benchmarks": 0
     },
     {
@@ -3000,7 +3007,7 @@
       "path": "tests/unit/property/morph-keyed.property.test.ts",
       "group": "unit",
       "suites": 1,
-      "tests": 3,
+      "tests": 4,
       "benchmarks": 0
     },
     {
@@ -3756,7 +3763,7 @@
       "path": "tests/unit/security/preview-session-redirect.test.ts",
       "group": "unit",
       "suites": 1,
-      "tests": 3,
+      "tests": 4,
       "benchmarks": 0
     },
     {
@@ -3832,8 +3839,8 @@
     {
       "path": "tests/unit/security/sanitizer.test.ts",
       "group": "unit",
-      "suites": 7,
-      "tests": 42,
+      "suites": 8,
+      "tests": 47,
       "benchmarks": 0
     },
     {
@@ -3868,7 +3875,7 @@
       "path": "tests/unit/server/preview-server.test.ts",
       "group": "unit",
       "suites": 4,
-      "tests": 23,
+      "tests": 24,
       "benchmarks": 0
     },
     {

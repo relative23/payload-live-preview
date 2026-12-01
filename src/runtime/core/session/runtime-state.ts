@@ -49,6 +49,8 @@ export interface UpdateTransaction {
   readonly fragmentBoundariesRun: WeakSet<Element>;
   /** Top-level fields whose value changed since the previous message, plus their dependents. */
   touched: ReadonlySet<string>;
+  /** Changed and invalidated fields for binding scheduling, kept on refined merges too. */
+  changedFields: ReadonlySet<string>;
   /** The connection's first message, where every field counts as changed. */
   baseline: boolean;
   /** The first message after a router commit or a restore: every field counts as changed, on markup the server just rendered. */
@@ -172,6 +174,12 @@ export class RuntimeState {
   warnedForeignSource = false;
   /** Identity of the value each element last applied; reset when the markup is re-rendered. */
   lastAppliedIdentity = new WeakMap<Element, string>();
+  /** Scope signature of the last completed binding pass; `null` forces a full pass. */
+  lastScheduledScope: string | null = null;
+  /** Message locale of the last completed binding pass; a change forces a full pass. */
+  lastScheduledLocale: string | undefined = undefined;
+  /** Bound field names per owner whose elements do not all hold a current applied identity. */
+  readonly unsettledByOwner = new Map<string | undefined, Set<string>>();
   /** The next full snapshot follows a router commit, not the initial server baseline. */
   navigationReplayPending = false;
   /** New bindings streamed into the current navigated document receive its latest accepted data. */
@@ -238,6 +246,54 @@ export class RuntimeState {
     if (transaction.completed) return;
     transaction.completed = true;
     if (transaction.countsAsUpdate) this.completedCount += 1;
+  }
+
+  /** Reset applied identities and incremental-index bookkeeping (navigation, route refresh, release). */
+  resetAppliedIdentities(): void {
+    this.lastAppliedIdentity = new WeakMap();
+    this.lastScheduledScope = null;
+    this.lastScheduledLocale = undefined;
+    this.unsettledByOwner.clear();
+  }
+
+  markUnsettled(target: Pick<CachedElement, 'owner' | 'fieldName'>): void {
+    let fields = this.unsettledByOwner.get(target.owner);
+    if (fields === undefined) {
+      fields = new Set();
+      this.unsettledByOwner.set(target.owner, fields);
+    }
+    fields.add(target.fieldName);
+  }
+
+  settleElement(cache: ElementCache, target: CachedElement): void {
+    const fields = this.unsettledByOwner.get(target.owner);
+    if (fields === undefined) return;
+    for (const entry of cache.get(target.fieldName) ?? []) {
+      if (entry.owner === target.owner && !this.lastAppliedIdentity.has(entry.element)) return;
+    }
+    fields.delete(target.fieldName);
+    if (fields.size === 0) this.unsettledByOwner.delete(target.owner);
+  }
+
+  syncUnsettled(cache: ElementCache): void {
+    this.unsettledByOwner.clear();
+    for (const entry of cache.values()) {
+      if (!this.lastAppliedIdentity.has(entry.element)) this.markUnsettled(entry);
+    }
+  }
+
+  addUnsettledInScope(ownerKeys: readonly string[] | false, out: Set<string>): void {
+    if (ownerKeys === false) {
+      for (const fields of this.unsettledByOwner.values()) {
+        for (const field of fields) out.add(field);
+      }
+      return;
+    }
+    for (const owner of ownerKeys) {
+      const fields = this.unsettledByOwner.get(owner);
+      if (fields === undefined) continue;
+      for (const field of fields) out.add(field);
+    }
   }
 
   /** A new route or session starts clean: no refresh or boundary render is owed to it. */

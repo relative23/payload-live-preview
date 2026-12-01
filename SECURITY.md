@@ -99,8 +99,9 @@ and check nothing. Browser defenses are layered:
   development, which the inline runtime reads from the page's own hostname
   (`localhost` or `127.0.0.1`). Under the default
   `eventSourcePolicy: 'parent-or-opener'`, a message must also come from the window
-  that framed or opened the page. The inline runtime and `LivePreviewClient` then
-  lock to the first origin that sent an accepted update. Production
+  that framed or opened the page. The inline runtime, `LivePreviewClient`, and
+  `useLivePreviewDocument()` then lock to the first origin that sent an accepted
+  update. Production
   deployments should configure explicit origins and an appropriate `frame-ancestors`
   CSP.
 - **Escape-by-default rendering** — field values are escaped unless a field is explicitly typed as HTML, in which case it is sanitized. Rich text is written as sanitized HTML too: a Lexical value is detected automatically, and a project's `renderRichText` output passes the same sanitizer.

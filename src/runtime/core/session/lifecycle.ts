@@ -252,7 +252,7 @@ export class LivePreviewRuntime {
       state.merges.resetRawChanges();
       state.unfaithfulPatches = [];
       state.revealer.reset();
-      state.lastAppliedIdentity = new WeakMap();
+      state.resetAppliedIdentities();
       state.changes.reset();
       state.navigationReplayPending = true;
       if (!deps.bus.replayLastAccepted()) state.navigationReplayPending = false;
@@ -351,6 +351,7 @@ export class LivePreviewRuntime {
       this.closingSession = false;
     }
     deps.cache.clear();
+    state.resetAppliedIdentities();
     return deps.connection.markDisconnected();
   }
 
@@ -393,7 +394,7 @@ export class LivePreviewRuntime {
     state.unfaithfulPatches = [];
     state.revealer.reset();
     // A retained element's previous value identity says nothing about the new route's DOM.
-    state.lastAppliedIdentity = new WeakMap();
+    state.resetAppliedIdentities();
     state.changes.reset();
     if (!state.isRunning()) return;
     deps.bus.advanceGeneration();

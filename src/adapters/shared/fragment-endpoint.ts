@@ -93,7 +93,12 @@ export interface FragmentEndpointOptions<Component> {
   readonly authorize?: PreviewAuthorizationStrategy;
   /** Override the adapter's renderer (tests, another component system). */
   readonly render?: FragmentRenderer<Component>;
-  /** Origins besides the page's own that may call the endpoint. Default: none. */
+  /**
+   * Additional `Origin` values accepted when `Sec-Fetch-Site` is absent, `same-origin` or `none` —
+   * for deployments behind TLS termination where `request.url` holds the loopback upstream origin
+   * while the browser sends the public origin. Browser fetches marked `same-site` or `cross-site`
+   * are still refused regardless of this list. Default: none.
+   */
   readonly allowedOrigins?: readonly string[];
   readonly limits?: {
     /** Largest streamed request body in bytes. Default 64 KiB. */
@@ -262,15 +267,13 @@ export function createFragmentEndpointHandler<Component>(
       // Authorize as the page would, so a token stays bound to the route it was
       // issued for and a session is the visitor's own.
       const origin = new URL(request.url).origin;
-      const pageRequest = new Request(`${origin}${body.route}${body.search}`, {
+      const pageUrl = new URL(`${origin}${body.route}${body.search}`);
+      const pageRequest = new Request(pageUrl.href, {
         headers: request.headers,
         signal: scope.signal,
       });
       const authorization = await scope.run(() => authorize(pageRequest));
-      if (
-        !authorization.authorized ||
-        !scopeAllows(authorization.context, body, new URL(pageRequest.url))
-      ) {
+      if (!authorization.authorized || !scopeAllows(authorization.context, body, pageUrl)) {
         return refuse(403, 'unauthorized');
       }
       const entry = Object.prototype.hasOwnProperty.call(registry, body.fragment)
@@ -287,7 +290,7 @@ export function createFragmentEndpointHandler<Component>(
         locale: body.locale,
         collectionSlug: body.collectionSlug,
         globalSlug: body.globalSlug,
-        route: body.route,
+        route: pageUrl.pathname,
         authorization: authorization.context,
         signal: scope.signal,
         request,

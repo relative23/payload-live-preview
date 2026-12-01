@@ -190,14 +190,19 @@ const STRATEGY_ATTRIBUTE = 'data-payload-strategy';
  * patched. An unknown explicit value resolves to `undefined` (LP0407).
  * @internal
  */
-export function resolveStrategy(element: Element): UpdateSource | undefined {
+export function resolveStrategy(
+  element: Element,
+  context?: { readonly fragment: Element | null; readonly inHead: boolean },
+): UpdateSource | undefined {
   const explicit = element.getAttribute(STRATEGY_ATTRIBUTE);
   if (explicit !== null && explicit.length > 0) {
     return explicit === 'patch' || explicit === 'fragment' || explicit === 'route'
       ? explicit
       : undefined;
   }
-  if (enclosingFragment(element) !== null) return 'fragment';
-  if (element.closest('head') !== null) return 'route';
+  if ((context === undefined ? enclosingFragment(element) : context.fragment) !== null) {
+    return 'fragment';
+  }
+  if (context === undefined ? element.closest('head') !== null : context.inHead) return 'route';
   return 'patch';
 }

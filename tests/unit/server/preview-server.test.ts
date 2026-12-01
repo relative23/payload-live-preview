@@ -48,6 +48,13 @@ describe('definePreview — configuration', () => {
     expect(Object.isFrozen(preview.runtimeOptions)).toBe(true);
   });
 
+  it('strips any number of trailing slashes from serverURL without altering path segments', () => {
+    expect(definePreview({ serverURL: `${CMS}///`, depth: 1 }).config.serverURL).toBe(CMS);
+    expect(definePreview({ serverURL: `${CMS}/cms///`, depth: 1 }).config.serverURL).toBe(
+      `${CMS}/cms`,
+    );
+  });
+
   it('refuses a relative origin, a non-http scheme and a negative depth', () => {
     expect(() => definePreview({ serverURL: 'cms.example.com', depth: 1 })).toThrow(/absolute URL/);
     expect(() => definePreview({ serverURL: 'ftp://cms.example.com', depth: 1 })).toThrow(/http/);

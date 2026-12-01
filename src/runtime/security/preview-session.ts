@@ -156,7 +156,11 @@ export async function authorizeSession(
       redirect: 'manual',
     });
     if (isAborted()) return refused('unavailable');
-    if (!response.ok) return refused(response.status === 401 ? 'invalid' : 'unavailable');
+    if (!response.ok) {
+      // Nobody reads a refusal's body; aborting releases the connection promptly.
+      controller.abort();
+      return refused(response.status === 401 ? 'invalid' : 'unavailable');
+    }
     body = await response.json();
     if (isAborted()) return refused('unavailable');
   } catch {

@@ -73,15 +73,6 @@ export function isInsideIsland(element: Element): boolean {
   return false;
 }
 
-/** Island roots under `root` that receive update events. */
-export function collectIslands(root: ParentNode): Element[] {
-  const islands: Element[] = [];
-  for (const island of root.querySelectorAll(ISLAND_SELECTOR)) {
-    if (!islandAllowsPatching(island)) islands.push(island);
-  }
-  return islands;
-}
-
 /** Astro keeps `ssr` until the framework listener has finished hydrating. @internal */
 export function isAwaitingIslandHydration(island: Element): boolean {
   return island.tagName.toLowerCase() === 'astro-island' && island.hasAttribute('ssr');

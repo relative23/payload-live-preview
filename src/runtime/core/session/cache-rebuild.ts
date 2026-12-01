@@ -4,7 +4,7 @@
  * hands what is new on the page back to be applied.
  */
 
-import { hasSameBindingIdentity } from '../bindings/cache';
+import { hasSameBindingIdentity, hasSameBindingPresentation } from '../bindings/cache';
 import type { CachedElement } from '../types';
 import type { UpdatePipeline } from '../update/update-pipeline';
 import type { RuntimeDeps, RuntimeState } from './runtime-state';
@@ -47,6 +47,9 @@ export function rebuildCache(
     const before = previous.get(entry.element);
     if (before !== undefined && hasSameBindingIdentity(before, entry)) {
       deps.scheduler.retarget(entry);
+      if (!hasSameBindingPresentation(before, entry)) {
+        state.lastAppliedIdentity.delete(entry.element);
+      }
     } else {
       deps.scheduler.forget(entry.element);
       // Its stamp was written for another binding, or by nobody: the value is written again.
@@ -56,6 +59,7 @@ export function rebuildCache(
     previous.delete(entry.element);
   }
   for (const removed of previous.values()) deps.scheduler.forget(removed.element);
+  state.syncUnsettled(deps.cache);
   if (added.size > 0) pipeline.reapplyNavigationBindings(added);
   const addedIslands = deps.cache.islands.filter(
     (island) =>
