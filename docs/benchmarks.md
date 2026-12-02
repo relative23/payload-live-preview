@@ -107,12 +107,16 @@ scenario page — so every number here is low by that much. It was inside the
 noise while the samples were bursts; at these latencies it is not, and a
 mutation p95 can come out negative.
 
-The p50 grows with the page because every binding is resolved on every message
-even though one changed. `skipUnchanged`, on in the fixture, skips rendering
-the unchanged ones, not that resolution and comparison. The scheduled deep-quality job runs this nightly as a **trend** and
-keeps ninety days of reports; it asserts only that every sample produced a
-measurement, because timing on a shared runner is not a fact a pull request
-should fail on.
+In the 2.3.1 numbers above, p50 grew with the page because every binding was
+resolved and compared on every message even when one field changed (`skipUnchanged`
+skipped rendering unchanged bindings, not resolving them). In 3.0 (`v3.0.0-rc.5`
+and `rc.6`), `ElementCache` indexes bindings by top-level field segment so
+steady-state `skipUnchanged` updates and `MergeNeed` checks inspect only the
+changed fields ($O(\text{changed})$) while caching populated-binding and
+fragment presence per DOM revision. The scheduled deep-quality job runs this
+nightly as a **trend** and keeps ninety days of reports; it asserts only that
+every sample produced a measurement, because timing on a shared runner is not a
+fact a pull request should fail on.
 
 ## `skipUnchanged` — what a keystroke costs with and without it
 
@@ -169,13 +173,13 @@ size.
 | Consumer imports                                                 | gzip ceiling |
 | ---------------------------------------------------------------- | ------------ |
 | `escapeHtml` from `payload-live-preview`                         | 223 B        |
-| `lexicalToHtml` from `payload-live-preview`                      | 6,132 B      |
-| `initLivePreview` from `payload-live-preview`                    | 54,833 B     |
-| `generateInlineScript` from `payload-live-preview`               | 55,464 B     |
-| `initLivePreview` from `payload-live-preview/client`             | 54,855 B     |
-| `lexicalToHtml` from `payload-live-preview/lexical`              | 6,127 B      |
+| `lexicalToHtml` from `payload-live-preview`                      | 6,205 B      |
+| `initLivePreview` from `payload-live-preview`                    | 55,450 B     |
+| `generateInlineScript` from `payload-live-preview`               | 57,320 B     |
+| `initLivePreview` from `payload-live-preview/client`             | 55,455 B     |
+| `lexicalToHtml` from `payload-live-preview/lexical`              | 6,205 B      |
 | `morphElement` from `payload-live-preview/client`                | 1,483 B      |
-| `createLivePreviewMiddleware` from `payload-live-preview/nextjs` | 61,276 B     |
+| `createLivePreviewMiddleware` from `payload-live-preview/nextjs` | 63,420 B     |
 | `useLivePreviewDocument` from `payload-live-preview/react`       | 6,383 B      |
 | `useLivePreviewDocument` from `payload-live-preview/vue`         | 6,270 B      |
 | `PluginManager` from `payload-live-preview/client`               | 3,299 B      |
@@ -196,7 +200,7 @@ chunk boundary around every module that defines a public name
 | `PluginManager`                                    | 10,240 B    |
 | `morphElement`                                     | 5,621 B     |
 | `createDocumentSession`                            | 19,700 B    |
-| `initLivePreview`                                  | 172,425 B   |
+| `initLivePreview`                                  | 173,820 B   |
 
 Before this gate existed, every row was 64 KB gzip: the root barrel
 did not tree-shake at all. Three causes, all fixed in the same change:

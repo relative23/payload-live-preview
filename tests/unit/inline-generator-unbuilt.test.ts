@@ -24,6 +24,11 @@ afterEach(() => {
   vi.doUnmock('@inline/route.generated');
   vi.doUnmock('@inline/loader.generated');
   vi.doUnmock('@inline/loader-react.generated');
+  vi.doUnmock('@inline/auto-bind.generated');
+  vi.doUnmock('@inline/hydration-react.generated');
+  vi.doUnmock('@inline/hydration-vue.generated');
+  vi.doUnmock('@inline/hydration-sveltekit.generated');
+  vi.doUnmock('@inline/hydration-manual.generated');
 });
 
 describe('a generator whose sources were never built', () => {
@@ -62,6 +67,41 @@ describe('a generator whose sources were never built', () => {
     const react = await generatorWithout('@inline/loader-react.generated', 'LOADER_REACT_SOURCE');
     expect(() => react.generateLoaderScript({ hydration: 'react' }, target)).toThrow(
       unbuilt('loader-react.generated.ts'),
+    );
+  });
+
+  it('names the auto-bind and hydration preludes', async () => {
+    const autoBind = await generatorWithout('@inline/auto-bind.generated', 'AUTO_BIND_SOURCE');
+    expect(() => autoBind.generateInlineScript({ autoBind: 'unique' })).toThrow(
+      unbuilt('auto-bind.generated.ts'),
+    );
+    const reactHydration = await generatorWithout(
+      '@inline/hydration-react.generated',
+      'HYDRATION_REACT_SOURCE',
+    );
+    expect(() => reactHydration.generateInlineScript({ hydration: 'react' })).toThrow(
+      unbuilt('hydration-react.generated.ts'),
+    );
+    const vueHydration = await generatorWithout(
+      '@inline/hydration-vue.generated',
+      'HYDRATION_VUE_SOURCE',
+    );
+    expect(() => vueHydration.generateInlineScript({ hydration: 'vue' })).toThrow(
+      unbuilt('hydration-vue.generated.ts'),
+    );
+    const svelteHydration = await generatorWithout(
+      '@inline/hydration-sveltekit.generated',
+      'HYDRATION_SVELTEKIT_SOURCE',
+    );
+    expect(() => svelteHydration.generateInlineScript({ hydration: 'sveltekit' })).toThrow(
+      unbuilt('hydration-sveltekit.generated.ts'),
+    );
+    const manualHydration = await generatorWithout(
+      '@inline/hydration-manual.generated',
+      'HYDRATION_MANUAL_SOURCE',
+    );
+    expect(() => manualHydration.generateInlineScript({ hydration: 'manual' })).toThrow(
+      unbuilt('hydration-manual.generated.ts'),
     );
   });
 });

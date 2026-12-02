@@ -19,6 +19,7 @@ function stubTopFrame(inIframe: boolean): void {
 afterEach(() => {
   vi.resetModules();
   vi.unstubAllGlobals();
+  delete (globalThis as { __LIVE_PREVIEW_HYDRATION__?: unknown }).__LIVE_PREVIEW_HYDRATION__;
   Object.defineProperty(window, 'top', { configurable: true, value: window });
   document.head.querySelectorAll('script').forEach((node) => {
     node.remove();
@@ -26,7 +27,7 @@ afterEach(() => {
 });
 
 describe('the bootstrap armed for React (ADR 0015)', () => {
-  it('installs the hook React injects into, then appends the runtime as the plain one does', async () => {
+  it('installs the hook React injects into, exposes the hydration waiter, and appends the runtime', async () => {
     stubTopFrame(true);
     vi.stubGlobal('__LP_RUNTIME_SRC__', '/rt.js');
     vi.stubGlobal('__LP_RUNTIME_INTEGRITY__', '');
@@ -46,6 +47,20 @@ describe('the bootstrap armed for React (ADR 0015)', () => {
     ).__REACT_DEVTOOLS_GLOBAL_HOOK__;
     expect(installed?.supportsFiber).toBe(true);
     expect(document.head.querySelector('script')?.getAttribute('src')).toBe('/rt.js');
+
+    const hydration = (
+      globalThis as {
+        __LIVE_PREVIEW_HYDRATION__?: {
+          arm?: () => void;
+          wait: (root: Document, onSettled: (outcome: string) => void) => (() => void) | null;
+        };
+      }
+    ).__LIVE_PREVIEW_HYDRATION__;
+    expect(hydration).toBeDefined();
+    const cancel = hydration?.wait(document, vi.fn());
+    expect(typeof cancel).toBe('function');
+    cancel?.();
+
     delete hooked.__REACT_DEVTOOLS_GLOBAL_HOOK__;
     (window as Window & { __livePreviewHydration?: unknown }).__livePreviewHydration = undefined;
   });
@@ -81,6 +96,9 @@ describe('the bootstrap source', () => {
     // browser reads; an attribute assertion here can only ever be vacuous.
     expect(script?.integrity).toBe('sha384-xyz');
     expect(script?.getAttribute('crossorigin')).toBe('anonymous');
+    expect(
+      (globalThis as { __LIVE_PREVIEW_HYDRATION__?: unknown }).__LIVE_PREVIEW_HYDRATION__,
+    ).toBeUndefined();
   });
 
   it('leaves integrity off when none was declared', async () => {

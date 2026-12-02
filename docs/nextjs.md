@@ -131,8 +131,8 @@ without the error.
 
 When the script is built once at module scope and there is no verdict to
 await, `delivery: 'asset'` puts a bootstrap in the page instead of the runtime —
-a `<script>` element of about 1.3 KB that carries the options (1 344 bytes on the
-example, 1 345 with the options below and `http://localhost:3000` as the admin
+a `<script>` element of about 2.6 KB that carries the options (2 602 bytes on the
+example, 2 603 with the options below and `http://localhost:3000` as the admin
 origin), rendered twice like
 anything else in a layout's head — which arms the wait for React's first
 commit ([hydration caveat](#hydration-caveat)) and fetches the runtime only

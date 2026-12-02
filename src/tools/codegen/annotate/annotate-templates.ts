@@ -10,7 +10,7 @@
  */
 
 import { readFile, writeFile } from 'node:fs/promises';
-import { relative } from 'node:path';
+import { extname, relative } from 'node:path';
 import type { PreviewInventory } from '../inventory';
 import {
   applyAnnotations,
@@ -19,8 +19,14 @@ import {
   type AnnotationRefusal,
 } from './scan';
 
-/** Templates this scanner understands; a `.vue` template uses `{{ … }}` and is not one yet. @internal */
-export const ANNOTATABLE_EXTENSIONS: readonly string[] = ['.astro', '.jsx', '.tsx', '.svelte'];
+/** Templates this scanner understands: Astro, JSX/TSX, Svelte and Vue SFCs. @internal */
+export const ANNOTATABLE_EXTENSIONS: readonly string[] = [
+  '.astro',
+  '.jsx',
+  '.tsx',
+  '.svelte',
+  '.vue',
+];
 
 /** @internal */
 export interface AnnotateFileResult {
@@ -108,7 +114,10 @@ export async function annotateTemplates(options: AnnotateOptions): Promise<Annot
 
   for (const file of options.files) {
     const source = await read(file);
-    const { candidates, refusals } = scanTemplate(source, { entities });
+    const { candidates, refusals } = scanTemplate(source, {
+      entities,
+      syntax: extname(file) === '.vue' ? 'vue' : 'default',
+    });
     const code = candidates.length === 0 ? source : applyAnnotations(source, candidates);
     const changed = code !== source;
     if (changed && options.write === true) await write(file, code);

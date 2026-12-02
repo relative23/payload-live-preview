@@ -14,7 +14,7 @@
  * loads it, and `react-dom/server`, only at the first render that needs them.
  */
 
-import { useRef, useSyncExternalStore } from 'react';
+import { useState, useSyncExternalStore } from 'react';
 import {
   LiveDocumentSession,
   type DocumentSession,
@@ -97,30 +97,33 @@ function useSessionFor<T>(options: UseLivePreviewDocumentOptions<T>): DocumentSe
     String(requireLocale ?? ''),
     // A separator no origin, route prefix or policy name can contain.
   ].join(' | ');
-  const held = useRef<{
-    key: string;
-    target: Window | undefined;
-    session: DocumentSession<T>;
-  } | null>(null);
-  if (held.current?.key !== key || held.current.target !== target) {
-    held.current = {
-      key,
-      target,
-      session: new LiveDocumentSession<T>(initialData, {
-        serverURL,
-        ...(apiRoute !== undefined ? { apiRoute } : {}),
-        ...(depth !== undefined ? { depth } : {}),
-        ...(timeoutMs !== undefined ? { timeoutMs } : {}),
-        ...(allowedOrigins !== undefined ? { allowedOrigins } : {}),
-        ...(eventSourcePolicy !== undefined ? { eventSourcePolicy } : {}),
-        ...(enableReferrerDetection !== undefined ? { enableReferrerDetection } : {}),
-        ...(enableLocalhostMatching !== undefined ? { enableLocalhostMatching } : {}),
-        document,
-        ...(requireLocale !== undefined ? { requireLocale } : {}),
-        ...(fetchFn !== undefined ? { fetchFn } : {}),
-        ...(target !== undefined ? { target } : {}),
-      }),
-    };
+  const createHeld = (): {
+    readonly key: string;
+    readonly target: Window | undefined;
+    readonly session: DocumentSession<T>;
+  } => ({
+    key,
+    target,
+    session: new LiveDocumentSession<T>(initialData, {
+      serverURL,
+      ...(apiRoute !== undefined ? { apiRoute } : {}),
+      ...(depth !== undefined ? { depth } : {}),
+      ...(timeoutMs !== undefined ? { timeoutMs } : {}),
+      ...(allowedOrigins !== undefined ? { allowedOrigins } : {}),
+      ...(eventSourcePolicy !== undefined ? { eventSourcePolicy } : {}),
+      ...(enableReferrerDetection !== undefined ? { enableReferrerDetection } : {}),
+      ...(enableLocalhostMatching !== undefined ? { enableLocalhostMatching } : {}),
+      document,
+      ...(requireLocale !== undefined ? { requireLocale } : {}),
+      ...(fetchFn !== undefined ? { fetchFn } : {}),
+      ...(target !== undefined ? { target } : {}),
+    }),
+  });
+  const [held, setHeld] = useState(createHeld);
+  if (held.key !== key || held.target !== target) {
+    const next = createHeld();
+    setHeld(next);
+    return next.session;
   }
-  return held.current.session;
+  return held.session;
 }

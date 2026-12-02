@@ -492,4 +492,23 @@ describe('whitespace between children', () => {
     expect(removed.filter((node) => node.nodeType === Node.ELEMENT_NODE)).toEqual([]);
     expect(live.innerHTML).not.toContain('\n');
   });
+
+  it('captures and restores focus once at the root rather than at every recursive depth', () => {
+    document.body.innerHTML =
+      '<section><div><ul data-list><li data-key="a">A</li><li data-key="b"><input value="keep"></li></ul></div></section>';
+    const live = document.body.firstElementChild as HTMLElement;
+    const input = live.querySelector('input')!;
+    input.focus();
+    const containsSpy = vi.spyOn(Node.prototype, 'contains');
+
+    const rendered = document.createElement('template');
+    rendered.innerHTML =
+      '<section><div><ul data-list><li data-key="b"><input value="keep"></li><li data-key="a">A2</li></ul></div></section>';
+    morphElement(live, rendered.content.firstElementChild!, { keyAttributes: ['data-key'] });
+
+    // Only the root `captureFocus(live)` checks `live.contains(activeElement)`.
+    expect(containsSpy).toHaveBeenCalledTimes(1);
+    expect(document.activeElement).toBe(input);
+    containsSpy.mockRestore();
+  });
 });

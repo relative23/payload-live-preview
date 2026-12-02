@@ -16,8 +16,14 @@ const ROOT = resolve(import.meta.dirname, '../../..');
 const GENERATED = [
   'runtime.generated.ts',
   'loader.generated.ts',
+  'loader-react.generated.ts',
   'fragment.generated.ts',
   'route.generated.ts',
+  'auto-bind.generated.ts',
+  'hydration-react.generated.ts',
+  'hydration-vue.generated.ts',
+  'hydration-sveltekit.generated.ts',
+  'hydration-manual.generated.ts',
 ];
 const TARGETS = ['typeof window', 'typeof document', 'process.env', 'import.meta'];
 

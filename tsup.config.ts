@@ -36,6 +36,9 @@ const SHARED_OPTIONS = {
   keepNames: false,
   treeshake: true,
   target: 'es2022',
+  // The published ESM entries are never the inline build; fold the prelude-only
+  // branches in `update-pipeline.ts` and `startup.ts` out of `dist/client.js`.
+  define: { __INLINE_BUILD__: 'false' },
   outDir: 'dist',
   // ts-morph is huge — never inline it. Codegen consumers install it
   // themselves via the peerDependencies declaration. The virtual

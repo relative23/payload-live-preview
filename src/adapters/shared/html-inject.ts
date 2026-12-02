@@ -17,17 +17,43 @@ const META_CHARSET =
 /** The closing `</head>` tag that bounds the `<meta charset>` search. */
 const HEAD_CLOSE = /<\/head\b/i;
 
+function findOutsideComments(
+  html: string,
+  pattern: RegExp,
+  start: number,
+  end: number,
+): { readonly index: number; readonly length: number } | undefined {
+  let cursor = start;
+  while (cursor < end) {
+    const commentStart = html.indexOf('<!--', cursor);
+    const limit = commentStart === -1 || commentStart >= end ? end : commentStart;
+    if (limit > cursor) {
+      const match = pattern.exec(html.slice(cursor, limit));
+      if (match !== null) return { index: cursor + match.index, length: match[0].length };
+    }
+    if (commentStart === -1 || commentStart >= end) return undefined;
+    const commentEnd = html.indexOf('-->', commentStart + 4);
+    if (commentEnd === -1) return undefined;
+    cursor = commentEnd + 3;
+  }
+  return undefined;
+}
+
 /**
  * `html` with the script tag after `<meta charset>`, else right after
  * `<head>`; `undefined` when there is no `<head>` to insert into.
  */
 export function injectIntoHead(html: string, scriptTag: string): string | undefined {
-  const head = HEAD_INSERT.exec(html);
-  if (head === null) return undefined;
-  const headEnd = head.index + head[0].length;
-  const rest = html.slice(headEnd);
-  const headClose = HEAD_CLOSE.exec(rest);
-  const meta = META_CHARSET.exec(headClose === null ? rest : rest.slice(0, headClose.index));
-  const at = meta === null ? headEnd : headEnd + meta.index + meta[0].length;
+  const head = findOutsideComments(html, HEAD_INSERT, 0, html.length);
+  if (head === undefined) return undefined;
+  const headEnd = head.index + head.length;
+  const headClose = findOutsideComments(html, HEAD_CLOSE, headEnd, html.length);
+  const meta = findOutsideComments(
+    html,
+    META_CHARSET,
+    headEnd,
+    headClose === undefined ? html.length : headClose.index,
+  );
+  const at = meta === undefined ? headEnd : meta.index + meta.length;
   return `${html.slice(0, at)}${scriptTag}${html.slice(at)}`;
 }

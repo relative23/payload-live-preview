@@ -122,14 +122,14 @@ describe('generateLoaderScript — substitution', () => {
     expect(plain).toBe(generateLoaderScript({}, TARGET));
   });
 
-  it('emits the plain bootstrap for a page that declares Vue: the mount is state a late runtime can read', () => {
+  it('emits the Vue hydration prelude ahead of the plain bootstrap when the page declares Vue', () => {
     const vue = generateLoaderScript({ hydration: 'vue' }, TARGET);
     const plain = generateLoaderScript({}, TARGET);
 
     expect(vue).not.toContain('__REACT_DEVTOOLS_GLOBAL_HOOK__');
-    expect(vue).not.toContain('__vue_app__');
-    // Only the config statement differs: the slot the runtime reads.
-    expect(vue.split('\n').slice(1)).toEqual(plain.split('\n').slice(1));
+    expect(vue).toContain('__LIVE_PREVIEW_HYDRATION__');
+    expect(vue).toContain('__vue_app__');
+    expect(vue.split('\n').at(-1)).toBe(plain.split('\n').at(-1));
     expect(vue).toContain('"vue"');
   });
 

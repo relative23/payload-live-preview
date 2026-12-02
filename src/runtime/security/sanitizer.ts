@@ -487,17 +487,32 @@ function sanitizeAttributes(element: Element, tag: string, policy: ResolvedPolic
   }
 }
 
-/** Every `srcset` candidate must pass; partial rewriting would silently change what renders. */
+const SRCSET_URL = /[^\s,][^\s]*/gu;
+
+/**
+ * Every `srcset` candidate must pass per the WHATWG candidate grammar: commas
+ * inside a URL (e.g. CDN transforms like `c_fill,ar:16/a.jpg 800w`) stay part
+ * of that URL, while a comma ending a URL or following a descriptor starts the
+ * next candidate. Each URL and whole candidate slice is checked against
+ * `isSafeUrl` so schemes spelled across whitespace are refused too.
+ */
 function isSafeSrcset(value: string): boolean {
-  for (const candidate of value.split(',')) {
-    const trimmed = candidate.trim();
-    if (trimmed.length === 0) continue;
-    // The URL ends at the first whitespace; what follows is the descriptor. The
-    // candidate as a whole must pass too: a scheme can be spelled across that gap.
-    const [url = trimmed] = trimmed.split(/\s/, 1);
-    if (!isSafeUrl(url) || !isSafeUrl(trimmed)) return false;
+  for (let pos = 0; ;) {
+    SRCSET_URL.lastIndex = pos;
+    const match = SRCSET_URL.exec(value);
+    if (match === null) return true;
+    const [token] = match;
+    const afterUrl = SRCSET_URL.lastIndex;
+    if (token.endsWith(',')) {
+      if (!isSafeUrl(token)) return false;
+      pos = afterUrl;
+    } else {
+      if (!isSafeUrl(token) || !isSafeUrl(value.slice(match.index))) return false;
+      const comma = value.indexOf(',', afterUrl);
+      if (comma === -1) return true;
+      pos = comma + 1;
+    }
   }
-  return true;
 }
 
 function hardenAnchor(anchor: Element): void {

@@ -195,35 +195,24 @@ export const DELIVERY_BUDGETS: readonly DeliveryBudget[] = [
     carries: 'bootstrap',
     bindings: true,
     scriptElements: 2,
-    overheadBytes: 1_344,
+    overheadBytes: 2_602,
     // Deliberately left on the synchronous helper after the row above moved off
     // it, because it is the only thing that still measures what an option alone
-    // can do: the same layout, the same shell, one option apart — 696 bytes
-    // instead of 116 413, and not zero, because the layout renders for everyone
-    // and Next repeats the bootstrap in the flight payload. The gap between 696
-    // and 0 is exactly what a component buys over an option, and this row is
-    // what keeps that gap measured now that the inline row has crossed it.
+    // can do: the same layout, the same shell, one option apart — and not zero,
+    // because the layout renders for everyone and Next repeats the bootstrap in
+    // the flight payload. The gap between 2 602 and 0 is what `<LivePreviewScript />`
+    // buys over an option, and this row keeps that gap measured.
     //
-    // 2026-09-11 (Z27): 696 → 1 326. A Next page declares React hydration
-    // (ADR 0015), and the bootstrap for such a page is the one built armed:
-    // it installs the hook React injects into before it fetches the runtime,
-    // because the fetched runtime may evaluate after `react-dom` has, when it
-    // is too late. 605 of the bytes are that arming (`loader.generated.ts`
-    // 431 → `loader-react.generated.ts` 1 036) and 25 the wire slot with the
-    // empty slots before it. The plain bootstrap — the Astro row above — did
-    // not move: a static page pays nothing for a framework it does not run.
-    //
-    // 2026-09-11 (Z37): 1 326 → 1 331, the `defaults` marker straight behind the
-    // hydration slot: `,"v2"`.
-    //
-    // 2026-09-24 (native router commit replay): 1 331 → 1 367. The adapter
-    // now writes `payload-live-preview:navigation` into slot 25; the host bridge
-    // fires it after an App Router commit so unsaved preview state is replayed.
-    //
-    // 2026-09-24 (streamed React hydration): 1 367 → 1 344. The armed loader
-    // records each FiberRoot rather than only its container, which removes 23 B
-    // while preserving the commit state the runtime must inspect (ADR 0015).
-    why: 'what an option alone can do for a Next page, and the 1 344 bytes that a component is needed to remove',
+    // 2026-09-11 (Z27): 696 → 1 326 (`loader-react.generated.ts` 1 036 + wire slot).
+    // 2026-09-11 (Z37): 1 326 → 1 331 (`,"v2"` defaults marker).
+    // 2026-09-24 (native router commit replay): 1 331 → 1 367 (`payload-live-preview:navigation`).
+    // 2026-09-24 (streamed React hydration): 1 367 → 1 344 (`loader-react.generated.ts` 1 013).
+    // 2026-12-02 (3.0.0-rc.6, opt-in hydration preludes): 1 344 → 2 602. React's
+    // hydration waiter left `RUNTIME_SOURCE` (saving −5 779 B across all other
+    // frameworks) and moved into `loader-react.generated.ts` (1 013 → 2 271 B)
+    // so the fetched runtime shares the armed hook state; still 1.64 % of the
+    // authorized inline delivery it defers.
+    why: 'what an option alone can do for a Next page, and the 2 602 bytes that a component is needed to remove',
   },
   {
     name: 'Nuxt, Nitro plugin, delivery: asset',
@@ -339,6 +328,13 @@ export const DELIVERY_BUDGETS: readonly DeliveryBudget[] = [
  * fragment prelude at −154 bytes (fragment profile +3 622, runtime +3 776)
  * from `detachReplaced()` in `morph.ts` and removing unused `collectIslands()`
  * from `islands.ts`, and this row measures −154.
+ *
+ * 2026-12-02 (3.0.0-rc.6, opt-in hydration preludes): 14 187 → 16 545. React's
+ * hydration waiter moved out of `RUNTIME_SOURCE` into `hydration-react.generated.ts`
+ * (+2 323 B prelude + 1 B separator), and `FRAGMENT_SOURCE` grew +34 B for
+ * root-only focus capture in `morph.ts`. Because `RUNTIME_SOURCE` simultaneously
+ * shrank −5 779 B, the total authorized Next.js script fell from 161 803 to
+ * 158 382 bytes (−3 421 B).
  */
 export const AUTHORIZED_NEXT_DELIVERY: DeliveryBudget = {
   name: 'Next.js, script in the root layout, authorized editor',
@@ -347,7 +343,7 @@ export const AUTHORIZED_NEXT_DELIVERY: DeliveryBudget = {
   carries: 'runtime',
   bindings: true,
   scriptElements: 2,
-  overheadBytes: 14_187,
+  overheadBytes: 16_545,
   why: 'the same layout still hands an authorized editor the whole runtime — the zero above is a decision, not a broken adapter',
 };
 

@@ -282,4 +282,20 @@ describe('a guess after a fragment rendered', () => {
     expect(document.querySelector('p.kicker')?.hasAttribute('data-payload-field')).toBe(false);
     harness.runtime.destroy();
   });
+
+  it('skips restore cleanly under __INLINE_BUILD__ when the auto-bind prelude is absent', async () => {
+    const harness = start(`<article><h1>${TITLE}</h1><p>${SUBTITLE}</p></article>`);
+    await send({ title: TITLE, subtitle: SUBTITLE });
+    expect(guessedFields(harness)).toEqual(['subtitle', 'title']);
+
+    vi.stubGlobal('__INLINE_BUILD__', true);
+    try {
+      await send({ title: TITLE, subtitle: SUBTITLE, kicker: KICKER });
+      expect(harness.fetch).toHaveBeenCalledTimes(1);
+      expect(guessedFields(harness)).toEqual([]);
+    } finally {
+      vi.unstubAllGlobals();
+      harness.runtime.destroy();
+    }
+  });
 });

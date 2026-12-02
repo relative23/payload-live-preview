@@ -37,6 +37,11 @@
     "src/tools/migrate/runner.ts",
     // esbuild entry for the static-delivery bootstrap; nothing imports it.
     "src/runtime/core/session/loader.ts",
+    "src/runtime/core/bindings/auto-bind-inline.ts",
+    "src/runtime/core/hydration/react-inline.ts",
+    "src/runtime/core/hydration/vue-inline.ts",
+    "src/runtime/core/hydration/sveltekit-inline.ts",
+    "src/runtime/core/hydration/manual-inline.ts",
     "src/runtime/fragment/inline.ts",
     "src/runtime/fragment/route-inline.ts",
     "scripts/api-contracts.ts",

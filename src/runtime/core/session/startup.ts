@@ -25,6 +25,20 @@ import { armVueMountSignal, whenVueMounted } from '../hydration/hydration-vue';
 import { whenSvelteKitMounted } from '../hydration/hydration-sveltekit';
 import { whenMarkedHydrated } from '../hydration/hydration-manual';
 
+/** Replaced with `true` by `scripts/build-runtime.ts`; drops all four waiters from `RUNTIME_SOURCE`. */
+declare const __INLINE_BUILD__: boolean | undefined;
+
+interface HydrationWaiter {
+  readonly arm?: () => void;
+  readonly wait: (
+    root: Document | Element,
+    onSettled: (outcome: HydrationOutcome) => void,
+  ) => (() => void) | null;
+}
+
+/** Left by `src/runtime/core/hydration/*-inline.ts` or `loader-react.generated.ts` when hydration is configured. */
+declare const __LIVE_PREVIEW_HYDRATION__: HydrationWaiter | undefined;
+
 /** What the startup chain needs from the runtime. */
 export interface StartupHost {
   readonly root: Document | Element;
@@ -48,8 +62,7 @@ export interface StartupHost {
  */
 export function startWhenReady(host: StartupHost): void {
   // Armed before anything defers: the framework may evaluate before DOMContentLoaded.
-  if (host.hydration === 'react') armReactCommitSignal();
-  else if (host.hydration === 'vue') armVueMountSignal();
+  if (host.hydration !== undefined) waiterFor(host.hydration)?.arm?.();
   const { root } = host;
   if (!isDocumentRoot(root) || root.readyState !== 'loading') {
     startAfterParse(host);
@@ -74,12 +87,17 @@ function startAfterParse(host: StartupHost): void {
     host.startNow();
     return;
   }
+  const waiter = waiterFor(mode);
+  if (waiter === undefined) {
+    host.startNow();
+    return;
+  }
   const onSettled = (outcome: HydrationOutcome): void => {
     host.later(() => {
       startHydrated(host, mode, outcome);
     });
   };
-  const pending = WAITS[mode](host.root, onSettled);
+  const pending = waiter.wait(host.root, onSettled);
   // Already committed — a bfcache restore does not wait again.
   if (pending === null) {
     startHydrated(host, mode, 'committed');
@@ -89,15 +107,24 @@ function startAfterParse(host: StartupHost): void {
   host.hydrated('waiting');
 }
 
+function waiterFor(mode: HydrationMode): HydrationWaiter | undefined {
+  if (typeof __INLINE_BUILD__ !== 'undefined' && __INLINE_BUILD__) {
+    return typeof __LIVE_PREVIEW_HYDRATION__ !== 'undefined'
+      ? __LIVE_PREVIEW_HYDRATION__
+      : undefined;
+  }
+  return BUILTIN_WAITERS[mode];
+}
+
 /** One wait per framework; each returns `null` when there is nothing left to wait for. */
-const WAITS: Record<
-  HydrationMode,
-  (root: Document | Element, onSettled: (outcome: HydrationOutcome) => void) => (() => void) | null
-> = {
-  react: (_root, onSettled) => whenReactCommitted(onSettled),
-  vue: whenVueMounted,
-  sveltekit: whenSvelteKitMounted,
-  manual: whenMarkedHydrated,
+const BUILTIN_WAITERS: Record<HydrationMode, HydrationWaiter> = {
+  react: {
+    arm: armReactCommitSignal,
+    wait: (_root, onSettled) => whenReactCommitted(onSettled),
+  },
+  vue: { arm: armVueMountSignal, wait: whenVueMounted },
+  sveltekit: { wait: whenSvelteKitMounted },
+  manual: { wait: whenMarkedHydrated },
 };
 
 /** What LP0607 says the runtime waited for. */

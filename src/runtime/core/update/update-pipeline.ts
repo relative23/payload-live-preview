@@ -38,6 +38,31 @@ const NOTHING_CHANGED: ReadonlySet<string> = new Set();
 /** The populated re-fetch failed; the message's own values stand in (ADR 0023). */
 const MERGE_FAILED = { kind: 'merge' } as const;
 
+/** Replaced with `true` by `scripts/build-runtime.ts`; drops `auto-bind.ts` from `RUNTIME_SOURCE`. */
+declare const __INLINE_BUILD__: boolean | undefined;
+
+/** Left by `src/runtime/core/bindings/auto-bind-inline.ts` when `autoBind: 'unique'` is configured. */
+declare const __LIVE_PREVIEW_AUTO_BIND__:
+  | {
+      adoptUniqueBindings: typeof adoptUniqueBindings;
+      restoreUniqueBindings: typeof restoreUniqueBindings;
+    }
+  | undefined;
+
+function autoBinder():
+  | {
+      readonly adoptUniqueBindings: typeof adoptUniqueBindings;
+      readonly restoreUniqueBindings: typeof restoreUniqueBindings;
+    }
+  | undefined {
+  if (typeof __INLINE_BUILD__ !== 'undefined' && __INLINE_BUILD__) {
+    return typeof __LIVE_PREVIEW_AUTO_BIND__ !== 'undefined'
+      ? __LIVE_PREVIEW_AUTO_BIND__
+      : undefined;
+  }
+  return { adoptUniqueBindings, restoreUniqueBindings };
+}
+
 export class UpdatePipeline {
   private readonly strategies: StrategyRunner;
   private readonly navigationReplay: NavigationReplay;
@@ -251,11 +276,14 @@ export class UpdatePipeline {
     if (!state.isCurrent(transaction)) return;
     if (state.changes.isBaseline && !refined && deps.autoBind !== 'off') {
       // Once, on the message that describes what the server rendered (ADR 0014 §1).
-      const scope = ownerKeysForUpdate(deps, state, transaction, data.fields);
-      adoptUniqueBindings(deps, state, data.fields, transaction.locale, scope, () =>
-        state.isCurrent(transaction),
-      );
-      if (!state.isCurrent(transaction)) return;
+      const binder = autoBinder();
+      if (binder !== undefined) {
+        const scope = ownerKeysForUpdate(deps, state, transaction, data.fields);
+        binder.adoptUniqueBindings(deps, state, data.fields, transaction.locale, scope, () =>
+          state.isCurrent(transaction),
+        );
+        if (!state.isCurrent(transaction)) return;
+      }
     }
     const dependencies = mergeDependencyMaps(deps.dependencies, deps.cache.dependencyMap());
     if (!state.isCurrent(transaction)) return;
@@ -524,8 +552,10 @@ export class UpdatePipeline {
   private restoreGuesses(transaction: UpdateTransaction, data: PayloadLivePreviewData): void {
     const { deps, state } = this;
     if (deps.autoBind === 'off' || state.autoBindGuesses === null) return;
+    const binder = autoBinder();
+    if (binder === undefined) return;
     const scope = ownerKeysForUpdate(deps, state, transaction, data.fields);
-    restoreUniqueBindings(deps, state, data.fields, transaction.locale, scope, () =>
+    binder.restoreUniqueBindings(deps, state, data.fields, transaction.locale, scope, () =>
       state.isCurrent(transaction),
     );
   }

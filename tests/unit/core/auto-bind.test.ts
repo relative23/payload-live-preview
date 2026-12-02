@@ -328,4 +328,26 @@ describe('telling a guess from a declaration', () => {
     expect(harness.warnings.filter((line) => line.includes('LP0412'))).toHaveLength(1);
     harness.runtime.destroy();
   });
+
+  it('uses __LIVE_PREVIEW_AUTO_BIND__ under __INLINE_BUILD__ and stays safe when absent', async () => {
+    vi.stubGlobal('__INLINE_BUILD__', true);
+    try {
+      document.body.innerHTML = `<h1>${TITLE}</h1>`;
+      const withoutPrelude = start();
+      await send({ title: TITLE }, { title: 'Changed' });
+      expect(document.querySelector('h1')?.textContent).toBe(TITLE);
+      withoutPrelude.runtime.destroy();
+
+      const autoBindPrelude = await import('@core/bindings/auto-bind-inline');
+      vi.stubGlobal('__LIVE_PREVIEW_AUTO_BIND__', autoBindPrelude);
+
+      document.body.innerHTML = `<h1>${TITLE}</h1>`;
+      const withPrelude = start();
+      await send({ title: TITLE }, { title: 'Changed with prelude' });
+      expect(document.querySelector('h1')?.textContent).toBe('Changed with prelude');
+      withPrelude.runtime.destroy();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
 });

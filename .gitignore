@@ -11,6 +11,11 @@ src/runtime/inline/loader.generated.ts
 src/runtime/inline/fragment.generated.ts
 src/runtime/inline/route.generated.ts
 src/runtime/inline/loader-react.generated.ts
+src/runtime/inline/auto-bind.generated.ts
+src/runtime/inline/hydration-react.generated.ts
+src/runtime/inline/hydration-vue.generated.ts
+src/runtime/inline/hydration-sveltekit.generated.ts
+src/runtime/inline/hydration-manual.generated.ts
 
 # IDE
 .idea/

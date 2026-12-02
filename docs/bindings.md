@@ -569,8 +569,9 @@ it name what the schema extractor could not read. A config that reaches its
 collections through a path alias (`@/…`) reads as empty here: `pll-codegen
 --tsconfig` follows the alias, and the `annotate` subcommand takes no tsconfig.
 
-It annotates one shape, the one that means the same thing in Astro, JSX and
-Svelte: an element whose entire content is a single field access, on a variable
+It annotates one shape, the one that means the same thing in Astro, JSX,
+Svelte and Vue (`.vue` `<template>`): an element whose entire content is a
+single field access (`{page.subtitle}` or `{{ page.subtitle }}`), on a variable
 the same file already binds a field of by hand. That hand binding is what says
 the variable holds the document being previewed. `post` in a card, `settings`
 in a footer and `page` in a route look alike, and nothing else in a template
@@ -583,9 +584,12 @@ fields bound by hand on that variable.
 <p>{page.hero.eyebrow}</p>     →  <p data-payload-field="hero.eyebrow">…</p>
 ```
 
-The hand binding is the attribute or a spread of a binding helper, as in
-`<h1 {...preview.bind('title')}>{page.title}</h1>`. It counts when the path is
-a string literal and the element prints exactly that field of the variable.
+The hand binding is the attribute (including `:data-payload-field="'title'"` or
+`v-bind:data-payload-field="'title'"` in Vue) or a spread of a binding helper,
+as in `<h1 {...preview.bind('title')}>{page.title}</h1>` or
+`<h1 v-bind="preview.bind('title')">{{ page.title }}</h1>`. It counts when the
+path is a string literal and the element prints exactly that field of the
+variable.
 
 These are left alone and listed with a reason:
 
@@ -602,11 +606,12 @@ These are left alone and listed with a reason:
 | `<p {...rest}>{page.subtitle}</p>`                                                     | The scan cannot read the spread, and it may bind the element already.                                                                                                      |
 
 A loop item is a name bound as the first parameter of a `map`, `flatMap` or
-`forEach` callback, as a `for … of` variable or as a Svelte
-`{#each … as item}` alias. A name bound that way anywhere in a file counts as an
-item everywhere in that file, so a real field access through the same name is
-refused as well; that costs a line in the report, where a wrong binding would
-cost the preview.
+`forEach` callback, as a `for … of` variable, as a Svelte `{#each … as item}`
+alias, or as a Vue `v-for="item in …"` alias. A name bound that way anywhere in
+a file counts as an item everywhere in that file, so a real field access through
+the same name is refused as well; that costs a line in the report, where a wrong
+binding would cost the preview. `<template>` wrappers are also refused because
+they render no DOM element.
 
 Some places are left alone without a line in the report. The scan reads
 lowercase elements only, so a component, `<Hero title={page.title} />` or

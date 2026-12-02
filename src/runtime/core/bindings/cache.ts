@@ -207,6 +207,9 @@ export class ElementCache {
   private count = 0;
   private dependencies: DependencyMap | null = null;
   private index: FieldIndex | null = null;
+  private mutationRevision = 0;
+  private builtFromRoot = false;
+  private fragmentPresent = false;
   private islandRoots: readonly Element[] = [];
   private ownersByIsland: ReadonlyMap<Element, string | undefined> = new Map();
   private navigationRoots: readonly Element[] = [];
@@ -312,10 +315,21 @@ export class ElementCache {
     return this.navigationRoots;
   }
 
+  /** Monotonic counter bumped whenever the cache changes, for downstream memoization. @internal */
+  get revision(): number {
+    return this.mutationRevision;
+  }
+
+  /** Whether the last `buildFromRoot` saw any `[data-payload-fragment]` descendant; `undefined` before a root scan. @internal */
+  get hasFragment(): boolean | undefined {
+    return this.builtFromRoot ? this.fragmentPresent : undefined;
+  }
+
   buildFromRoot(root: ParentNode): CacheBuildStats {
     const t0 = performance.now();
     this.clear();
     let elementCount = 0;
+    let fragmentPresent = false;
     const islands: Element[] = [];
     const ownersByIsland = new Map<Element, string | undefined>();
     const navigationRoots: Element[] = [];
@@ -346,6 +360,7 @@ export class ElementCache {
       const ownAttr = element.getAttribute(OWNER_ATTRIBUTE);
       const owner = ownAttr === null ? context.owner : ownAttr.length === 0 ? undefined : ownAttr;
       const hasFragment = element.hasAttribute(FRAGMENT_ATTRIBUTE);
+      if (hasFragment) fragmentPresent = true;
       const fragment = hasFragment ? element : context.fragment;
       const inHead = context.inHead || element.tagName.toLowerCase() === 'head';
       const nextContext: AncestorContext = { owner, fragment, inHead };
@@ -393,11 +408,14 @@ export class ElementCache {
       }
     }
 
+    this.builtFromRoot = true;
+    this.fragmentPresent = fragmentPresent;
     this.islandRoots = islands;
     this.ownersByIsland = ownersByIsland;
     this.navigationRoots = navigationRoots;
     this.coverDeclarations = coverDeclarations;
     this.renderedDeclarations = renderedDeclarations;
+    this.mutationRevision += 1;
     return {
       elementCount,
       fieldCount: this.entriesByField.size,
@@ -415,6 +433,7 @@ export class ElementCache {
     const previous = this.entryByElement.get(element);
     this.dependencies = null;
     this.index = null;
+    this.mutationRevision += 1;
     if (entry === undefined) {
       if (previous !== undefined) this.removeEntry(element, previous);
       return undefined;
@@ -435,6 +454,7 @@ export class ElementCache {
     if (!entry) return false;
     this.dependencies = null;
     this.index = null;
+    this.mutationRevision += 1;
     return this.removeEntry(element, entry);
   }
 
@@ -473,6 +493,9 @@ export class ElementCache {
     this.count = 0;
     this.dependencies = null;
     this.index = null;
+    this.mutationRevision += 1;
+    this.builtFromRoot = false;
+    this.fragmentPresent = false;
     this.islandRoots = [];
     this.ownersByIsland = new Map();
     this.navigationRoots = [];
