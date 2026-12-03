@@ -265,6 +265,43 @@ export type VuePluginFactory = (options?: {
 
 const EMPTY_STYLE = '\0payload-live-preview:server-style';
 
+type HookFunction = (this: unknown, ...args: unknown[]) => unknown;
+
+/**
+ * `@vitejs/plugin-vue` 6.1+ reads `this.environment.config` inside `load` and
+ * `transform` for Vite's dev-server allowlist check. Nitro runs this plugin
+ * inside plain Rollup, where `this.environment` does not exist and no Vite dev
+ * server is attached; supply a prototype-delegating context with an empty
+ * `environment` so Rollup's own `PluginContext` methods remain intact.
+ */
+function withRollupEnvironment(fn: HookFunction): HookFunction {
+  return function (this: unknown, ...args: unknown[]): unknown {
+    const context =
+      typeof this === 'object' && this !== null && !('environment' in this)
+        ? (Object.create(this, {
+            environment: { value: { config: undefined }, enumerable: true },
+          }) as unknown)
+        : this;
+    return fn.apply(context, args);
+  };
+}
+
+function wrapPluginHook(plugin: Record<string, unknown>, key: 'load' | 'transform'): void {
+  const hook = plugin[key];
+  if (typeof hook === 'function') {
+    plugin[key] = withRollupEnvironment(hook as HookFunction);
+    return;
+  }
+  if (typeof hook === 'object' && hook !== null) {
+    const entry = hook as { handler?: unknown };
+    if (typeof entry.handler === 'function') {
+      // Mutate `handler` in place so plugin-vue's `options()` hook still writes
+      // `plugin.transform.filter` onto the object Rollup actually invokes.
+      entry.handler = withRollupEnvironment(entry.handler as HookFunction);
+    }
+  }
+}
+
 /**
  * The rollup plugins Nitro needs to render the project's single-file
  * components in a fragment endpoint (ADR 0030), for
@@ -296,5 +333,9 @@ export function fragmentComponentPlugins(
     resolveId: (id: string): string | null => (/[?&]type=style\b/u.test(id) ? EMPTY_STYLE : null),
     load: (id: string): string | null => (id === EMPTY_STYLE ? 'export default ""' : null),
   };
-  return [styles, vue({ features: { componentIdGenerator } })];
+  const vuePlugin = vue({ features: { componentIdGenerator } });
+  const record = vuePlugin as unknown as Record<string, unknown>;
+  wrapPluginHook(record, 'load');
+  wrapPluginHook(record, 'transform');
+  return [styles, vuePlugin];
 }

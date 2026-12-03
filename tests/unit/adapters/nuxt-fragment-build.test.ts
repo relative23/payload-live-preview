@@ -83,4 +83,87 @@ describe('fragmentComponentPlugins (ADR 0030)', () => {
     expect(styles.resolveId('components/Hero.vue?vue&type=script&setup=true&lang.ts')).toBeNull();
     expect(styles.load('components/Hero.vue')).toBeNull();
   });
+
+  it('supplies a Rollup environment context for @vitejs/plugin-vue 6.1+ object and function hooks', () => {
+    const observed: { hook: string; config: unknown; watched: string | null }[] = [];
+    const transformObj: {
+      filter?: unknown;
+      handler: (
+        this: { environment: { config: unknown }; addWatchFile: (f: string) => void },
+        code: string,
+        id: string,
+      ) => string;
+    } = {
+      handler(code, id) {
+        this.addWatchFile(id);
+        observed.push({ hook: 'transform', config: this.environment.config, watched: id });
+        return code;
+      },
+    };
+    const pluginObj = {
+      name: 'vite:vue',
+      options() {
+        transformObj.filter = { id: /\.vue/u };
+      },
+      load: {
+        filter: { id: /[?&]vue\b/u },
+        handler(this: { environment: { config: unknown }; warn: (m: string) => void }, id: string) {
+          this.warn(id);
+          observed.push({ hook: 'load', config: this.environment.config, watched: id });
+          return 'export default {}';
+        },
+      },
+      transform: transformObj,
+    };
+
+    const [, wrapped] = fragmentComponentPlugins(() => pluginObj, { srcDir: process.cwd() });
+    const runtime = wrapped as typeof pluginObj;
+    // Plugin identity and hook object identity stay intact so options() filter writes survive.
+    runtime.options();
+    expect(runtime.transform.filter).toEqual({ id: /\.vue/u });
+
+    const warnings: string[] = [];
+    const watched: string[] = [];
+    const rollupContext = Object.freeze({
+      warn: (m: string) => warnings.push(m),
+      addWatchFile: (f: string) => watched.push(f),
+    });
+
+    expect(runtime.load.handler.call(rollupContext as never, 'Hero.vue?vue&type=script')).toBe(
+      'export default {}',
+    );
+    expect(runtime.transform.handler.call(rollupContext as never, 'code', 'Hero.vue')).toBe('code');
+    expect(warnings).toEqual(['Hero.vue?vue&type=script']);
+    expect(watched).toEqual(['Hero.vue']);
+    expect(observed).toEqual([
+      { hook: 'load', config: undefined, watched: 'Hero.vue?vue&type=script' },
+      { hook: 'transform', config: undefined, watched: 'Hero.vue' },
+    ]);
+
+    // An existing Vite environment on `this` is preserved unchanged.
+    const viteConfig = { root: '/vite' };
+    const viteContext = {
+      environment: { config: viteConfig },
+      warn: () => undefined,
+      addWatchFile: () => undefined,
+    };
+    runtime.load.handler.call(viteContext, 'Hero.vue?vue&type=template');
+    expect(observed.at(-1)?.config).toBe(viteConfig);
+
+    // Plain function hook shapes are wrapped the same way.
+    let fnConfig: unknown = 'unset';
+    const [, fnWrapped] = fragmentComponentPlugins(
+      () => ({
+        name: 'vite:vue',
+        load(this: { environment: { config: unknown } }) {
+          fnConfig = this.environment.config;
+          return 'ok';
+        },
+      }),
+      { srcDir: process.cwd() },
+    );
+    const loadFn = (fnWrapped as unknown as { load: (this: unknown) => string }).load;
+    expect(loadFn.call({})).toBe('ok');
+    expect(fnConfig).toBeUndefined();
+  });
 });
