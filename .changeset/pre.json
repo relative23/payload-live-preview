@@ -44,6 +44,7 @@
     "the-session-check-sends-its-origin",
     "the-setup-in-short",
     "the-startup-messages-name-the-option",
-    "v3-rc4-audit-hardening"
+    "v3-rc4-audit-hardening",
+    "v3-rc6-pre-ga-hardening"
   ]
 }
