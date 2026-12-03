@@ -9,7 +9,11 @@
  */
 import { describe, expect, it, vi, type Mock } from 'vitest';
 import * as bindingWriter from '@core/bindings/binding-writer';
+import { ElementCache } from '@core/bindings/cache';
+import { MergeNeed } from '@core/merge/merge-need';
 import type { FieldRenderer } from '@core/types';
+import type { RuntimeDeps, UpdateTransaction } from '@core/session/runtime-state';
+import { EventEmitter } from '@events/emitter';
 import { buildBuiltinRenderers } from '@field-types/index';
 import { fireMessage, makeRuntime } from './lifecycle-startup-harness';
 
@@ -274,7 +278,9 @@ describe('a rich-text value on an element that declares no type', () => {
   it('tracks rich-text references incrementally without rescanning unchanged bindings or querying the DOM', async () => {
     const fetchFn = answering(lexical(upload(image)));
     const markup =
-      '<div data-payload-field="title"></div><div data-payload-field="content"></div>' +
+      '<div data-payload-field="title"></div><span data-payload-field="title"></span>' +
+      '<span data-payload-field="subtitle" data-payload-type="text"></span>' +
+      '<div data-payload-field="content"></div>' +
       Array.from({ length: 40 }, (_, i) => `<p data-payload-field="extra${String(i)}"></p>`).join(
         '',
       );
@@ -294,7 +300,12 @@ describe('a rich-text value on an element that declares no type', () => {
     runtime.start();
     querySpy.mockClear();
 
-    const baseDoc: Record<string, unknown> = { id: 'post-1', title: 'A', content: 'plain' };
+    const baseDoc: Record<string, unknown> = {
+      id: 'post-1',
+      title: 'A',
+      subtitle: 'S1',
+      content: 'plain',
+    };
     for (let i = 0; i < 40; i += 1) baseDoc[`extra${String(i)}`] = `v${String(i)}`;
 
     // Message 1: baseline plain text -> no merge, zero fragment querySelector scans.
@@ -303,19 +314,20 @@ describe('a rich-text value on an element that declares no type', () => {
     expect(fetchFn).not.toHaveBeenCalled();
     expect(querySpy).not.toHaveBeenCalledWith('[data-payload-fragment]');
 
-    // Message 2: typing in `title` inspects only `title`, never rescanning the 40 untouched bindings.
+    // Message 2: typing in `title` and an explicit text field (`subtitle`) inspects only `title`,
+    // skips explicit-only buckets, and never rescans the 40 untouched bindings.
     const shapeSpy = vi.spyOn(bindingWriter, 'looksLikeLexicalRoot');
     fireMessage({
       type: 'payload-live-preview',
       collectionSlug: 'posts',
-      data: { ...baseDoc, title: 'AB' },
+      data: { ...baseDoc, title: 'AB', subtitle: 'S2' },
     });
     await vi.advanceTimersByTimeAsync(50);
     expect(fetchFn).not.toHaveBeenCalled();
     const checkedValues = shapeSpy.mock.calls.map(([value]) => value);
     expect(checkedValues).toContain('AB');
     expect(checkedValues).not.toContain('v0');
-    expect(checkedValues.length).toBeLessThanOrEqual(2);
+    expect(checkedValues.length).toBeLessThanOrEqual(4);
     shapeSpy.mockRestore();
 
     // Message 3: `content` gains an upload node -> incremental check detects it and merges once.
@@ -363,7 +375,6 @@ describe('a rich-text value on an element that declares no type', () => {
   it('re-scans rich-text shape after a temporary beforeUpdate consumer leaves', async () => {
     const fetchFn = answering(lexical(upload(image)));
     document.body.innerHTML = UNDECLARED;
-    const { EventEmitter } = await import('@events/emitter');
     const emitter = new EventEmitter();
     const runtime = makeRuntime({
       emitter,
@@ -399,5 +410,30 @@ describe('a rich-text value on an element that declares no type', () => {
     await vi.advanceTimersByTimeAsync(50);
     expect(fetchFn).toHaveBeenCalledTimes(2);
     runtime.destroy();
+  });
+
+  it('falls back to querying the root for fragments when ElementCache has not been built from a root', () => {
+    document.body.innerHTML = '<section data-payload-fragment="hero"></section>';
+    const cache = new ElementCache();
+    expect(cache.hasFragment).toBeUndefined();
+    const deps = {
+      root: document.body,
+      cache,
+      emitter: new EventEmitter(),
+      strategies: {
+        fragment: {
+          plan: () => [],
+          render: () => Promise.resolve({ rendered: 0, failed: 0, superseded: 0 }),
+        },
+      },
+    } as unknown as RuntimeDeps;
+
+    const plan = new MergeNeed().decide(deps, {
+      rawData: { id: 'post-1', title: 'Hello' },
+      locale: undefined,
+      forceRender: false,
+    } as unknown as UpdateTransaction);
+
+    expect(plan.merge).toBe(true);
   });
 });

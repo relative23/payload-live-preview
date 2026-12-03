@@ -110,7 +110,7 @@ export class MergeNeed {
   private summaryCache: ElementCache | null = null;
   private summaryRevision = -1;
   private hasPopulatedBinding = false;
-  private implicitTextBindings: readonly CachedElement[] = [];
+  private implicitTextByField: ReadonlyMap<string, readonly CachedElement[]> = new Map();
   private readonly shapeChanges = new FieldChangeTracker();
   private readonly shapeRefFields = new Set<string>();
   /** Null marks the incremental rich-text shape cache uninitialized; undefined is the default locale. */
@@ -238,7 +238,7 @@ export class MergeNeed {
   private syncCacheSummary(cache: ElementCache): void {
     if (cache === this.summaryCache && cache.revision === this.summaryRevision) return;
     let hasPopulated = false;
-    const implicitText: CachedElement[] = [];
+    const implicitTextByField = new Map<string, CachedElement[]>();
     for (const binding of cache.values()) {
       if (
         rendersAReference(binding) ||
@@ -250,13 +250,18 @@ export class MergeNeed {
         hasPopulated = true;
       }
       if (binding.fieldType === 'text' && binding.explicitFieldType !== true) {
-        implicitText.push(binding);
+        let bucket = implicitTextByField.get(binding.fieldName);
+        if (bucket === undefined) {
+          bucket = [];
+          implicitTextByField.set(binding.fieldName, bucket);
+        }
+        bucket.push(binding);
       }
     }
     this.summaryCache = cache;
     this.summaryRevision = cache.revision;
     this.hasPopulatedBinding = hasPopulated;
-    this.implicitTextBindings = implicitText;
+    this.implicitTextByField = implicitTextByField;
     this.resetShapeCache();
   }
 
@@ -308,14 +313,14 @@ export class MergeNeed {
     raw: Record<string, unknown>,
     locale: string | undefined,
   ): boolean {
-    if (this.implicitTextBindings.length === 0) return false;
+    if (this.implicitTextByField.size === 0) return false;
     if (this.shapeCheckedLocale !== locale) {
       this.shapeRefFields.clear();
       this.shapeChanges.reset();
       this.shapeChanges.diff(raw, NO_DEPENDENCIES);
-      for (const binding of this.implicitTextBindings) {
-        if (bindingHoldsRichTextRef(binding, raw, locale)) {
-          this.shapeRefFields.add(binding.fieldName);
+      for (const [fieldName, bucket] of this.implicitTextByField) {
+        if (bucket.some((binding) => bindingHoldsRichTextRef(binding, raw, locale))) {
+          this.shapeRefFields.add(fieldName);
         }
       }
       this.shapeCheckedLocale = locale;
@@ -324,22 +329,13 @@ export class MergeNeed {
     const { changed } = this.shapeChanges.diff(raw, NO_DEPENDENCIES);
     if (changed.size === 0) return this.shapeRefFields.size > 0;
     for (const fieldName of cache.fieldNamesForChanged(changed, locale)) {
-      const bucket = cache.get(fieldName);
-      let hasRef = false;
-      if (bucket !== undefined) {
-        for (const binding of bucket) {
-          if (
-            binding.fieldType === 'text' &&
-            binding.explicitFieldType !== true &&
-            bindingHoldsRichTextRef(binding, raw, locale)
-          ) {
-            hasRef = true;
-            break;
-          }
-        }
+      const bucket = this.implicitTextByField.get(fieldName);
+      if (bucket === undefined) continue;
+      if (bucket.some((binding) => bindingHoldsRichTextRef(binding, raw, locale))) {
+        this.shapeRefFields.add(fieldName);
+      } else {
+        this.shapeRefFields.delete(fieldName);
       }
-      if (hasRef) this.shapeRefFields.add(fieldName);
-      else this.shapeRefFields.delete(fieldName);
     }
     return this.shapeRefFields.size > 0;
   }

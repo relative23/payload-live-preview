@@ -22,7 +22,7 @@
   "totals": {
     "files": 550,
     "suites": 1065,
-    "tests": 4851,
+    "tests": 4852,
     "benchmarks": 12
   },
   "groups": {
@@ -65,7 +65,7 @@
     "unit": {
       "files": 447,
       "suites": 954,
-      "tests": 4423,
+      "tests": 4424,
       "benchmarks": 0
     }
   },
@@ -1796,7 +1796,7 @@
       "path": "tests/unit/core/merge-need-rich-text-shape.test.ts",
       "group": "unit",
       "suites": 1,
-      "tests": 11,
+      "tests": 12,
       "benchmarks": 0
     },
     {
