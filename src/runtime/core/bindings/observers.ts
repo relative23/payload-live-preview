@@ -14,6 +14,7 @@ import {
   OWNER_ATTRIBUTE,
 } from './cache';
 import * as V2_RUNTIME_DEFAULTS from '@/runtime/types/runtime-defaults';
+import { FRAGMENT_ATTRIBUTE } from '../strategies/strategies';
 import { ISLAND_ATTRIBUTE, ISLAND_SELECTOR } from './islands';
 
 export interface ObserverCallbacks {
@@ -43,6 +44,7 @@ const WATCHED_ANYWHERE: readonly string[] = [
   OWNER_ATTRIBUTE,
   COVERS_ATTRIBUTE,
   DEPENDS_ATTRIBUTE,
+  FRAGMENT_ATTRIBUTE,
 ];
 const TRACKED_SELECTOR = `[${FIELD_ATTRIBUTE}], [${COVERS_ATTRIBUTE}], ${ISLAND_SELECTOR}, ${NAVIGATION_REPLAY_SELECTOR}`;
 
@@ -90,6 +92,7 @@ export class ObserverManager {
         attributeFilter: [
           ...BINDING_ATTRIBUTES,
           COVERS_ATTRIBUTE,
+          FRAGMENT_ATTRIBUTE,
           ISLAND_ATTRIBUTE,
           ASTRO_SSR_ATTRIBUTE,
         ],

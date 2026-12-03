@@ -366,6 +366,24 @@ describe('injectIntoHead', () => {
   it('declines a document without a head, so a fragment is never prepended to', () => {
     expect(injectIntoHead('<div>fragment</div>', TAG)).toBeUndefined();
   });
+
+  it('skips <head>, </head>, and <meta charset> tokens inside HTML comments', () => {
+    expect(
+      injectIntoHead('<!-- <head> banner --><html><head><meta charset="utf-8"></head></html>', TAG),
+    ).toBe(`<!-- <head> banner --><html><head><meta charset="utf-8">${TAG}</head></html>`);
+
+    expect(
+      injectIntoHead(
+        '<html><head><!-- <meta charset="latin1"> --><!-- </head> --><meta charset="utf-8"></head></html>',
+        TAG,
+      ),
+    ).toBe(
+      `<html><head><!-- <meta charset="latin1"> --><!-- </head> --><meta charset="utf-8">${TAG}</head></html>`,
+    );
+
+    expect(injectIntoHead('<!-- <head> unterminated', TAG)).toBeUndefined();
+    expect(injectIntoHead('<!-- <head> only comment -->', TAG)).toBeUndefined();
+  });
 });
 
 describe('createPreviewPolicy — decisions', () => {

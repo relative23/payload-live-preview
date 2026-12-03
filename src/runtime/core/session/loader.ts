@@ -6,7 +6,11 @@
  * second copy would drift into a preview that silently never starts.
  */
 import { isInPreviewContext } from '@detection/environment';
-import { armReactCommitSignal } from '../hydration/hydration';
+import {
+  armReactCommitSignal,
+  whenReactCommitted,
+  type HydrationOutcome,
+} from '../hydration/hydration';
 
 // Declared, never defined: the generator prepends the `var`s. As build-time
 // constants the minifier folds the integrity branch away and every page ships
@@ -40,5 +44,14 @@ function loadRuntime(): void {
 if (typeof __REACT_BOOTSTRAP__ !== 'undefined' && __REACT_BOOTSTRAP__) armReactCommitSignal();
 
 if (isInPreviewContext()) {
+  // Supply the React hydration waiter alongside the armed hook so the fetched
+  // runtime shares the exact same commit state without bundling React's waiter.
+  if (typeof __REACT_BOOTSTRAP__ !== 'undefined' && __REACT_BOOTSTRAP__) {
+    (globalThis as { __LIVE_PREVIEW_HYDRATION__?: unknown }).__LIVE_PREVIEW_HYDRATION__ = {
+      arm: armReactCommitSignal,
+      wait: (_root: Document | Element, onSettled: (outcome: HydrationOutcome) => void) =>
+        whenReactCommitted(onSettled),
+    };
+  }
   loadRuntime();
 }

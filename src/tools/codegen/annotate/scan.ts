@@ -64,6 +64,12 @@ export interface ScanOptions {
    * the same entity has.
    */
   readonly entities: readonly ReadonlySet<string>[];
+  /**
+   * Template interpolation syntax. `'vue'` scans `{{ expr }}` mustaches and
+   * Vue directives (`v-for`, `v-bind`, `:data-payload-field`); `'default'`
+   * scans `{ expr }` (Astro, JSX, Svelte).
+   */
+  readonly syntax?: 'default' | 'vue';
 }
 
 /**
@@ -90,6 +96,10 @@ const ONLY_INTERPOLATION = /^\s*\{([^{}]*)\}\s*$/u;
 /** An interpolation somewhere in the content, which is a different case. */
 const ANY_INTERPOLATION = /\{([^{}]*)\}/u;
 
+/** Vue mustache equivalents: single `{ … }` is plain text in a `.vue` template. */
+const ONLY_VUE_INTERPOLATION = /^\s*\{\{([^{}]*)\}\}\s*$/u;
+const ANY_VUE_INTERPOLATION = /\{\{([^{}]*)\}\}/u;
+
 /** A plain member chain: `page.title`, `data.hero.eyebrow`. Nothing callable, nothing indexed. */
 const MEMBER_CHAIN = /^[A-Za-z_$][\w$]*(?:\.[A-Za-z_$][\w$]*)+$/u;
 
@@ -99,6 +109,11 @@ const FIELD_ATTRIBUTE = 'data-payload-field';
 const FIELD_LITERAL =
   /\bdata-payload-field\s*=\s*(?:"([^"]*)"|'([^']*)'|\{\s*(["'`])([^"'`]*)\3\s*\})/u;
 
+/** Vue shorthand or directive binding: `:data-payload-field="'title'"` or `v-bind:data-payload-field="'title'"`. */
+const VUE_BOUND_FIELD_ATTR = /(?:^|\s)(?::|v-bind:)data-payload-field\b/u;
+const VUE_FIELD_LITERAL =
+  /(?:^|\s)(?::|v-bind:)data-payload-field\s*=\s*(?:"\s*(['`])([^'`]*)\1\s*"|'\s*(["`])([^"`]*)\3\s*')/u;
+
 /**
  * A spread of a binding helper: `{...preview.bind('title')}`,
  * `{...bind<Page>("title")}`, `{...bindByPath((d) => d.title)}`. The path is
@@ -107,23 +122,32 @@ const FIELD_LITERAL =
 const BINDING_SPREAD =
   /\{\s*\.\.\.\s*(?:[\w$]+\s*\.\s*)*(?:bind|bindByPath)\s*(?:<[^>]*>)?\s*\(\s*(?:(["'`])([^"'`]*)\1)?/u;
 
+/** Vue object spread of a binding helper: `v-bind="preview.bind('title')"`. */
+const VUE_BINDING_SPREAD =
+  /\bv-bind\s*=\s*(?:"\s*(?:[\w$]+\s*\.\s*)*(?:bind|bindByPath)\s*(?:<[^>]*>)?\s*\(\s*(?:(['`])([^'`]*)\1)?|'\s*(?:[\w$]+\s*\.\s*)*(?:bind|bindByPath)\s*(?:<[^>]*>)?\s*\(\s*(?:(["`])([^"`]*)\3)?)/u;
+
 /** Any other spread: attributes the scan cannot see, a binding among them or not. */
 const ANY_SPREAD = /\{\s*\.\.\./u;
+
+/** Any opaque Vue object spread (`v-bind="attrs"`, not `v-bind:class="..."`). */
+const VUE_ANY_SPREAD = /\bv-bind\s*=/u;
 
 /**
  * Where a template names one array item at a time: a `.map`, `.flatMap` or
  * `.forEach` callback's first parameter, a `for … of` variable, a Svelte
- * `{#each … as item}`. A chain rooted at such a name prints an item, and the
- * item's `title` is not the document's `title`, however alike the paths look.
- * A name bound this way anywhere in the file is treated as an item everywhere:
- * refusing one real field access costs a line in the report, binding an item
- * costs the preview.
+ * `{#each … as item}` or a Vue `v-for="item in …"`. A chain rooted at such a
+ * name prints an item, and the item's `title` is not the document's `title`,
+ * however alike the paths look. A name bound this way anywhere in the file is
+ * treated as an item everywhere: refusing one real field access costs a line in
+ * the report, binding an item costs the preview.
  */
 const LOOP_VARIABLES: readonly RegExp[] = [
   /\.(?:map|flatMap|forEach)\(\s*(?:async\s+)?\(?\s*([A-Za-z_$][\w$]*)/gu,
   /\bfor\s*\(\s*(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s+of\b/gu,
   /\{#each\s[^}]*?\sas\s+([A-Za-z_$][\w$]*)/gu,
 ];
+
+const VUE_LOOP_VARIABLE = /\bv-for\s*=\s*["']\s*\(?\s*([A-Za-z_$][\w$]*)/gu;
 
 const FENCE = '---';
 
@@ -156,9 +180,10 @@ function templateOnly(source: string): string {
   return `${blank(source.slice(0, bodyOffset))}${body}`;
 }
 
-function loopVariables(source: string): ReadonlySet<string> {
+function loopVariables(source: string, vue: boolean): ReadonlySet<string> {
   const names = new Set<string>();
-  for (const pattern of LOOP_VARIABLES) {
+  const patterns = vue ? [...LOOP_VARIABLES, VUE_LOOP_VARIABLE] : LOOP_VARIABLES;
+  for (const pattern of patterns) {
     for (const match of source.matchAll(pattern)) {
       if (match[1] !== undefined) names.add(match[1]);
     }
@@ -196,10 +221,18 @@ function describe(expression: string): string {
  * How an element is bound already, or `null`. `path` is the field when the
  * binding spells it as a literal, which is what lets it name its variable.
  */
-function bindingOf(attributes: string): { readonly path: string | undefined } | null {
+function bindingOf(attributes: string, vue: boolean): { readonly path: string | undefined } | null {
+  if (vue && VUE_BOUND_FIELD_ATTR.test(attributes)) {
+    const literal = VUE_FIELD_LITERAL.exec(attributes);
+    return { path: literal?.[2] ?? literal?.[4] };
+  }
   if (attributes.includes(FIELD_ATTRIBUTE)) {
     const literal = FIELD_LITERAL.exec(attributes);
     return { path: literal?.[1] ?? literal?.[2] ?? literal?.[4] };
+  }
+  if (vue) {
+    const spread = VUE_BINDING_SPREAD.exec(attributes);
+    return spread === null ? null : { path: spread[2] ?? spread[4] };
   }
   const spread = BINDING_SPREAD.exec(attributes);
   return spread === null ? null : { path: spread[2] };
@@ -246,14 +279,17 @@ function refusalReason(expression: string, file: FileContext): string | undefine
  * Why this element cannot carry a binding whatever it prints: its tag or its
  * attributes decide, before the content is read.
  */
-function elementRefusal(tag: string, attributes: string): string | undefined {
+function elementRefusal(tag: string, attributes: string, vue: boolean): string | undefined {
   if (tag === 'title') {
     return '`<title>` belongs to the document head, which only a route refresh updates, and usually carries more than the field';
+  }
+  if (tag === 'template') {
+    return '`<template>` does not render a DOM element — wrap the field in an HTML element to bind it';
   }
   if (tag === 'a') {
     return 'an `<a>` binding writes the value into `href` as well as the text — bind the label on an element inside the link, or set data-payload-type="text" by hand';
   }
-  if (ANY_SPREAD.test(attributes)) {
+  if (vue ? VUE_ANY_SPREAD.test(attributes) : ANY_SPREAD.test(attributes)) {
     return 'the element spreads attributes the scan cannot read, and one of them may already bind it';
   }
   return undefined;
@@ -261,17 +297,20 @@ function elementRefusal(tag: string, attributes: string): string | undefined {
 
 /**
  * The variables a file binds by hand: an element bound to `P` whose content
- * is `{v.P}` says that `v` holds the document. A loop item never does — its
- * binding names the field of one item, which is a different statement.
+ * is `{v.P}` (or `{{ v.P }}` in Vue) says that `v` holds the document. A loop
+ * item never does — its binding names the field of one item, which is a
+ * different statement.
  */
 function anchorsOf(
   elements: readonly RegExpMatchArray[],
   items: ReadonlySet<string>,
+  vue: boolean,
 ): ReadonlyMap<string, ReadonlySet<string>> {
+  const onlyInterpolation = vue ? ONLY_VUE_INTERPOLATION : ONLY_INTERPOLATION;
   const anchors = new Map<string, Set<string>>();
   for (const [, , attributes = '', content = ''] of elements) {
-    const path = bindingOf(attributes)?.path;
-    const chain = ONLY_INTERPOLATION.exec(content)?.[1]?.trim();
+    const path = bindingOf(attributes, vue)?.path;
+    const chain = onlyInterpolation.exec(content)?.[1]?.trim();
     if (path === undefined || chain === undefined || !MEMBER_CHAIN.test(chain)) continue;
     const root = rootOf(chain);
     if (pathOf(chain) !== path || items.has(root)) continue;
@@ -283,28 +322,31 @@ function anchorsOf(
 }
 
 export function scanTemplate(source: string, options: ScanOptions): ScanResult {
+  const vue = options.syntax === 'vue';
+  const onlyInterpolation = vue ? ONLY_VUE_INTERPOLATION : ONLY_INTERPOLATION;
+  const anyInterpolation = vue ? ANY_VUE_INTERPOLATION : ANY_INTERPOLATION;
   const candidates: AnnotationCandidate[] = [];
   const refusals: AnnotationRefusal[] = [];
-  const items = loopVariables(source);
+  const items = loopVariables(source, vue);
   const elements = [...templateOnly(source).matchAll(ELEMENT)];
   const file: FileContext = {
     known: new Set(options.entities.flatMap((entity) => [...entity])),
     entities: options.entities,
     items,
-    anchors: anchorsOf(elements, items),
+    anchors: anchorsOf(elements, items, vue),
   };
   for (const match of elements) {
     const [, tag = '', attributes = '', content = ''] = match;
     const line = lineAt(source, match.index);
     // Bound already, by an attribute or a helper's spread: yours wins, always.
-    if (bindingOf(attributes) !== null) continue;
-    if (ANY_INTERPOLATION.exec(content) === null) continue;
-    const refusedElement = elementRefusal(tag, attributes);
+    if (bindingOf(attributes, vue) !== null) continue;
+    if (anyInterpolation.exec(content) === null) continue;
+    const refusedElement = elementRefusal(tag, attributes, vue);
     if (refusedElement !== undefined) {
       refusals.push({ line, reason: refusedElement, expression: describe(content) });
       continue;
     }
-    const only = ONLY_INTERPOLATION.exec(content);
+    const only = onlyInterpolation.exec(content);
     if (only === null) {
       // A value printed beside a label — `Published {page.publishedAt}`. The
       // runtime writes an element's whole text, so a binding here would eat the

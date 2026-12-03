@@ -21,8 +21,8 @@
   ],
   "totals": {
     "files": 550,
-    "suites": 1064,
-    "tests": 4834,
+    "suites": 1065,
+    "tests": 4852,
     "benchmarks": 12
   },
   "groups": {
@@ -64,8 +64,8 @@
     },
     "unit": {
       "files": 447,
-      "suites": 953,
-      "tests": 4406,
+      "suites": 954,
+      "tests": 4424,
       "benchmarks": 0
     }
   },
@@ -1075,7 +1075,7 @@
       "path": "tests/unit/adapters/policy.test.ts",
       "group": "unit",
       "suites": 7,
-      "tests": 38,
+      "tests": 39,
       "benchmarks": 0
     },
     {
@@ -1194,7 +1194,7 @@
       "path": "tests/unit/codegen/annotate-cli.test.ts",
       "group": "unit",
       "suites": 3,
-      "tests": 7,
+      "tests": 8,
       "benchmarks": 0
     },
     {
@@ -1214,8 +1214,8 @@
     {
       "path": "tests/unit/codegen/annotate.test.ts",
       "group": "unit",
-      "suites": 4,
-      "tests": 10,
+      "suites": 5,
+      "tests": 15,
       "benchmarks": 0
     },
     {
@@ -1299,7 +1299,7 @@
       "path": "tests/unit/core/auto-bind-refresh.test.ts",
       "group": "unit",
       "suites": 2,
-      "tests": 7,
+      "tests": 8,
       "benchmarks": 0
     },
     {
@@ -1313,7 +1313,7 @@
       "path": "tests/unit/core/auto-bind.test.ts",
       "group": "unit",
       "suites": 4,
-      "tests": 18,
+      "tests": 19,
       "benchmarks": 0
     },
     {
@@ -1537,7 +1537,7 @@
       "path": "tests/unit/core/hydration-manual.test.ts",
       "group": "unit",
       "suites": 2,
-      "tests": 9,
+      "tests": 10,
       "benchmarks": 0
     },
     {
@@ -1796,7 +1796,7 @@
       "path": "tests/unit/core/merge-need-rich-text-shape.test.ts",
       "group": "unit",
       "suites": 1,
-      "tests": 9,
+      "tests": 12,
       "benchmarks": 0
     },
     {
@@ -1894,7 +1894,7 @@
       "path": "tests/unit/core/morph.test.ts",
       "group": "unit",
       "suites": 7,
-      "tests": 33,
+      "tests": 34,
       "benchmarks": 0
     },
     {
@@ -2636,14 +2636,14 @@
       "path": "tests/unit/inline-generator-unbuilt.test.ts",
       "group": "unit",
       "suites": 1,
-      "tests": 4,
+      "tests": 5,
       "benchmarks": 0
     },
     {
       "path": "tests/unit/inline-generator.test.ts",
       "group": "unit",
       "suites": 3,
-      "tests": 36,
+      "tests": 37,
       "benchmarks": 0
     },
     {
@@ -3840,7 +3840,7 @@
       "path": "tests/unit/security/sanitizer.test.ts",
       "group": "unit",
       "suites": 8,
-      "tests": 47,
+      "tests": 49,
       "benchmarks": 0
     },
     {

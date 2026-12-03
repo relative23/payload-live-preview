@@ -191,4 +191,142 @@ describe('the shapes the scanner accepts', () => {
     expect(result.candidates).toEqual([]);
     expect(result.refusals[0]?.reason).toContain('not a plain field access');
   });
+
+  it('refuses a <template> wrapper, which renders no DOM element', () => {
+    const result = scanTemplate(
+      '<h1 data-payload-field="title">{page.title}</h1><template>{page.subtitle}</template>',
+      { entities },
+    );
+
+    expect(result.candidates).toEqual([]);
+    expect(result.refusals[0]?.reason).toContain('`<template>`');
+  });
+});
+
+describe('Vue SFC templates (.vue)', () => {
+  const entities = [new Set(['title', 'subtitle', 'hero.eyebrow', 'publishedAt'])];
+
+  it('annotates mustache fields in a .vue SFC and ignores script, style, comments and single braces', async () => {
+    const sfc = `<script setup lang="ts">
+const sample = '<p>{{ page.subtitle }}</p>';
+</script>
+
+<template>
+  <!-- <p>{{ page.subtitle }}</p> -->
+  <article>
+    <h1 data-payload-field="title">{{ page.title }}</h1>
+    <p v-bind:class="lede">{{ page.subtitle }}</p>
+    <p>{{ page.hero.eyebrow }}</p>
+    <p>Literal {page.subtitle} stays plain text</p>
+    <p>Published {{ page.publishedAt }}</p>
+    <p v-bind="bindings.subtitle">{{ page.subtitle }}</p>
+    <template v-if="show">{{ page.subtitle }}</template>
+    <ul>
+      <li v-for="(slide, index) in page.slides" :key="index">
+        <h2>{{ slide.title }}</h2>
+      </li>
+    </ul>
+  </article>
+</template>
+
+<style scoped>
+h1 { color: red; }
+</style>
+`;
+
+    const result = await annotateTemplates({
+      files: ['/site/src/pages/Home.vue'],
+      inventory: INVENTORY,
+      cwd: '/site',
+      io: {
+        read: () => Promise.resolve(sfc),
+        write: () => Promise.reject(new Error('dry run')),
+      },
+    });
+    const [file] = result.files;
+    expect(file?.annotations.map((entry) => entry.path)).toEqual(['subtitle', 'hero.eyebrow']);
+    expect(file?.code).toContain(
+      '<p data-payload-field="subtitle" v-bind:class="lede">{{ page.subtitle }}</p>',
+    );
+    expect(file?.code).toContain(
+      '<p data-payload-field="hero.eyebrow">{{ page.hero.eyebrow }}</p>',
+    );
+    expect(file?.refusals.map((entry) => entry.reason)).toEqual([
+      expect.stringContaining('beside other content'),
+      expect.stringContaining('spreads attributes'),
+      expect.stringContaining('`<template>`'),
+      expect.stringContaining('`slide` is a loop item'),
+    ]);
+
+    const second = scanTemplate(file?.code ?? '', {
+      entities: annotatableEntities(INVENTORY),
+      syntax: 'vue',
+    });
+    expect(second.candidates).toEqual([]);
+  });
+
+  it.each([
+    [
+      ':data-payload-field with single quotes',
+      `<h1 :data-payload-field="'title'">{{ page.title }}</h1>`,
+    ],
+    [
+      'v-bind:data-payload-field with double quotes',
+      `<h1 v-bind:data-payload-field='"title"'>{{ page.title }}</h1>`,
+    ],
+    [
+      'v-bind helper spread (double quotes)',
+      `<h1 v-bind="preview.bind('title')">{{ page.title }}</h1>`,
+    ],
+    ['v-bind helper spread (single quotes)', `<h1 v-bind='bind("title")'>{{ page.title }}</h1>`],
+  ])('recognises %s as a hand-bound anchor', (_label, anchor) => {
+    const result = scanTemplate(`${anchor}\n<p>{{ page.subtitle }}</p>`, {
+      entities,
+      syntax: 'vue',
+    });
+
+    expect(result.candidates.map((candidate) => candidate.path)).toEqual(['subtitle']);
+    expect(result.refusals).toEqual([]);
+  });
+
+  it('skips dynamic :data-payload-field and v-bind="bindByPath(...)" without treating expressions as literals', () => {
+    const result = scanTemplate(
+      `<h1 :data-payload-field="dynamicField">{{ page.title }}</h1>
+       <h2 v-bind="bindByPath((d) => d.title)">{{ page.title }}</h2>
+       <p>{{ page.subtitle }}</p>`,
+      { entities, syntax: 'vue' },
+    );
+
+    expect(result.candidates).toEqual([]);
+    expect(result.refusals).toEqual([
+      expect.objectContaining({
+        expression: 'page.subtitle',
+        reason: expect.stringContaining('binds no field of `page`') as unknown as string,
+      }),
+    ]);
+  });
+
+  it.each([
+    [
+      'v-for="slide in page.slides"',
+      '<li v-for="slide in page.slides"><h2>{{ slide.title }}</h2></li>',
+    ],
+    [
+      'v-for="slide of page.slides"',
+      "<li v-for='slide of page.slides'><h2>{{ slide.title }}</h2></li>",
+    ],
+  ])('refuses loop items declared with %s', (_label, loop) => {
+    const result = scanTemplate(`<h1 data-payload-field="title">{{ page.title }}</h1>${loop}`, {
+      entities,
+      syntax: 'vue',
+    });
+
+    expect(result.candidates).toEqual([]);
+    expect(result.refusals).toEqual([
+      expect.objectContaining({
+        expression: 'slide.title',
+        reason: expect.stringContaining('`slide` is a loop item') as unknown as string,
+      }),
+    ]);
+  });
 });

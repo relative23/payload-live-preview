@@ -49,8 +49,14 @@ const COPIED = [
 const GENERATED = [
   'runtime.generated.ts',
   'loader.generated.ts',
+  'loader-react.generated.ts',
   'fragment.generated.ts',
   'route.generated.ts',
+  'auto-bind.generated.ts',
+  'hydration-react.generated.ts',
+  'hydration-vue.generated.ts',
+  'hydration-sveltekit.generated.ts',
+  'hydration-manual.generated.ts',
 ] as const;
 
 /** The builder the wrapper runs; it is an argument so that knip still sees it. */

@@ -33,19 +33,21 @@ The modules that answer them are the **trusted core**:
 | `src/runtime/core/bindings/attribute-binding.ts` |        68 | which attribute a remote value may become                   |
 | `src/runtime/security/url-validator.ts`          |        60 | which URL is safe                                           |
 | `src/runtime/security/escape.ts`                 |        48 | how text becomes escaped markup                             |
-| `src/runtime/security/sanitizer.ts`              |       529 | which tags and attributes CMS content keeps                 |
+| `src/runtime/security/sanitizer.ts`              |       544 | which tags and attributes CMS content keeps                 |
 | `src/runtime/security/trusted-types.ts`          |        87 | the policy every HTML sink goes through                     |
-| **Total**                                        | **1 632** | 1 220 without blank/comment lines; 40 exported declarations |
+| **Total**                                        | **1 647** | 1 234 without blank/comment lines; 40 exported declarations |
 
-Measured on 2026-12-01, for 3.0. Through 2.x the core had a ninth module,
+Measured on 2026-12-02, for 3.0. Through 2.x the core had a ninth module,
 `legacy-population.ts`, 425 lines that planned and read the collection GETs of
 Payload 2. It left with that transport, `data-merger.ts` lost its population
 branch and `message-guards.ts` the schema parse, and the total fell from 2 146
 to 1 633. `sanitizer.ts` then lost `setSanitizerDocument()` and the document it
-held for the whole process (−31 lines, to 1 602), and grew by 30 lines (to 1 632)
+held for the whole process (−31 lines, to 1 602), grew by 30 lines (to 1 632)
 for lazy default-policy caching (`baseAttrByTag()`), preserving benign `rel`
 tokens in `hardenAnchor()`, and iterative DOM traversal with a fail-closed
-256-level depth ceiling (`MAX_DOM_DEPTH`).
+256-level depth ceiling (`MAX_DOM_DEPTH`), and added 15 lines (to 1 647) for
+linear WHATWG `srcset` candidate parsing so CDN transform URLs containing commas
+pass validation while unsafe candidates remain fail-closed.
 
 The boundary is not a feeling about which files are important. A module is in
 the core because it **holds a capability**: it listens to messages, sends a
@@ -181,7 +183,7 @@ function that is handed `fetch` under another name. The core's own imports are
 held exact so that this stays a short list to check by hand.
 
 A thousand lines is about what one reader holds in one sitting, and that was
-the size this core set out to be. It is 2 143, and the difference is not a
+the size this core set out to be. It is 1 647, and the difference is not a
 second responsibility hiding in the list:
 157 of the sanitizer's lines are the allow-lists a reader has to read anyway
 (`ALLOWED_TAGS` to `URL_ATTRIBUTES`),

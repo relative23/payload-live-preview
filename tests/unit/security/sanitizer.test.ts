@@ -271,6 +271,46 @@ describe('sanitizeHtml — srcset validation', () => {
     const out = sanitizeHtml('<img srcset=", /safe.jpg 1x,   " alt="x">');
     expect(out).toContain('srcset=", /safe.jpg 1x,   "');
   });
+
+  it('preserves CDN URLs whose transform paths contain commas and colons', () => {
+    const cloudinary =
+      'https://res.cloudinary.com/demo/image/upload/c_fill,w_800,ar:16/v1/sample.jpg 800w, ' +
+      'https://res.cloudinary.com/demo/image/upload/c_fill,w_400,ar:16/v1/sample.jpg 400w';
+    expect(sanitizeHtml(`<img src="/ok.jpg" srcset="${cloudinary}">`)).toContain(
+      `srcset="${cloudinary}"`,
+    );
+
+    const cloudflare =
+      '/cdn-cgi/image/width=800,ar:16/a.jpg 800w, /cdn-cgi/image/width=400,ar:16/a.jpg 400w';
+    expect(sanitizeHtml(`<img src="/ok.jpg" srcset="${cloudflare}">`)).toContain(
+      `srcset="${cloudflare}"`,
+    );
+
+    const bareTrailingCommas = 'https://a.example/1.jpg,, /safe.jpg 2x';
+    expect(sanitizeHtml(`<img srcset="${bareTrailingCommas}" alt="x">`)).toContain(
+      `srcset="${bareTrailingCommas}"`,
+    );
+  });
+
+  it('rejects unsafe candidates immediately following a descriptor comma or trailing URL comma', () => {
+    expect(
+      sanitizeHtml(
+        '<img src="/ok.jpg" srcset="https://a.example/1.jpg 1x,javascript:alert(1) 2x">',
+      ),
+    ).not.toContain('srcset');
+    expect(
+      sanitizeHtml('<img src="/ok.jpg" srcset="https://a.example/1.jpg, javascript:alert(1) 2x">'),
+    ).not.toContain('srcset');
+    expect(
+      sanitizeHtml('<img src="/ok.jpg" srcset="javascript:alert(1),, /safe.jpg 2x">'),
+    ).not.toContain('srcset');
+    expect(
+      sanitizeHtml('<img src="/ok.jpg" srcset="a.png 1x,javascript:alert(1) 2x">'),
+    ).not.toContain('srcset');
+    expect(
+      sanitizeHtml('<img src="/ok.jpg" srcset="javascript:alert(1), /safe.jpg 2x">'),
+    ).not.toContain('srcset');
+  });
 });
 
 describe('sanitizeHtml — allowFormControls (author templates only)', () => {

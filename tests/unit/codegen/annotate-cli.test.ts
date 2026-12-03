@@ -153,11 +153,36 @@ describe('collecting templates', () => {
   it('walks a directory and takes only the template extensions', async () => {
     await writeFile(join(workDir, 'src', 'notes.md'), '# not a template', 'utf8');
     await writeFile(join(workDir, 'src', 'Card.tsx'), '<p>{page.title}</p>', 'utf8');
+    await writeFile(
+      join(workDir, 'src', 'Hero.vue'),
+      '<template><p>{{ page.title }}</p></template>',
+      'utf8',
+    );
     await mkdir(join(workDir, 'src', 'node_modules'), { recursive: true });
     await writeFile(join(workDir, 'src', 'node_modules', 'dep.astro'), '<p>{a.b}</p>', 'utf8');
 
     const found = await collectTemplates([join(workDir, 'src')]);
 
-    expect(found.map((path) => path.split('/').pop())).toEqual(['Card.tsx', 'page.astro']);
+    expect(found.map((path) => path.split(/[\\/]/u).pop())).toEqual([
+      'Card.tsx',
+      'Hero.vue',
+      'page.astro',
+    ]);
+  });
+
+  it('annotates a .vue SFC on disk with --write', async () => {
+    const vuePath = join(workDir, 'src', 'Page.vue');
+    await writeFile(
+      vuePath,
+      `<template>\n  <h1 data-payload-field="lede">{{ page.lede }}</h1>\n  <p>{{ page.title }}</p>\n</template>\n`,
+      'utf8',
+    );
+    const { out, io } = capture();
+
+    expect(await runAnnotate([vuePath, '--config', configPath, '--write'], io)).toBe(0);
+    expect(await readFile(vuePath, 'utf8')).toContain(
+      '<p data-payload-field="title">{{ page.title }}</p>',
+    );
+    expect(out.join('')).toContain('annotated 1 element(s); 0 left for a human');
   });
 });

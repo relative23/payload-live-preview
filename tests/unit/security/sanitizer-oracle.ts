@@ -101,9 +101,20 @@ export function assertNoActiveContent(output: string, policy: CorpusPolicy, labe
       expect(name.includes(':'), where).toBe(false);
       if (URL_ATTRIBUTES.has(name)) expect(isSafeUrl(attribute.value), where).toBe(true);
       if (name === 'srcset') {
-        for (const candidate of attribute.value.split(',')) {
-          const url = candidate.trim().split(/\s+/, 1)[0];
-          if (url !== undefined && url.length > 0) expect(isSafeUrl(url), where).toBe(true);
+        const pattern = /[^\s,][^\s]*/gu;
+        for (let pos = 0; ;) {
+          pattern.lastIndex = pos;
+          const match = pattern.exec(attribute.value);
+          if (match === null) break;
+          const [token] = match;
+          expect(isSafeUrl(token), where).toBe(true);
+          if (token.endsWith(',')) {
+            pos = pattern.lastIndex;
+          } else {
+            const comma = attribute.value.indexOf(',', pattern.lastIndex);
+            if (comma === -1) break;
+            pos = comma + 1;
+          }
         }
       }
       if (policy.name === 'strict') {

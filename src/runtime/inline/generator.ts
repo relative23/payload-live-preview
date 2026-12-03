@@ -10,6 +10,11 @@ import { FRAGMENT_SOURCE } from './fragment.generated';
 import { ROUTE_SOURCE } from './route.generated';
 import { LOADER_SOURCE } from './loader.generated';
 import { LOADER_REACT_SOURCE } from './loader-react.generated';
+import { AUTO_BIND_SOURCE } from './auto-bind.generated';
+import { HYDRATION_REACT_SOURCE } from './hydration-react.generated';
+import { HYDRATION_VUE_SOURCE } from './hydration-vue.generated';
+import { HYDRATION_SVELTEKIT_SOURCE } from './hydration-sveltekit.generated';
+import { HYDRATION_MANUAL_SOURCE } from './hydration-manual.generated';
 import { INLINE_CONFIG_KEYS, type InlineScriptConfig } from '@/runtime/types/inline-config';
 
 export type { InlineScriptConfig } from '@/runtime/types/inline-config';
@@ -25,7 +30,13 @@ function assertBuilt(source: string, artifact: string): void {
 /** The inline script body without `<script>` tags; see `wrapWithScriptTag()`. */
 export function generateInlineScript(config: InlineScriptConfig = {}): string {
   assertBuilt(RUNTIME_SOURCE, 'runtime.generated.ts');
-  return [configStatement(config), ...strategyPrelude(config), RUNTIME_SOURCE].join('\n');
+  return [
+    configStatement(config),
+    ...strategyPrelude(config),
+    ...autoBindPrelude(config),
+    ...hydrationPrelude(config, true),
+    RUNTIME_SOURCE,
+  ].join('\n');
 }
 
 function hasRouteStrategy(config: InlineScriptConfig): boolean {
@@ -45,6 +56,34 @@ function strategyPrelude(config: InlineScriptConfig): readonly string[] {
   if (hasRouteStrategy(config)) {
     assertBuilt(ROUTE_SOURCE, 'route.generated.ts');
     return [ROUTE_SOURCE];
+  }
+  return [];
+}
+
+function autoBindPrelude(config: InlineScriptConfig): readonly string[] {
+  if (config.autoBind !== 'unique') return [];
+  assertBuilt(AUTO_BIND_SOURCE, 'auto-bind.generated.ts');
+  return [AUTO_BIND_SOURCE];
+}
+
+function hydrationPrelude(config: InlineScriptConfig, includeReact: boolean): readonly string[] {
+  const { hydration } = config;
+  if (hydration === 'react') {
+    if (!includeReact) return [];
+    assertBuilt(HYDRATION_REACT_SOURCE, 'hydration-react.generated.ts');
+    return [HYDRATION_REACT_SOURCE];
+  }
+  if (hydration === 'vue') {
+    assertBuilt(HYDRATION_VUE_SOURCE, 'hydration-vue.generated.ts');
+    return [HYDRATION_VUE_SOURCE];
+  }
+  if (hydration === 'sveltekit') {
+    assertBuilt(HYDRATION_SVELTEKIT_SOURCE, 'hydration-sveltekit.generated.ts');
+    return [HYDRATION_SVELTEKIT_SOURCE];
+  }
+  if (hydration === 'manual') {
+    assertBuilt(HYDRATION_MANUAL_SOURCE, 'hydration-manual.generated.ts');
+    return [HYDRATION_MANUAL_SOURCE];
   }
   return [];
 }
@@ -121,6 +160,8 @@ export function generateLoaderScript(
     `var __LP_RUNTIME_SRC__=${encode(target.runtimeSrc)};`,
     `var __LP_RUNTIME_INTEGRITY__=${encode(target.integrity ?? '')};`,
     ...strategyPrelude(config),
+    ...autoBindPrelude(config),
+    ...hydrationPrelude(config, false),
     bootstrap,
   ].join('\n');
 }

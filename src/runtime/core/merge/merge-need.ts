@@ -13,6 +13,7 @@
  */
 
 import type { ElementCache } from '../bindings/cache';
+import type { CachedElement } from '../types';
 import type { DataMerger, MergeRequest, MergeResult } from './data-merger';
 import type { DependencyMap } from '../update/dependencies';
 import { looksLikeLexicalRoot } from '../bindings/binding-writer';
@@ -106,6 +107,14 @@ export class MergeNeed {
   private trailing: TrailingMerge | null = null;
   private openUntil = 0;
   private requestAttempt = 0;
+  private summaryCache: ElementCache | null = null;
+  private summaryRevision = -1;
+  private hasPopulatedBinding = false;
+  private implicitTextByField: ReadonlyMap<string, readonly CachedElement[]> = new Map();
+  private readonly shapeChanges = new FieldChangeTracker();
+  private readonly shapeRefFields = new Set<string>();
+  /** Null marks the incremental rich-text shape cache uninitialized; undefined is the default locale. */
+  private shapeCheckedLocale: string | undefined | null = null;
 
   /**
    * The decision, in the order the audit found the ways to get it wrong.
@@ -126,10 +135,10 @@ export class MergeNeed {
    */
   decide(deps: RuntimeDeps, transaction: UpdateTransaction): MergePlan {
     const raw = transaction.rawData;
-    if (
-      !readsPopulatedValues(deps) &&
-      !rendersRichTextByShape(deps.cache, raw, transaction.locale)
-    ) {
+    this.syncCacheSummary(deps.cache);
+    if (this.readsPopulatedValues(deps)) {
+      if (this.shapeCheckedLocale !== null) this.resetShapeCache();
+    } else if (!this.rendersRichTextByShape(deps.cache, raw, transaction.locale)) {
       if (transaction.forceRender) this.resolvedLocale = null;
       return { merge: false, fields: raw };
     }
@@ -217,12 +226,118 @@ export class MergeNeed {
   /** Start a navigation replay from a raw baseline while retaining the last complete server document. */
   resetRawChanges(): void {
     this.rawChanges.reset();
+    this.resetShapeCache();
   }
 
   destroy(): void {
     this.requestAttempt += 1;
     this.openUntil = 0;
     this.dropQueued();
+  }
+
+  private syncCacheSummary(cache: ElementCache): void {
+    if (cache === this.summaryCache && cache.revision === this.summaryRevision) return;
+    let hasPopulated = false;
+    const implicitTextByField = new Map<string, CachedElement[]>();
+    for (const binding of cache.values()) {
+      if (
+        rendersAReference(binding) ||
+        binding.fieldName.includes('.') ||
+        isPath(binding.hrefField) ||
+        isPath(binding.srcField) ||
+        isPath(binding.altField)
+      ) {
+        hasPopulated = true;
+      }
+      if (binding.fieldType === 'text' && binding.explicitFieldType !== true) {
+        let bucket = implicitTextByField.get(binding.fieldName);
+        if (bucket === undefined) {
+          bucket = [];
+          implicitTextByField.set(binding.fieldName, bucket);
+        }
+        bucket.push(binding);
+      }
+    }
+    this.summaryCache = cache;
+    this.summaryRevision = cache.revision;
+    this.hasPopulatedBinding = hasPopulated;
+    this.implicitTextByField = implicitTextByField;
+    this.resetShapeCache();
+  }
+
+  private resetShapeCache(): void {
+    this.shapeCheckedLocale = null;
+    this.shapeRefFields.clear();
+    this.shapeChanges.reset();
+  }
+
+  /**
+   * Whether anything on this page reads a value the server would populate.
+   *
+   * Two findings meet here. LP-4: a page with no binding, no island, no boundary
+   * a fragment strategy would render and no listener reading the document has
+   * nobody to hand the answer to — measured on such a page, 17 keystrokes cost 19
+   * authenticated POSTs. LP-3: a page whose every binding is a plain scalar
+   * renderer on a top-level field renders the panel's own values exactly, so the
+   * merge could only hand back what the message already carries.
+   *
+   * The route is deliberately not a reason to ask. Since Z3 an unbound change
+   * escalates to it by default, but a refresh re-renders the page from the server
+   * and never looks at these values.
+   */
+  private readsPopulatedValues(deps: RuntimeDeps): boolean {
+    const { cache, emitter } = deps;
+    if (cache.islands.length > 0) return true;
+    if (emitter.listenerCount('beforeUpdate') > 0 || emitter.listenerCount('afterUpdate') > 0) {
+      return true;
+    }
+    if (this.hasPopulatedBinding) return true;
+    // A boundary is rendered by a server that is handed exactly these fields.
+    return (
+      deps.strategies.fragment !== undefined &&
+      (cache.hasFragment ?? deps.root.querySelector(`[${FRAGMENT_ATTRIBUTE}]`) !== null)
+    );
+  }
+
+  /**
+   * Whether a binding that declares no type holds rich text with something in it
+   * the server fills in. The writer renders a Lexical root as rich text whatever
+   * the element says (binding-writer.ts), and Payload 3's admin posts the nodes
+   * inside it as bare IDs, so without this the image in a rich-text field was
+   * written from its ID — which draws nothing — on a page that marked the
+   * element with `data-payload-field` alone. Asked incrementally per changed
+   * field once the baseline is scanned, keeping plain-text keystrokes O(changed).
+   */
+  private rendersRichTextByShape(
+    cache: ElementCache,
+    raw: Record<string, unknown>,
+    locale: string | undefined,
+  ): boolean {
+    if (this.implicitTextByField.size === 0) return false;
+    if (this.shapeCheckedLocale !== locale) {
+      this.shapeRefFields.clear();
+      this.shapeChanges.reset();
+      this.shapeChanges.diff(raw, NO_DEPENDENCIES);
+      for (const [fieldName, bucket] of this.implicitTextByField) {
+        if (bucket.some((binding) => bindingHoldsRichTextRef(binding, raw, locale))) {
+          this.shapeRefFields.add(fieldName);
+        }
+      }
+      this.shapeCheckedLocale = locale;
+      return this.shapeRefFields.size > 0;
+    }
+    const { changed } = this.shapeChanges.diff(raw, NO_DEPENDENCIES);
+    if (changed.size === 0) return this.shapeRefFields.size > 0;
+    for (const fieldName of cache.fieldNamesForChanged(changed, locale)) {
+      const bucket = this.implicitTextByField.get(fieldName);
+      if (bucket === undefined) continue;
+      if (bucket.some((binding) => bindingHoldsRichTextRef(binding, raw, locale))) {
+        this.shapeRefFields.add(fieldName);
+      } else {
+        this.shapeRefFields.delete(fieldName);
+      }
+    }
+    return this.shapeRefFields.size > 0;
   }
 
   /** Drop a queued request; whoever waits on it keeps what they already rendered. */
@@ -281,64 +396,14 @@ function rendersAReference(binding: { readonly fieldType: string }): boolean {
   return !SELF_SUFFICIENT_TYPES.has(binding.fieldType);
 }
 
-/**
- * Whether anything on this page reads a value the server would populate.
- *
- * Two findings meet here. LP-4: a page with no binding, no island, no boundary
- * a fragment strategy would render and no listener reading the document has
- * nobody to hand the answer to — measured on such a page, 17 keystrokes cost 19
- * authenticated POSTs. LP-3: a page whose every binding is a plain scalar
- * renderer on a top-level field renders the panel's own values exactly, so the
- * merge could only hand back what the message already carries.
- *
- * The route is deliberately not a reason to ask. Since Z3 an unbound change
- * escalates to it by default, but a refresh re-renders the page from the server
- * and never looks at these values.
- */
-function readsPopulatedValues(deps: RuntimeDeps): boolean {
-  const { cache, emitter } = deps;
-  if (cache.islands.length > 0) return true;
-  if (emitter.listenerCount('beforeUpdate') > 0 || emitter.listenerCount('afterUpdate') > 0) {
-    return true;
-  }
-  for (const binding of cache.values()) {
-    // A reference renderer, a value with structure, or a path inside a field.
-    if (rendersAReference(binding) || binding.fieldName.includes('.')) return true;
-    if (isPath(binding.hrefField) || isPath(binding.srcField) || isPath(binding.altField)) {
-      return true;
-    }
-  }
-  // A boundary is rendered by a server that is handed exactly these fields.
-  return (
-    deps.strategies.fragment !== undefined &&
-    deps.root.querySelector(`[${FRAGMENT_ATTRIBUTE}]`) !== null
-  );
-}
-
-/**
- * Whether a binding that declares no type holds rich text with something in it
- * the server fills in. The writer renders a Lexical root as rich text whatever
- * the element says (binding-writer.ts), and Payload 3's admin posts the nodes
- * inside it as bare IDs, so without this the image in a rich-text field was
- * written from its ID — which draws nothing — on a page that marked the
- * element with `data-payload-field` alone. Asked of the value, because the
- * same field holds an upload in one message and none in the next.
- */
-function rendersRichTextByShape(
-  cache: ElementCache,
+function bindingHoldsRichTextRef(
+  binding: CachedElement,
   raw: Record<string, unknown>,
   locale: string | undefined,
 ): boolean {
-  for (const binding of cache.values()) {
-    // A declared type is what the writer renders; only the default `text` goes by the shape.
-    if (binding.fieldType !== 'text' || binding.explicitFieldType === true) continue;
-    // Read as the writer reads it, the binding's own locale first.
-    const value = bindingValue(raw, binding, binding.fieldName, locale);
-    if (looksLikeLexicalRoot(value) && holdsReference((value as { root: unknown }).root)) {
-      return true;
-    }
-  }
-  return false;
+  // Read as the writer reads it, the binding's own locale first.
+  const value = bindingValue(raw, binding, binding.fieldName, locale);
+  return looksLikeLexicalRoot(value) && holdsReference((value as { root: unknown }).root);
 }
 
 /**

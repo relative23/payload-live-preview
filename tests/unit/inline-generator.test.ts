@@ -98,19 +98,58 @@ describe('generateInlineScript', () => {
     expect(generateInlineScript()).not.toContain('var __LIVE_PREVIEW_FRAGMENT__=');
   });
 
-  it('carries hydration in its own trailing wire slot; the inline script needs no prelude for it', () => {
-    // ADR 0015: the runtime is the first script in <head> and arms the signal
-    // itself, so the inline script carries the slot and nothing else.
-    const script = generateInlineScript({ hydration: 'react' });
-    const config = generatedConfig(script);
+  it('carries hydration in its own trailing wire slot and emits only that framework prelude', () => {
+    // ADR 0015 + 3.0.0-rc.6: each framework hydration waiter ships as an opt-in
+    // prelude so pages on other frameworks or static sites never pay for it.
+    const reactScript = generateInlineScript({ hydration: 'react' });
+    const config = generatedConfig(reactScript);
 
     expect(config).toHaveLength(25);
     expect(config[23]).toBe('react');
     expect(config.slice(0, 23).every((value) => value === undefined)).toBe(true);
-    expect(script).not.toContain('var __LIVE_PREVIEW_HYDRATION__=');
+    expect(reactScript).toContain('var __LIVE_PREVIEW_HYDRATION__=');
+    expect(reactScript).toContain('__REACT_DEVTOOLS_GLOBAL_HOOK__');
+    expect(reactScript).not.toContain('__vue_app__');
     expect(generateInlineScript()).not.toContain('var __LIVE_PREVIEW_HYDRATION__=');
-    // The second framework is a second value in the same slot, not a second slot.
-    expect(generatedConfig(generateInlineScript({ hydration: 'vue' }))[23]).toBe('vue');
+
+    const vueScript = generateInlineScript({ hydration: 'vue' });
+    expect(generatedConfig(vueScript)[23]).toBe('vue');
+    expect(vueScript).toContain('var __LIVE_PREVIEW_HYDRATION__=');
+    expect(vueScript).toContain('__vue_app__');
+    expect(vueScript).not.toContain('__REACT_DEVTOOLS_GLOBAL_HOOK__');
+
+    const svelteScript = generateInlineScript({ hydration: 'sveltekit' });
+    expect(generatedConfig(svelteScript)[23]).toBe('sveltekit');
+    expect(svelteScript).toContain('var __LIVE_PREVIEW_HYDRATION__=');
+    expect(svelteScript).toContain('__sveltekit_');
+
+    const manualScript = generateInlineScript({ hydration: 'manual' });
+    expect(generatedConfig(manualScript)[23]).toBe('manual');
+    expect(manualScript).toContain('var __LIVE_PREVIEW_HYDRATION__=');
+  });
+
+  it('emits the auto-bind prelude only when autoBind is unique', () => {
+    const withAutoBind = generateInlineScript({ autoBind: 'unique' });
+    expect(withAutoBind).toContain('var __LIVE_PREVIEW_AUTO_BIND__=');
+    expect(generateInlineScript()).not.toContain('var __LIVE_PREVIEW_AUTO_BIND__=');
+    expect(generateInlineScript({ autoBind: 'off' })).not.toContain(
+      'var __LIVE_PREVIEW_AUTO_BIND__=',
+    );
+
+    const loaderWithAutoBind = generateLoaderScript(
+      { autoBind: 'unique', hydration: 'vue' },
+      { runtimeSrc: '/_lp/runtime.js' },
+    );
+    expect(loaderWithAutoBind).toContain('var __LIVE_PREVIEW_AUTO_BIND__=');
+    expect(loaderWithAutoBind).toContain('var __LIVE_PREVIEW_HYDRATION__=');
+
+    // React loader bundles the armed hook + waiter directly, avoiding a second prelude copy.
+    const reactLoader = generateLoaderScript(
+      { hydration: 'react' },
+      { runtimeSrc: '/_lp/runtime.js' },
+    );
+    expect(reactLoader).not.toContain('var __LIVE_PREVIEW_HYDRATION__=');
+    expect(reactLoader).toContain('__LIVE_PREVIEW_HYDRATION__');
   });
 
   it('emits the route prelude alone when routeStrategy is set without a fragment endpoint', () => {

@@ -75,6 +75,13 @@ export function isMorphCompatible(
  * @beta
  */
 export function morphElement(live: Element, rendered: Element, options: MorphOptions): Element {
+  const focus = captureFocus(live);
+  const result = morphElementNode(live, rendered, options);
+  restoreFocus(focus);
+  return result;
+}
+
+function morphElementNode(live: Element, rendered: Element, options: MorphOptions): Element {
   if (!sameKind(live, rendered)) return rendered;
   const boundary = options.boundary ?? isMorphBoundary;
   const liveBoundary = boundary(live);
@@ -83,10 +90,8 @@ export function morphElement(live: Element, rendered: Element, options: MorphOpt
     if (!liveBoundary || !renderedBoundary) return rendered;
     return (options.retainBoundary?.(live, rendered) ?? true) ? live : rendered;
   }
-  const focus = captureFocus(live);
   syncAttributes(live, rendered);
   if (options.retainChildrenOf?.(live, rendered) !== true) morphChildren(live, rendered, options);
-  restoreFocus(focus);
   return live;
 }
 
@@ -187,7 +192,7 @@ function morphChildren(live: Element, rendered: Element, options: MorphOptions):
 /** Retain `candidate` when it can be edited toward `next`; otherwise report `next`. */
 function reconcile(candidate: Node, next: Node, options: MorphOptions): Node {
   if (candidate instanceof Element && next instanceof Element) {
-    return morphElement(candidate, next, options);
+    return morphElementNode(candidate, next, options);
   }
   if (candidate.nodeValue !== next.nodeValue) candidate.nodeValue = next.nodeValue;
   return candidate;

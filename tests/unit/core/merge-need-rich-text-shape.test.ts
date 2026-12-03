@@ -8,7 +8,12 @@
  * Payload 3.90.2, 2026-10-17).
  */
 import { describe, expect, it, vi, type Mock } from 'vitest';
+import * as bindingWriter from '@core/bindings/binding-writer';
+import { ElementCache } from '@core/bindings/cache';
+import { MergeNeed } from '@core/merge/merge-need';
 import type { FieldRenderer } from '@core/types';
+import type { RuntimeDeps, UpdateTransaction } from '@core/session/runtime-state';
+import { EventEmitter } from '@events/emitter';
 import { buildBuiltinRenderers } from '@field-types/index';
 import { fireMessage, makeRuntime } from './lifecycle-startup-harness';
 
@@ -268,5 +273,167 @@ describe('a rich-text value on an element that declares no type', () => {
     expect(visits).toBeLessThan(10);
     expect(fetchFn).not.toHaveBeenCalled();
     runtime.destroy();
+  });
+
+  it('tracks rich-text references incrementally without rescanning unchanged bindings or querying the DOM', async () => {
+    const fetchFn = answering(lexical(upload(image)));
+    const markup =
+      '<div data-payload-field="title"></div><span data-payload-field="title"></span>' +
+      '<span data-payload-field="subtitle" data-payload-type="text"></span>' +
+      '<div data-payload-field="content"></div>' +
+      Array.from({ length: 40 }, (_, i) => `<p data-payload-field="extra${String(i)}"></p>`).join(
+        '',
+      );
+    document.body.innerHTML = markup;
+    const querySpy = vi.spyOn(document, 'querySelector');
+    const runtime = makeRuntime({
+      skipUnchanged: true,
+      renderers: buildBuiltinRenderers(),
+      strategies: {
+        fragment: {
+          plan: () => [],
+          render: () => Promise.resolve({ rendered: 0, failed: 0, superseded: 0 }),
+        },
+      },
+      dataMerge: { serverURL: SERVER, fetchFn },
+    });
+    runtime.start();
+    querySpy.mockClear();
+
+    const baseDoc: Record<string, unknown> = {
+      id: 'post-1',
+      title: 'A',
+      subtitle: 'S1',
+      content: 'plain',
+    };
+    for (let i = 0; i < 40; i += 1) baseDoc[`extra${String(i)}`] = `v${String(i)}`;
+
+    // Message 1: baseline plain text -> no merge, zero fragment querySelector scans.
+    fireMessage({ type: 'payload-live-preview', collectionSlug: 'posts', data: { ...baseDoc } });
+    await vi.advanceTimersByTimeAsync(50);
+    expect(fetchFn).not.toHaveBeenCalled();
+    expect(querySpy).not.toHaveBeenCalledWith('[data-payload-fragment]');
+
+    // Message 2: typing in `title` and an explicit text field (`subtitle`) inspects only `title`,
+    // skips explicit-only buckets, and never rescans the 40 untouched bindings.
+    const shapeSpy = vi.spyOn(bindingWriter, 'looksLikeLexicalRoot');
+    fireMessage({
+      type: 'payload-live-preview',
+      collectionSlug: 'posts',
+      data: { ...baseDoc, title: 'AB', subtitle: 'S2' },
+    });
+    await vi.advanceTimersByTimeAsync(50);
+    expect(fetchFn).not.toHaveBeenCalled();
+    const checkedValues = shapeSpy.mock.calls.map(([value]) => value);
+    expect(checkedValues).toContain('AB');
+    expect(checkedValues).not.toContain('v0');
+    expect(checkedValues.length).toBeLessThanOrEqual(4);
+    shapeSpy.mockRestore();
+
+    // Message 3: `content` gains an upload node -> incremental check detects it and merges once.
+    fireMessage({
+      type: 'payload-live-preview',
+      collectionSlug: 'posts',
+      data: { ...baseDoc, title: 'AB', content: lexical(upload(16)) },
+    });
+    await vi.advanceTimersByTimeAsync(50);
+    expect(fetchFn).toHaveBeenCalledOnce();
+
+    // Message 4: removing the upload stops server merges again.
+    fireMessage({
+      type: 'payload-live-preview',
+      collectionSlug: 'posts',
+      data: { ...baseDoc, title: 'AB', content: 'back to plain' },
+    });
+    await vi.advanceTimersByTimeAsync(50);
+    expect(fetchFn).toHaveBeenCalledOnce();
+
+    // Message 5: identical payload (no changed keys) stays fast and sends no request.
+    fireMessage({
+      type: 'payload-live-preview',
+      collectionSlug: 'posts',
+      data: { ...baseDoc, title: 'AB', content: 'back to plain' },
+    });
+    await vi.advanceTimersByTimeAsync(50);
+    expect(fetchFn).toHaveBeenCalledOnce();
+
+    // Message 6: locale switch re-evaluates implicit text bindings in the new locale.
+    const { content: _omitted, ...withoutContent } = baseDoc;
+    fireMessage({
+      type: 'payload-live-preview',
+      collectionSlug: 'posts',
+      locale: 'de',
+      data: { ...withoutContent, title: 'AB', content_de: lexical(upload(16)) },
+    });
+    await vi.advanceTimersByTimeAsync(50);
+    expect(fetchFn).toHaveBeenCalledTimes(2);
+
+    querySpy.mockRestore();
+    runtime.destroy();
+  });
+
+  it('re-scans rich-text shape after a temporary beforeUpdate consumer leaves', async () => {
+    const fetchFn = answering(lexical(upload(image)));
+    document.body.innerHTML = UNDECLARED;
+    const emitter = new EventEmitter();
+    const runtime = makeRuntime({
+      emitter,
+      renderers: buildBuiltinRenderers(),
+      dataMerge: { serverURL: SERVER, fetchFn },
+    });
+    runtime.start();
+
+    fireMessage({
+      type: 'payload-live-preview',
+      collectionSlug: 'posts',
+      data: { id: 'post-1', content: 'plain' },
+    });
+    await vi.advanceTimersByTimeAsync(50);
+    expect(fetchFn).not.toHaveBeenCalled();
+
+    const listener = () => undefined;
+    emitter.on('beforeUpdate', listener);
+    fireMessage({
+      type: 'payload-live-preview',
+      collectionSlug: 'posts',
+      data: { id: 'post-1', content: lexical(upload(16)) },
+    });
+    await vi.advanceTimersByTimeAsync(50);
+    expect(fetchFn).toHaveBeenCalledOnce();
+
+    emitter.off('beforeUpdate', listener);
+    fireMessage({
+      type: 'payload-live-preview',
+      collectionSlug: 'posts',
+      data: { id: 'post-1', content: lexical(upload(17)) },
+    });
+    await vi.advanceTimersByTimeAsync(50);
+    expect(fetchFn).toHaveBeenCalledTimes(2);
+    runtime.destroy();
+  });
+
+  it('falls back to querying the root for fragments when ElementCache has not been built from a root', () => {
+    document.body.innerHTML = '<section data-payload-fragment="hero"></section>';
+    const cache = new ElementCache();
+    expect(cache.hasFragment).toBeUndefined();
+    const deps = {
+      root: document.body,
+      cache,
+      emitter: new EventEmitter(),
+      strategies: {
+        fragment: {
+          plan: () => [],
+          render: () => Promise.resolve({ rendered: 0, failed: 0, superseded: 0 }),
+        },
+      },
+    } as unknown as RuntimeDeps;
+
+    const plan = new MergeNeed().decide(deps, {
+      rawData: { id: 'post-1', title: 'Hello' },
+      locale: undefined,
+      forceRender: false,
+    } as unknown as UpdateTransaction);
+
+    expect(plan.merge).toBe(true);
   });
 });

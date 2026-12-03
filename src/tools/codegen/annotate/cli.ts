@@ -40,12 +40,13 @@ Options:
   -h, --help            Show this help
 
 What it annotates:
-  An element whose entire content is one field access, <p>{page.subtitle}</p>,
-  on a variable the same file already binds a field of by hand:
-  <h1 data-payload-field="title">{page.title}</h1> or {...preview.bind('title')}.
-  That binding is what says page holds the document being previewed, and the
-  path must be in the collection or global that has the hand-bound fields.
-  Astro, JSX and Svelte templates.
+  An element whose entire content is one field access, <p>{page.subtitle}</p>
+  (or <p>{{ page.subtitle }}</p> in Vue), on a variable the same file already
+  binds a field of by hand: <h1 data-payload-field="title">{page.title}</h1>,
+  {...preview.bind('title')} or v-bind="preview.bind('title')". That binding
+  is what says page holds the document being previewed, and the path must be in
+  the collection or global that has the hand-bound fields.
+  Astro, JSX, Svelte and Vue (.vue) templates.
 
 What it refuses, with a reason per line:
   a value printed beside other text, a call or an operator, a field printed
