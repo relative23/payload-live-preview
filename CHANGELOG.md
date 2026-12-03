@@ -13,6 +13,7 @@
   - **React 19 / React Compiler compliance:** Replace render-time ref mutation in `useLivePreviewDocument()` with `useState`-backed derived state reset.
   - **WHATWG `srcset` candidate validation:** Allow commas inside CDN transform URLs (e.g. Cloudinary/Cloudflare) while keeping unsafe candidate rejection fail-closed.
   - **Vue SFC support in `pll-codegen annotate`:** Support `.vue` `<template>` files (`{{ expr }}`, `:data-payload-field`, `v-bind:data-payload-field`, `v-bind="preview.bind(...)"`, `v-for` loop refusals, opaque `v-bind` and `<template>` wrapper refusals).
+  - **Nuxt fragment build with `@vitejs/plugin-vue` 6.1+:** Supply a prototype-delegating Rollup `environment` context shim in `fragmentComponentPlugins()` so `@vitejs/plugin-vue@6.1.1+` compiles `.vue` fragment components inside Nitro's Rollup build without throwing on `this.environment.config`.
   - **Maintenance & docs:** Move historical budget ledgers out of `scripts/*-budgets.ts` into `quality/budget-history.md` and update Trusted Core line counts and benchmark notes in `docs/audit.md` and `docs/benchmarks.md`.
 
 ## 3.0.0-rc.5

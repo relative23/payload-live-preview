@@ -3,6 +3,10 @@
 Chronological ledger of why each inline, package-entry, tree-shaking, and whole-file byte budget moved.
 Moved out of the TypeScript budget modules on 2026-12-02 (`v3.0.0-rc.6`) so contributors never hit ESLint's 600-line file cap when recording a new budget change.
 
+## 2026-12-03 (`v3.0.0-rc.6`, `@vitejs/plugin-vue` 6.1+ Rollup environment shim)
+
+- **Nuxt module (`scripts/entry-budgets.ts`):** `adapters/nuxt/module.js` rises `+409 raw / +166 gzip / +169 brotli` (`5_106 / 2_083 / 1_963 → 5_515 / 2_249 / 2_132`; `ALL_JAVASCRIPT_BUDGET` `573_970 / 206_900 / 179_700 → 574_379 / 207_074 / 179_879`) to wrap `load` and `transform` in `fragmentComponentPlugins()` with a Rollup `this.environment` context shim for `@vitejs/plugin-vue@6.1.1+` inside Nitro.
+
 ## 2026-12-02 (`v3.0.0-rc.6`, pre-GA hardening, opt-in preludes, Vue SFC annotator)
 
 - **Opt-in runtime preludes (`auto-bind.generated.ts`, `hydration-{react,vue,sveltekit,manual}.generated.ts`):** `RUNTIME_SOURCE` drops from 147 616 to 141 837 raw bytes (−5 779 B raw; default inline script −5 880 B raw, −2 090 B gzip, −1 933 B brotli). Default inline script budget moves to `142_008 / 45_083 / 39_341` (measured `141_897 / 45_029 / 39_208`); route inline profile to `150_500 / 47_674 / 41_423` (measured `150_393 / 47_619 / 41_233`); fragment inline profile to `156_086 / 49_581 / 42_984` (measured `155_963 / 49_507 / 42_870`).

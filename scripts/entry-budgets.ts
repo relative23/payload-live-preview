@@ -22,7 +22,7 @@ export const ENTRY_BUDGETS: Readonly<Record<string, BundleBudget>> = {
   'adapters/nextjs/index.js': { raw: 223_760, gzip: 70_840, brotli: 59_110 },
   'adapters/nuxt/client.js': { raw: 1_867, gzip: 847, brotli: 856 },
   'adapters/nuxt/index.js': { raw: 228_225, gzip: 72_250, brotli: 60_440 },
-  'adapters/nuxt/module.js': { raw: 5_106, gzip: 2_083, brotli: 1_963 },
+  'adapters/nuxt/module.js': { raw: 5_515, gzip: 2_249, brotli: 2_132 },
   'adapters/react/index.js': { raw: 21_978, gzip: 7_408, brotli: 6_758 },
   'adapters/sveltekit/client.js': { raw: 1_678, gzip: 795, brotli: 803 },
   'adapters/sveltekit/index.js': { raw: 226_875, gzip: 71_755, brotli: 59_875 },
@@ -42,7 +42,7 @@ export const ENTRY_BUDGETS: Readonly<Record<string, BundleBudget>> = {
 
 /** Every JavaScript file under `dist/` once, each measured by itself and the sizes added: what the archive carries. */
 export const ALL_JAVASCRIPT_BUDGET: BundleBudget = {
-  raw: 573_970,
-  gzip: 206_900,
-  brotli: 179_700,
+  raw: 574_379,
+  gzip: 207_074,
+  brotli: 179_879,
 };

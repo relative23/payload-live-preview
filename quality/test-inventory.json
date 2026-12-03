@@ -22,7 +22,7 @@
   "totals": {
     "files": 550,
     "suites": 1065,
-    "tests": 4852,
+    "tests": 4853,
     "benchmarks": 12
   },
   "groups": {
@@ -65,7 +65,7 @@
     "unit": {
       "files": 447,
       "suites": 954,
-      "tests": 4424,
+      "tests": 4425,
       "benchmarks": 0
     }
   },
@@ -1005,7 +1005,7 @@
       "path": "tests/unit/adapters/nuxt-fragment-build.test.ts",
       "group": "unit",
       "suites": 1,
-      "tests": 3,
+      "tests": 4,
       "benchmarks": 0
     },
     {
