@@ -67,7 +67,7 @@ export const TREE_SHAKING_FIXTURES: readonly Fixture[] = [
     from: 'payload-live-preview/client',
     symbol: 'morphElement',
     use: 'export const out = morphElement(document.body, document.body, { keyAttributes: [] });',
-    gzip: 1_508,
+    gzip: 1_515,
     why: 'the keyed morph alone: the browser entry gives a bundler the morph without the client',
   },
   {

@@ -178,7 +178,7 @@ size.
 | `generateInlineScript` from `payload-live-preview`               | 57,530 B     |
 | `initLivePreview` from `payload-live-preview/client`             | 55,720 B     |
 | `lexicalToHtml` from `payload-live-preview/lexical`              | 6,420 B      |
-| `morphElement` from `payload-live-preview/client`                | 1,508 B      |
+| `morphElement` from `payload-live-preview/client`                | 1,515 B      |
 | `createLivePreviewMiddleware` from `payload-live-preview/nextjs` | 63,640 B     |
 | `useLivePreviewDocument` from `payload-live-preview/react`       | 6,383 B      |
 | `useLivePreviewDocument` from `payload-live-preview/vue`         | 6,270 B      |

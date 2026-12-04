@@ -98,9 +98,10 @@ function morphElementNode(
     if (!liveBoundary || !renderedBoundary) return rendered;
     return (options.retainBoundary?.(live, rendered) ?? true) ? live : rendered;
   }
-  if (depth > MAX_MORPH_DEPTH) return rendered;
+  const retainChildren = options.retainChildrenOf?.(live, rendered) === true;
+  if (!retainChildren && depth > MAX_MORPH_DEPTH) return rendered;
   syncAttributes(live, rendered);
-  if (options.retainChildrenOf?.(live, rendered) !== true) {
+  if (!retainChildren) {
     morphChildren(live, rendered, options, depth + 1);
   }
   return live;

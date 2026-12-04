@@ -9,8 +9,8 @@
 /** Exact inline transfer-size ceilings used by the release gate. */
 // 2026-12-04 (3.0.0-rc.7, Lexical depth/cycle guards, morph depth cap, cache context reuse,
 // skip unused MessageBus replay clone, linear srcset slice & stale route-prelude guard):
-// measured 142_754 raw / 45_322 gzip / 39_352 brotli (+756 / +244 / +145 vs rc.6);
-// reserves 11 raw / 18 gzip / 138 brotli. See `quality/budget-history.md`.
-export const INLINE_BUDGET = { raw: 142_765, gzip: 45_340, brotli: 39_490 } as const;
+// measured 142_775 raw / 45_331 gzip / 39_379 brotli (+777 / +253 / +172 vs rc.6);
+// reserves 15 raw / 19 gzip / 121 brotli. See `quality/budget-history.md`.
+export const INLINE_BUDGET = { raw: 142_790, gzip: 45_350, brotli: 39_500 } as const;
 
 export { INLINE_FRAGMENT_BUDGET, INLINE_ROUTE_BUDGET } from './bundle-prelude-budgets';
