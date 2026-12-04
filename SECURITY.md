@@ -2,14 +2,14 @@
 
 ## Supported versions
 
-| Version            | Supported                                                           |
-| ------------------ | ------------------------------------------------------------------- |
-| 3.x                | Security fixes until at least the end of January 2032 (best-effort) |
-| 2.x                | Fixes until 2027-06-30                                              |
-| 1.x                | Security fixes only, until 2026-12-31                               |
-| < 1.0 (alpha/beta) | No                                                                  |
+| Version            | Supported                                             |
+| ------------------ | ----------------------------------------------------- |
+| 3.x                | Security fixes until at least the end of January 2032 |
+| 2.x                | Fixes until 2027-06-30                                |
+| 1.x                | Security fixes only, until 2026-12-31                 |
+| < 1.0 (alpha/beta) | No                                                    |
 
-3.x targets security fixes until at least the end of January 2032, more than five years from
+3.x receives security fixes until at least the end of January 2032, more than five years from
 3.0.0, and keeps receiving them until then when a later major is out. 2.x is the line for
 Payload 2 and for Node 20 and 22, and receives fixes until 2027-06-30. 1.x receives
 security fixes until 2026-12-31.
@@ -19,14 +19,12 @@ the registry. A version outside these lines receives no fixes, and when a line e
 versions are marked deprecated on npm with a pointer to the line that follows, so an install
 says so.
 
-**Maintainer model & continuity.** This is an MIT-licensed solo-maintainer project, so the
-support window above is a best-effort target rather than a commercial SLA. If maintenance ever
-has to transfer or end before the stated date, the maintainer commits to announcing it in this
-repository and marking affected versions deprecated on npm with at least 90 days' advance notice.
-Because the package ships with zero runtime dependencies, a small audited trusted core
-(~1.65k lines across eight modules, see [docs/audit.md](docs/audit.md)), and architecture
-decision records ([docs/architecture/overview.md](docs/architecture/overview.md)), integrators
-can audit the security boundary independently or maintain an internal security fork if needed.
+**Continuity.** The project has one maintainer, who stands by the dates above. Should
+maintenance pass to someone else, that is announced in this repository at least 90 days ahead,
+and the dates stand. The package has no runtime dependency, a trusted core of about 1 650 lines
+in eight modules ([docs/audit.md](docs/audit.md)) and a record of its architecture decisions
+([docs/architecture/overview.md](docs/architecture/overview.md)), so an integrator can audit
+the security boundary independently.
 
 The package does not look for updates by itself. From 3.0 on, `npx pll doctor --updates` asks
 the npm registry when you want to know, and says whether the installed version is behind.
