@@ -49,7 +49,7 @@ export const WHOLE_FILE_ROWS: readonly WholeFileRow[] = [
   {
     entry: 'client.js',
     symbol: 'morphElement',
-    raw: 5_621,
+    raw: 5_655,
     why: 'the keyed morph and the island rules it obeys',
   },
   {
@@ -61,7 +61,7 @@ export const WHOLE_FILE_ROWS: readonly WholeFileRow[] = [
   {
     entry: 'client.js',
     symbol: 'initLivePreview',
-    raw: 173_820,
+    raw: 174_400,
     why: 'the client with its renderers: what it needs, and not what the entry exports beside it',
   },
 ];

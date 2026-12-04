@@ -364,13 +364,69 @@ describe('MessageBus — message shapes', () => {
     window.dispatchEvent(makeMessage(next, TRUSTED));
     expect(onUpdate).toHaveBeenLastCalledWith(next, TRUSTED, { generation: 2, revision: 2 });
   });
+  it('skips replay snapshotting when no onReplay handler is registered', () => {
+    const cloneSpy = vi.spyOn(globalThis, 'structuredClone');
+    try {
+      const msg = { type: 'payload-live-preview' as const, data: { title: 'no-replay' } };
+      window.dispatchEvent(makeMessage(msg, TRUSTED));
+      expect(onUpdate).toHaveBeenCalledWith(msg, TRUSTED, { generation: 1, revision: 1 });
+      expect(cloneSpy).not.toHaveBeenCalled();
+
+      const onReplay = vi.fn<NonNullable<BusHandlers['onReplay']>>();
+      bus.detach();
+      bus = new MessageBus((origin) => origin === TRUSTED, {
+        onUpdate,
+        onReplay,
+        onDocumentEvent,
+        onInvalid,
+      });
+      bus.attach();
+      window.dispatchEvent(makeMessage(msg, TRUSTED));
+      expect(cloneSpy).toHaveBeenCalledTimes(1);
+    } finally {
+      cloneSpy.mockRestore();
+    }
+  });
+  it('returns false from replayLastAccepted when onReplay is absent after a snapshot was retained', () => {
+    const handlers: {
+      onUpdate: BusHandlers['onUpdate'];
+      onReplay?: NonNullable<BusHandlers['onReplay']>;
+      onDocumentEvent: BusHandlers['onDocumentEvent'];
+      onInvalid: NonNullable<BusHandlers['onInvalid']>;
+    } = {
+      onUpdate,
+      onReplay: vi.fn<NonNullable<BusHandlers['onReplay']>>(),
+      onDocumentEvent,
+      onInvalid,
+    };
+    bus.detach();
+    bus = new MessageBus((origin) => origin === TRUSTED, handlers);
+    bus.attach();
+    window.dispatchEvent(
+      makeMessage({ type: 'payload-live-preview', data: { title: 'retained' } }, TRUSTED),
+    );
+    delete handlers.onReplay;
+    bus.advanceGeneration();
+
+    expect(bus.replayLastAccepted()).toBe(false);
+  });
   it('forgets the retained snapshot explicitly', () => {
+    const onReplay = vi.fn<NonNullable<BusHandlers['onReplay']>>();
+    bus.detach();
+    bus = new MessageBus((origin) => origin === TRUSTED, {
+      onUpdate,
+      onReplay,
+      onDocumentEvent,
+      onInvalid,
+    });
+    bus.attach();
     window.dispatchEvent(
       makeMessage({ type: 'payload-live-preview', data: { title: 'old' } }, TRUSTED),
     );
     bus.forgetLastAccepted();
     bus.advanceGeneration();
     expect(bus.replayLastAccepted()).toBe(false);
+    expect(onReplay).not.toHaveBeenCalled();
   });
   it('processes a synthetic non-cloneable update once without retaining a mutable replay', () => {
     const onReplay = vi.fn<NonNullable<BusHandlers['onReplay']>>();

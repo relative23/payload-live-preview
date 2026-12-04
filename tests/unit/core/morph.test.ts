@@ -512,3 +512,45 @@ describe('whitespace between children', () => {
     containsSpy.mockRestore();
   });
 });
+
+describe('depth ceiling', () => {
+  function nestedChain(depth: number, leafText: string): { root: Element; leaf: Element } {
+    const root = document.createElement('div');
+    let current: Element = root;
+    for (let i = 0; i < depth; i += 1) {
+      const next = document.createElement('div');
+      current.appendChild(next);
+      current = next;
+    }
+    const leaf = document.createElement('span');
+    leaf.textContent = leafText;
+    current.appendChild(leaf);
+    return { root, leaf };
+  }
+
+  it('morphs in place up to depth 256 and replaces deeper subtrees directly', () => {
+    // 255 intermediate divs put `leaf` at depth 256 (0-indexed from root).
+    const liveAtLimit = nestedChain(255, 'old');
+    const renderedAtLimit = nestedChain(255, 'new');
+    expect(morphElement(liveAtLimit.root, renderedAtLimit.root, options)).toBe(liveAtLimit.root);
+    expect(liveAtLimit.root.querySelector('span')).toBe(liveAtLimit.leaf);
+    expect(liveAtLimit.leaf.textContent).toBe('new');
+
+    // 256 intermediate divs put `leaf` at depth 257: parent is retained, leaf is replaced directly.
+    const liveOverLimit = nestedChain(256, 'old');
+    const renderedOverLimit = nestedChain(256, 'new');
+    expect(morphElement(liveOverLimit.root, renderedOverLimit.root, options)).toBe(
+      liveOverLimit.root,
+    );
+    const updatedLeaf = liveOverLimit.root.querySelector('span');
+    expect(updatedLeaf).toBe(renderedOverLimit.leaf);
+    expect(updatedLeaf).not.toBe(liveOverLimit.leaf);
+    expect(updatedLeaf?.textContent).toBe('new');
+
+    // Deeply nested trees beyond the cap settle cleanly without overflowing the call stack.
+    const liveVeryDeep = nestedChain(400, 'before');
+    const renderedVeryDeep = nestedChain(400, 'after');
+    expect(morphElement(liveVeryDeep.root, renderedVeryDeep.root, options)).toBe(liveVeryDeep.root);
+    expect(liveVeryDeep.root.querySelector('span')?.textContent).toBe('after');
+  });
+});

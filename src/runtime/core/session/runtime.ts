@@ -102,8 +102,13 @@ export function bootstrapInlineRuntime(): LivePreviewGlobalApi | undefined {
     enableLocalhostMatching,
   ] = readBuildConfig();
   // Which prelude the generator emitted is what the runtime can observe of
-  // `routeStrategy`, whose slot adds only when a route may run.
-  const strategies = resolveStrategyPreludes(fragmentEndpoint);
+  // `routeStrategy`, whose slot adds only when a route may run; an explicit
+  // `false` without a fragment endpoint still refuses a stale prelude left on
+  // `window` by an earlier configuration handover.
+  const strategies =
+    routeStrategy === false && (fragmentEndpoint === undefined || fragmentEndpoint === '')
+      ? undefined
+      : resolveStrategyPreludes(fragmentEndpoint);
 
   const detector = new OriginDetector(
     definedOnly({ additionalOrigins, enableReferrerDetection, enableLocalhostMatching }),

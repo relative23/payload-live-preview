@@ -22,10 +22,18 @@ const codeHighlightRenderer: NodeRenderer = (node): string => {
 
 export { codeRenderer, codeHighlightRenderer };
 
-function extractText(node: LexicalNode): string {
+const MAX_CODE_DEPTH = 256;
+
+function extractText(node: LexicalNode, depth = 1, ancestors = new Set<object>()): string {
+  if (depth > MAX_CODE_DEPTH || ancestors.has(node)) return '';
   if (typeof node.text === 'string') return node.text;
   if (!node.children) return '';
-  let out = '';
-  for (const child of node.children) out += extractText(child);
-  return out;
+  ancestors.add(node);
+  try {
+    let out = '';
+    for (const child of node.children) out += extractText(child, depth + 1, ancestors);
+    return out;
+  } finally {
+    ancestors.delete(node);
+  }
 }

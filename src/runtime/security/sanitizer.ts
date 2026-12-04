@@ -487,8 +487,6 @@ function sanitizeAttributes(element: Element, tag: string, policy: ResolvedPolic
   }
 }
 
-const SRCSET_URL = /[^\s,][^\s]*/gu;
-
 /**
  * Every `srcset` candidate must pass per the WHATWG candidate grammar: commas
  * inside a URL (e.g. CDN transforms like `c_fill,ar:16/a.jpg 800w`) stay part
@@ -497,19 +495,20 @@ const SRCSET_URL = /[^\s,][^\s]*/gu;
  * `isSafeUrl` so schemes spelled across whitespace are refused too.
  */
 function isSafeSrcset(value: string): boolean {
+  const srcsetUrl = /[^\s,][^\s]*/gu;
   for (let pos = 0; ;) {
-    SRCSET_URL.lastIndex = pos;
-    const match = SRCSET_URL.exec(value);
+    srcsetUrl.lastIndex = pos;
+    const match = srcsetUrl.exec(value);
     if (match === null) return true;
     const [token] = match;
-    const afterUrl = SRCSET_URL.lastIndex;
+    const afterUrl = srcsetUrl.lastIndex;
     if (token.endsWith(',')) {
       if (!isSafeUrl(token)) return false;
       pos = afterUrl;
     } else {
-      if (!isSafeUrl(token) || !isSafeUrl(value.slice(match.index))) return false;
       const comma = value.indexOf(',', afterUrl);
-      if (comma === -1) return true;
+      if (comma === -1) return isSafeUrl(token) && isSafeUrl(value.slice(match.index));
+      if (!isSafeUrl(token) || !isSafeUrl(value.slice(match.index, comma))) return false;
       pos = comma + 1;
     }
   }

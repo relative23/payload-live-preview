@@ -1,0 +1,35 @@
+{
+  "since": "v3.0.0-rc.7",
+  "totals": {
+    "publicDeclarations": 488,
+    "internalDeclarations": 31,
+    "internalRuntimeNames": 0,
+    "entrySubpaths": 22,
+    "adapterOptions": 38,
+    "inlineOptions": 28,
+    "diagnosticCodes": 51,
+    "sourceModules": 303
+  },
+  "entries": {
+    "payload-live-preview.api.md": 163,
+    "payload-live-preview--server.api.md": 54,
+    "payload-live-preview--client.api.md": 116,
+    "payload-live-preview--fragment.api.md": 15,
+    "payload-live-preview--codegen.api.md": 11,
+    "payload-live-preview--astro.api.md": 20,
+    "payload-live-preview--nextjs.api.md": 21,
+    "payload-live-preview--nextjs--client.api.md": 1,
+    "payload-live-preview--lexical.api.md": 14,
+    "payload-live-preview--nuxt.api.md": 14,
+    "payload-live-preview--nuxt--client.api.md": 2,
+    "payload-live-preview--sveltekit.api.md": 12,
+    "payload-live-preview--sveltekit--client.api.md": 3,
+    "payload-live-preview--annotate.api.md": 5,
+    "payload-live-preview--plugin.api.md": 11,
+    "payload-live-preview--nuxt-module.api.md": 8,
+    "payload-live-preview--vue.api.md": 6,
+    "payload-live-preview--react.api.md": 9,
+    "payload-live-preview--codegen--astro.api.md": 2,
+    "payload-live-preview--astro--middleware-entry.api.md": 1
+  }
+}

@@ -132,27 +132,6 @@ describe('MessageBus — origin and source policy', () => {
           return makeMessage(message, TRUSTED);
         },
       ],
-      [
-        'nested schema parser getter',
-        () => {
-          const advance = advanceOnce();
-          const schemaEntry = Object.defineProperty({ type: 'text' }, 'name', {
-            enumerable: true,
-            get() {
-              advance();
-              return 'title';
-            },
-          });
-          return makeMessage(
-            {
-              type: 'payload-live-preview',
-              data: { id: 'stale' },
-              fieldSchemaJSON: [schemaEntry],
-            },
-            TRUSTED,
-          );
-        },
-      ],
     ];
 
     for (const [boundary, makeStaleEvent] of cases) {
@@ -167,6 +146,41 @@ describe('MessageBus — origin and source policy', () => {
       expect(onUpdate.mock.calls[0]?.[0].data, boundary).toEqual({ id: 'fresh' });
       expect(onInvalid, boundary).not.toHaveBeenCalled();
     }
+
+    // With replay snapshotting enabled, a nested getter read during `structuredClone`
+    // that advances the generation must also discard the stale commit.
+    bus.detach();
+    bus = new MessageBus((origin) => origin === TRUSTED, {
+      onUpdate,
+      onReplay: () => undefined,
+      onDocumentEvent,
+      onInvalid,
+    });
+    bus.attach();
+    onUpdate.mockClear();
+    onInvalid.mockClear();
+    const advanceDuringClone = advanceOnce();
+    const nestedEntry = Object.defineProperty({ type: 'text' }, 'name', {
+      enumerable: true,
+      get() {
+        advanceDuringClone();
+        return 'title';
+      },
+    });
+    window.dispatchEvent(
+      makeMessage(
+        { type: 'payload-live-preview', data: { id: 'stale', nested: [nestedEntry] } },
+        TRUSTED,
+      ),
+    );
+    window.dispatchEvent(
+      makeMessage({ type: 'payload-live-preview', data: { id: 'fresh' } }, TRUSTED),
+    );
+    expect(onUpdate, 'nested replay clone getter').toHaveBeenCalledTimes(1);
+    expect(onUpdate.mock.calls[0]?.[0].data, 'nested replay clone getter').toEqual({
+      id: 'fresh',
+    });
+    expect(onInvalid, 'nested replay clone getter').not.toHaveBeenCalled();
   });
   it('leaves the revision untouched when the generation advances during the shape check', () => {
     // The recheck between `isPlainObject(data)` and the revision allocation is

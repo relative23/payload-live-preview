@@ -18,8 +18,8 @@ export interface Fixture {
   readonly why: string;
 }
 
-// 2026-12-02 (3.0.0-rc.6): updated changed consumer rows after opt-in runtime
-// preludes, incremental `MergeNeed`, and WHATWG `srcset`. See `quality/budget-history.md`.
+// 2026-12-04 (3.0.0-rc.7): updated changed consumer rows after Lexical depth/cycle
+// guards, morph depth ceiling, and pre-GA runtime hardening. See `quality/budget-history.md`.
 export const TREE_SHAKING_FIXTURES: readonly Fixture[] = [
   {
     from: 'payload-live-preview',
@@ -32,49 +32,49 @@ export const TREE_SHAKING_FIXTURES: readonly Fixture[] = [
     from: 'payload-live-preview',
     symbol: 'lexicalToHtml',
     use: 'export const out = lexicalToHtml({ root: { children: [] } });',
-    gzip: 6_205,
+    gzip: 6_295,
     why: 'the Lexical renderer from the root barrel, on par with payload-live-preview/lexical',
   },
   {
     from: 'payload-live-preview',
     symbol: 'initLivePreview',
     use: 'export const out = initLivePreview({});',
-    gzip: 55_450,
+    gzip: 55_600,
     why: 'the client with its built-in renderers from the root barrel, on par with payload-live-preview/client',
   },
   {
     from: 'payload-live-preview',
     symbol: 'generateInlineScript',
     use: 'export const out = generateInlineScript({});',
-    gzip: 57_320,
+    gzip: 57_440,
     why: 'the generator carries the inline runtime source and nothing of the client',
   },
   {
     from: 'payload-live-preview/client',
     symbol: 'initLivePreview',
     use: 'export const out = initLivePreview({});',
-    gzip: 55_455,
+    gzip: 55_610,
     why: 'the client from the browser entry: the same code, the same size',
   },
   {
     from: 'payload-live-preview/lexical',
     symbol: 'lexicalToHtml',
     use: 'export const out = lexicalToHtml({ root: { children: [] } });',
-    gzip: 6_205,
+    gzip: 6_295,
     why: 'the Lexical renderer from its focused entry',
   },
   {
     from: 'payload-live-preview/client',
     symbol: 'morphElement',
     use: 'export const out = morphElement(document.body, document.body, { keyAttributes: [] });',
-    gzip: 1_483,
+    gzip: 1_508,
     why: 'the keyed morph alone: the browser entry gives a bundler the morph without the client',
   },
   {
     from: 'payload-live-preview/nextjs',
     symbol: 'createLivePreviewMiddleware',
     use: 'export const out = createLivePreviewMiddleware({});',
-    gzip: 63_420,
+    gzip: 63_550,
     why: 'the Next.js middleware without the fragment endpoint: ~2.4 KB gzip less than the whole entry, so a project that registers no fragment ships none of it. It does carry the bootstrap source, because delivery is decided where the script body is built',
   },
   {

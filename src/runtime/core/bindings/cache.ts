@@ -363,7 +363,10 @@ export class ElementCache {
       if (hasFragment) fragmentPresent = true;
       const fragment = hasFragment ? element : context.fragment;
       const inHead = context.inHead || element.tagName.toLowerCase() === 'head';
-      const nextContext: AncestorContext = { owner, fragment, inHead };
+      const nextContext: AncestorContext =
+        owner === context.owner && fragment === context.fragment && inHead === context.inHead
+          ? context
+          : { owner, fragment, inHead };
 
       pushChildren(element, nextContext);
 

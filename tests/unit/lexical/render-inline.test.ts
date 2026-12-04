@@ -218,3 +218,80 @@ describe('lexicalToPlainText', () => {
     expect(lexicalToPlainText({} as LexicalRoot)).toBe('');
   });
 });
+
+describe('lexicalToHtml & lexicalToPlainText — depth ceiling and cycle guards', () => {
+  function nestedQuotes(levels: number, leafText: string): LexicalRoot {
+    let node: { type: string; text?: string; children?: unknown[] } = {
+      type: 'text',
+      text: leafText,
+    };
+    for (let i = 0; i < levels; i += 1) {
+      node = { type: 'quote', children: [node] };
+    }
+    return makeRoot([node]);
+  }
+
+  it('renders up to depth 256 and cuts deeper nodes off fail-closed without stack overflow', () => {
+    const atLimit = lexicalToHtml(nestedQuotes(255, 'kept'), RAW);
+    expect(atLimit).toContain('kept');
+    expect((atLimit.match(/<blockquote>/g) ?? []).length).toBe(255);
+
+    const overLimit = lexicalToHtml(nestedQuotes(256, 'dropped'), RAW);
+    expect(overLimit).not.toContain('dropped');
+    expect((overLimit.match(/<blockquote>/g) ?? []).length).toBe(256);
+
+    const veryDeep = lexicalToHtml(nestedQuotes(2_000, 'never'), RAW);
+    expect(veryDeep).not.toContain('never');
+    expect((veryDeep.match(/<blockquote>/g) ?? []).length).toBe(256);
+
+    expect(lexicalToPlainText(nestedQuotes(255, 'kept'))).toBe('kept');
+    expect(lexicalToPlainText(nestedQuotes(256, 'dropped'))).toBe('');
+    expect(lexicalToPlainText(nestedQuotes(2_000, 'never'))).toBe('');
+  });
+
+  it('breaks direct and indirect cycles while preserving legitimate shared DAG nodes', () => {
+    const shared = { type: 'text', text: 'reused' };
+    const dag = makeRoot([
+      { type: 'paragraph', children: [shared, shared] },
+      { type: 'paragraph', children: [shared] },
+    ]);
+    expect(lexicalToHtml(dag, RAW)).toBe('<p>reusedreused</p><p>reused</p>');
+    expect(lexicalToPlainText(dag)).toBe('reusedreused\nreused');
+
+    const selfLoop: { type: string; children: unknown[] } = { type: 'quote', children: [] };
+    selfLoop.children.push({ type: 'text', text: 'ok' }, selfLoop);
+    expect(lexicalToHtml(makeRoot([selfLoop as never]), RAW)).toBe('<blockquote>ok</blockquote>');
+    expect(lexicalToPlainText(makeRoot([selfLoop as never]))).toBe('ok');
+
+    const a: { type: string; children: unknown[] } = { type: 'quote', children: [] };
+    const b: { type: string; children: unknown[] } = {
+      type: 'quote',
+      children: [{ type: 'text', text: 'inner' }, a],
+    };
+    a.children.push(b);
+    expect(lexicalToHtml(makeRoot([a as never]), RAW)).toBe(
+      '<blockquote><blockquote>inner</blockquote></blockquote>',
+    );
+    expect(lexicalToPlainText(makeRoot([a as never]))).toBe('inner');
+  });
+
+  it('caps depth and breaks cycles inside nested code node children while preserving DAGs', () => {
+    const shared = { type: 'code-highlight', text: 'x' };
+    expect(lexicalToHtml(makeRoot([{ type: 'code', children: [shared, shared] }]), RAW)).toBe(
+      '<pre><code>xx</code></pre>',
+    );
+
+    const cyclic: { type: string; children: unknown[] } = { type: 'code', children: [] };
+    cyclic.children.push({ type: 'code-highlight', text: 'a' }, cyclic);
+    expect(lexicalToHtml(makeRoot([cyclic as never]), RAW)).toBe('<pre><code>a</code></pre>');
+
+    let inner: { type: string; text?: string; children?: unknown[] } = {
+      type: 'code-highlight',
+      text: 'deep',
+    };
+    for (let i = 0; i < 300; i += 1) inner = { type: 'code-wrap', children: [inner] };
+    expect(lexicalToHtml(makeRoot([{ type: 'code', children: [inner as never] }]), RAW)).toBe(
+      '<pre><code></code></pre>',
+    );
+  });
+});

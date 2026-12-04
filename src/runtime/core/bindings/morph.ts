@@ -16,6 +16,9 @@ import { isMorphBoundary } from './islands';
 /** Attributes the CMS controls only when the template names them (ADR 0008 §3). */
 const STATE_ATTRIBUTES: ReadonlySet<string> = new Set(['open', 'value', 'checked', 'selected']);
 
+/** Maximum element nesting depth reconciled in place; deeper subtrees replace directly. */
+const MAX_MORPH_DEPTH = 256;
+
 /** @beta */
 export interface MorphOptions {
   /** Attributes that key child elements for pairing, tried in order; unkeyed children pair by position. */
@@ -76,13 +79,18 @@ export function isMorphCompatible(
  */
 export function morphElement(live: Element, rendered: Element, options: MorphOptions): Element {
   const focus = captureFocus(live);
-  const result = morphElementNode(live, rendered, options);
+  const result = morphElementNode(live, rendered, options, 0);
   restoreFocus(focus);
   return result;
 }
 
-function morphElementNode(live: Element, rendered: Element, options: MorphOptions): Element {
-  if (!sameKind(live, rendered)) return rendered;
+function morphElementNode(
+  live: Element,
+  rendered: Element,
+  options: MorphOptions,
+  depth: number,
+): Element {
+  if (depth > MAX_MORPH_DEPTH || !sameKind(live, rendered)) return rendered;
   const boundary = options.boundary ?? isMorphBoundary;
   const liveBoundary = boundary(live);
   const renderedBoundary = boundary(rendered);
@@ -91,7 +99,9 @@ function morphElementNode(live: Element, rendered: Element, options: MorphOption
     return (options.retainBoundary?.(live, rendered) ?? true) ? live : rendered;
   }
   syncAttributes(live, rendered);
-  if (options.retainChildrenOf?.(live, rendered) !== true) morphChildren(live, rendered, options);
+  if (options.retainChildrenOf?.(live, rendered) !== true) {
+    morphChildren(live, rendered, options, depth + 1);
+  }
   return live;
 }
 
@@ -109,7 +119,12 @@ export function syncAttributes(live: Element, rendered: Element): void {
   }
 }
 
-function morphChildren(live: Element, rendered: Element, options: MorphOptions): void {
+function morphChildren(
+  live: Element,
+  rendered: Element,
+  options: MorphOptions,
+  depth: number,
+): void {
   const liveKeyed = indexKeyed(live, options);
   const keyedElements = new Set<Node>(liveKeyed.values());
   const liveUnkeyed = Array.from(live.childNodes).filter((node) => !keyedElements.has(node));
@@ -134,7 +149,7 @@ function morphChildren(live: Element, rendered: Element, options: MorphOptions):
       usedKeys.add(key);
       const candidate = liveKeyed.get(key);
       if (candidate !== undefined && !claimed.has(candidate)) {
-        kept = reconcile(candidate, next, options) === candidate ? candidate : null;
+        kept = reconcile(candidate, next, options, depth) === candidate ? candidate : null;
         // Detach an incompatible match and let the loop below place `next` at
         // `cursor`: replacing in place leaves a reordered key at its old slot.
         if (kept === null) detachReplaced(candidate);
@@ -145,7 +160,7 @@ function morphChildren(live: Element, rendered: Element, options: MorphOptions):
         unkeyedIndex += 1;
         if (claimed.has(candidate)) continue;
         if (sameKind(candidate, next)) {
-          kept = reconcile(candidate, next, options) === candidate ? candidate : null;
+          kept = reconcile(candidate, next, options, depth) === candidate ? candidate : null;
           if (kept === null) detachReplaced(candidate);
           break;
         }
@@ -190,9 +205,9 @@ function morphChildren(live: Element, rendered: Element, options: MorphOptions):
 }
 
 /** Retain `candidate` when it can be edited toward `next`; otherwise report `next`. */
-function reconcile(candidate: Node, next: Node, options: MorphOptions): Node {
+function reconcile(candidate: Node, next: Node, options: MorphOptions, depth: number): Node {
   if (candidate instanceof Element && next instanceof Element) {
-    return morphElementNode(candidate, next, options);
+    return morphElementNode(candidate, next, options, depth);
   }
   if (candidate.nodeValue !== next.nodeValue) candidate.nodeValue = next.nodeValue;
   return candidate;
