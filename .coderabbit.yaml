@@ -1,0 +1,20 @@
+# yaml-language-server: $schema=https://coderabbit.ai/integrations/schema.v2.json
+language: en-US
+reviews:
+  profile: chill
+  high_level_summary: true
+  poem: false
+  collapse_walkthrough: true
+  path_filters:
+    - '!package-lock.json'
+    - '!examples/*/package-lock.json'
+    - '!quality/test-inventory.json'
+    - '!quality/budget-history.md'
+    - '!quality/compat-matrix.json'
+    - '!quality/compat-results.json'
+    - '!etc/api/**'
+  auto_review:
+    enabled: true
+    drafts: false
+chat:
+  auto_reply: true
