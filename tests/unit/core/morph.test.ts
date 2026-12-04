@@ -1,6 +1,11 @@
 import { describe, expect, it, vi } from 'vitest';
 import { isMorphBoundary } from '@core/bindings/islands';
-import { isMorphCompatible, morphElement, syncAttributes } from '@core/bindings/morph';
+import {
+  isMorphCompatible,
+  morphElement,
+  syncAttributes,
+  type MorphOptions,
+} from '@core/bindings/morph';
 
 /**
  * ADR 0008 made executable: the morph retains live nodes wherever the
@@ -510,5 +515,80 @@ describe('whitespace between children', () => {
     expect(containsSpy).toHaveBeenCalledTimes(1);
     expect(document.activeElement).toBe(input);
     containsSpy.mockRestore();
+  });
+});
+
+describe('depth ceiling', () => {
+  function nestAt(depth: number, leaf: Element): Element {
+    const root = document.createElement('div');
+    let current: Element = root;
+    for (let i = 0; i < depth; i += 1) {
+      const next = document.createElement('div');
+      current.appendChild(next);
+      current = next;
+    }
+    current.appendChild(leaf);
+    return root;
+  }
+
+  function nestedSpan(depth: number, text: string): { root: Element; leaf: Element } {
+    const leaf = el(`<span>${text}</span>`);
+    return { root: nestAt(depth, leaf), leaf };
+  }
+
+  it('morphs in place up to depth 256 and replaces deeper subtrees directly', () => {
+    const liveAtLimit = nestedSpan(255, 'old');
+    expect(morphElement(liveAtLimit.root, nestedSpan(255, 'new').root, options)).toBe(
+      liveAtLimit.root,
+    );
+    expect(liveAtLimit.root.querySelector('span')).toBe(liveAtLimit.leaf);
+    expect(liveAtLimit.leaf.textContent).toBe('new');
+
+    const liveOverLimit = nestedSpan(256, 'old');
+    const renderedOverLimit = nestedSpan(256, 'new');
+    expect(morphElement(liveOverLimit.root, renderedOverLimit.root, options)).toBe(
+      liveOverLimit.root,
+    );
+    const updatedLeaf = liveOverLimit.root.querySelector('span');
+    expect(updatedLeaf).toBe(renderedOverLimit.leaf);
+    expect(updatedLeaf).not.toBe(liveOverLimit.leaf);
+    expect(updatedLeaf?.textContent).toBe('new');
+
+    const liveVeryDeep = nestedSpan(400, 'before');
+    expect(morphElement(liveVeryDeep.root, nestedSpan(400, 'after').root, options)).toBe(
+      liveVeryDeep.root,
+    );
+    expect(liveVeryDeep.root.querySelector('span')?.textContent).toBe('after');
+  });
+
+  it('preserves matching ownership boundaries at depth 257 instead of replacing them', () => {
+    const liveLeaf = el('<p contenteditable="">visitor typed</p>');
+    const liveRoot = nestAt(256, liveLeaf);
+    expect(morphElement(liveRoot, nestAt(256, el('<p contenteditable="">cms</p>')), options)).toBe(
+      liveRoot,
+    );
+    expect(liveRoot.querySelector('p')).toBe(liveLeaf);
+    expect(liveLeaf.textContent).toBe('visitor typed');
+  });
+
+  it('honors retainChildrenOf at depth 257 by syncing attributes and preserving live children', () => {
+    const retainOpts: MorphOptions = {
+      ...options,
+      retainChildrenOf: (liveEl) => liveEl.getAttribute('data-slot') === 'owned',
+    };
+    for (const depth of [1, 256]) {
+      const slot = el('<section data-slot="owned" class="before"><em>kept</em></section>');
+      const child = slot.firstElementChild!;
+      const liveRoot = nestAt(depth, slot);
+      const rendered = nestAt(
+        depth,
+        el('<section data-slot="owned" class="after"><em>discarded</em></section>'),
+      );
+      expect(morphElement(liveRoot, rendered, retainOpts)).toBe(liveRoot);
+      expect(liveRoot.querySelector('section')).toBe(slot);
+      expect(slot.getAttribute('class')).toBe('after');
+      expect(slot.firstElementChild).toBe(child);
+      expect(child.textContent).toBe('kept');
+    }
   });
 });

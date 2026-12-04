@@ -58,4 +58,39 @@ describe('bootstrapInlineRuntime — fragments (ADR 0011)', () => {
     api?.destroy();
     vi.unstubAllGlobals();
   });
+
+  it('refuses a stale route prelude when routeStrategy is explicitly false and no fragment endpoint is set', async () => {
+    const { createRouteStrategy } = await import('@fragment/route');
+    vi.stubGlobal('__LIVE_PREVIEW_ROUTE__', { createRouteStrategy });
+    document.body.innerHTML = '';
+    const { bootstrapInlineRuntime } = await import('@core/session/runtime');
+
+    for (const fragmentEndpoint of [undefined, '']) {
+      const tuple = [...bakeConfig()];
+      tuple[17] = fragmentEndpoint;
+      tuple[19] = false;
+      (globalThis as { __LIVE_PREVIEW_CONFIG__?: unknown }).__LIVE_PREVIEW_CONFIG__ = tuple;
+      const api = bootstrapInlineRuntime();
+      expect(api?.inspect().route.handler).toBe(false);
+      expect(api?.inspect().fragments.handler).toBe(false);
+      api?.destroy();
+    }
+    vi.unstubAllGlobals();
+  });
+
+  it('still wires fragment and route strategies when fragmentEndpoint is set alongside routeStrategy: false', async () => {
+    const { createFragmentStrategy, createRouteStrategy } = await import('@fragment/index');
+    vi.stubGlobal('__LIVE_PREVIEW_FRAGMENT__', { createFragmentStrategy, createRouteStrategy });
+    document.body.innerHTML = '';
+    const tuple = [...bakeConfig()];
+    tuple[17] = '/payload/fragment';
+    tuple[19] = false;
+    (globalThis as { __LIVE_PREVIEW_CONFIG__?: unknown }).__LIVE_PREVIEW_CONFIG__ = tuple;
+    const { bootstrapInlineRuntime } = await import('@core/session/runtime');
+    const api = bootstrapInlineRuntime();
+    expect(api?.inspect().fragments.handler).toBe(true);
+    expect(api?.inspect().route.handler).toBe(true);
+    api?.destroy();
+    vi.unstubAllGlobals();
+  });
 });

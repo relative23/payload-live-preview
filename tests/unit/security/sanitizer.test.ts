@@ -310,6 +310,19 @@ describe('sanitizeHtml — srcset validation', () => {
     expect(
       sanitizeHtml('<img src="/ok.jpg" srcset="javascript:alert(1), /safe.jpg 2x">'),
     ).not.toContain('srcset');
+    expect(
+      sanitizeHtml(
+        '<img src="/ok.jpg" srcset="java script:alert(1) 1x, https://a.example/2.jpg 2x">',
+      ),
+    ).not.toContain('srcset');
+    expect(
+      sanitizeHtml(
+        '<img src="/ok.jpg" srcset="https://a.example/1.jpg 1x, java script:alert(1) 2x">',
+      ),
+    ).not.toContain('srcset');
+    expect(
+      sanitizeHtml('<img src="/ok.jpg" srcset="javascript:alert(1) 1x, /safe.jpg 2x">'),
+    ).not.toContain('srcset');
   });
 });
 

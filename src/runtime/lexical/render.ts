@@ -6,7 +6,7 @@
 import { sanitizeHtml, hasSanitizerDocument, type SanitizerDocument } from '@security/sanitizer';
 import { lookup, type RenderNodeContext } from './registry';
 import type { LexicalNode, LexicalRoot } from './types';
-import { resolveAlignment, resolveIndent } from './utils';
+import { MAX_LEXICAL_DEPTH, resolveAlignment, resolveIndent, setLexicalTraversal } from './utils';
 
 export interface LexicalRenderOptions {
   /** Pass the result through `sanitizeHtml()` (default `true`). */
@@ -73,7 +73,11 @@ export function lexicalToHtml(content: LexicalRoot, options: LexicalRenderOption
 /** Plain text of a document, paragraphs separated by `\n`. */
 export function lexicalToPlainText(content: LexicalRoot): string {
   if (!isLexicalContent(content)) return '';
-  return content.root.children.map(extractPlainText).join('\n').trim();
+  const ancestors = new Set<object>();
+  return content.root.children
+    .map((child) => extractPlainText(child, 1, ancestors))
+    .join('\n')
+    .trim();
 }
 
 /** Test-only: allow the SSR warning to fire again. */
@@ -87,11 +91,27 @@ export function __resetSanitizerWarningForTests(): void {
  * reports to the same listener as a top-level one.
  */
 function createContext(options: LexicalRenderOptions): RenderNodeContext {
+  let depth = 0;
+  const ancestors = new Set<object>();
   const context: RenderNodeContext = {
     renderChildren: (children) => {
-      let out = '';
-      for (const child of children) out += renderNode(child, context);
-      return out;
+      if (depth >= MAX_LEXICAL_DEPTH) return '';
+      depth += 1;
+      try {
+        let out = '';
+        for (const child of children) {
+          if (ancestors.has(child)) continue;
+          ancestors.add(child);
+          try {
+            out += renderNode(child, context);
+          } finally {
+            ancestors.delete(child);
+          }
+        }
+        return out;
+      } finally {
+        depth -= 1;
+      }
     },
     resolveAlignment,
     resolveIndent,
@@ -99,6 +119,7 @@ function createContext(options: LexicalRenderOptions): RenderNodeContext {
     internalLinkPattern: options.internalLinkPattern,
     locale: options.locale,
   };
+  setLexicalTraversal(context, { depth: () => depth, ancestors });
   return context;
 }
 
@@ -108,13 +129,19 @@ function renderNode(node: LexicalNode, context: RenderNodeContext): string {
   return node.children !== undefined ? context.renderChildren(node.children) : '';
 }
 
-function extractPlainText(node: LexicalNode): string {
+function extractPlainText(node: LexicalNode, depth: number, ancestors: Set<object>): string {
+  if (depth > MAX_LEXICAL_DEPTH || ancestors.has(node)) return '';
   if (typeof node.text === 'string') return node.text;
   if (node.type === 'linebreak') return '\n';
   if (node.children === undefined) return '';
-  let out = '';
-  for (const child of node.children) out += extractPlainText(child);
-  return out;
+  ancestors.add(node);
+  try {
+    let out = '';
+    for (const child of node.children) out += extractPlainText(child, depth + 1, ancestors);
+    return out;
+  } finally {
+    ancestors.delete(node);
+  }
 }
 
 // This layer may not import `@core/diagnostics` (architecture policy), so the

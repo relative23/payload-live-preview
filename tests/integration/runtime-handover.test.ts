@@ -63,4 +63,26 @@ describe('bootstrapInlineRuntime — handover', () => {
     expect(refresh).toHaveBeenCalledTimes(1);
     expect(legacy.destroy).not.toHaveBeenCalled();
   });
+
+  it('drops a stale route prelude across handover when the replacement sets routeStrategy to false', async () => {
+    const { createRouteStrategy } = await import('@fragment/route');
+    vi.stubGlobal('__LIVE_PREVIEW_ROUTE__', { createRouteStrategy });
+    const global = globalThis as { __LIVE_PREVIEW_CONFIG__?: unknown };
+
+    const firstTuple = [...bakeConfig()];
+    firstTuple[19] = true;
+    global.__LIVE_PREVIEW_CONFIG__ = firstTuple;
+    const { bootstrapInlineRuntime } = await import('@core/session/runtime');
+    const first = bootstrapInlineRuntime();
+    expect(first?.inspect().route.handler).toBe(true);
+
+    const secondTuple = [...bakeConfig()];
+    secondTuple[19] = false;
+    global.__LIVE_PREVIEW_CONFIG__ = secondTuple;
+    const second = bootstrapInlineRuntime();
+    expect(second).not.toBe(first);
+    expect(second?.inspect().route.handler).toBe(false);
+    second?.destroy();
+    vi.unstubAllGlobals();
+  });
 });

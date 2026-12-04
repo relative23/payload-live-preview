@@ -99,7 +99,9 @@ const THEIR_DIST = resolve(ROOT, 'node_modules/@payloadcms/live-preview/dist');
 // hook hands its referrer switch to the detector in one expression, not a conditional spread.
 // 2026-11-27 (3.0, ADR 0007 row 39): 1 110 → 1 112. document-session.ts +2: a session locks onto
 // the origin of the first update it accepts and lets go when its last subscriber leaves.
-export const REVIEWED_SCOPE_LINES = 1112;
+// 2026-12-04 (3.0.0-rc.7): 1 112 → 1 114. message-bus.ts +2: skip `snapshotForReplay()` when no
+// `onReplay` handler is registered so hook sessions avoid per-keystroke `structuredClone` overhead.
+export const REVIEWED_SCOPE_LINES = 1114;
 
 interface OurFile {
   readonly file: string;

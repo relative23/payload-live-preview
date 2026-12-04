@@ -20,6 +20,10 @@
     "2026-09-24 (2.1): public declarations 555 → 558 for the plugin's transform and two option types. Its resolver shapes stay inside the options rather than duplicating the lower-level `/payload` names.",
     "2026-09-24 (2.1, M7): inline options 26 to 27 and source modules 254 to 255. `softNavigationEvents` is the append-only route-commit handoff in slot 25; `src/adapters/astro/page-facts.ts` keeps Astro's native `astro:page-load` fact out of shared policy code."
   ],
+  "frozen": {
+    "since": "v3.0.0-rc.7",
+    "why": "ADR 0013 §6: feature freeze for the 3.0.0 release candidate line; no public declaration, option, entry subpath, diagnostic code or source module ceiling may rise before 3.0.0 reaches npm."
+  },
   "totals": {
     "publicDeclarations": {
       "limit": 488,

@@ -386,6 +386,8 @@ export class MessageBus {
   ): void {
     if (messageRevision === undefined) {
       this.invokeHandler(generation, this.handlers.onUpdate, message, origin);
+    } else if (this.handlers.onReplay === undefined) {
+      this.invokeHandler(generation, this.handlers.onUpdate, message, origin, messageRevision);
     } else {
       const attempt = {};
       this.latestAcceptedAttempt = attempt;

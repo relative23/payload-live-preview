@@ -34,6 +34,7 @@
     "fsevents@2.3.3": false
   },
   "overrides": {
+    "dompurify": "3.5.1",
     "graphql-scalars": "2.0.1",
     "happy-dom": "21.0.4",
     "@payloadcms/next": {

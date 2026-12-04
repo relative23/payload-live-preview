@@ -2,6 +2,29 @@
 
 import type { LexicalNode } from './types';
 
+/**
+ * Maximum nesting depth for Lexical node trees (aligned with `MAX_DOM_DEPTH` in
+ * `sanitizer.ts`). Nodes deeper than this ceiling or forming an ancestor cycle
+ * fail closed to `''` instead of overflowing the JS call stack.
+ */
+export const MAX_LEXICAL_DEPTH = 256;
+
+export interface LexicalTraversalState {
+  readonly depth: () => number;
+  readonly ancestors: Set<object>;
+}
+
+let traversalByContext: WeakMap<object, LexicalTraversalState> | undefined;
+
+export function setLexicalTraversal(context: object, state: LexicalTraversalState): void {
+  traversalByContext ??= new WeakMap();
+  traversalByContext.set(context, state);
+}
+
+export function getLexicalTraversal(context: object): LexicalTraversalState | undefined {
+  return traversalByContext?.get(context);
+}
+
 const ALIGNMENT_NUMERIC: Readonly<Record<number, string>> = {
   1: 'left',
   2: 'center',
