@@ -336,10 +336,10 @@ export const DELIVERY_BUDGETS: readonly DeliveryBudget[] = [
  * shrank −5 779 B, the total authorized Next.js script fell from 161 803 to
  * 158 382 bytes (−3 421 B).
  *
- * 2026-12-04 (3.0.0-rc.7, bounded morph depth): 16 545 → 16 590 (+45 B).
+ * 2026-12-04 (3.0.0-rc.7, bounded morph depth): 16 545 → 16 577 (+32 B).
  * `FRAGMENT_SOURCE` carries `morph.ts`, which gained the `MAX_MORPH_DEPTH = 256`
- * recursion ceiling (+45 B: 14 032 → 14 077 B); the paired inline profiles show
- * +457 B runtime and +502 B fragment profile (+45 B prelude delta).
+ * recursion ceiling with boundary-preservation priority (14 078 B); measured on
+ * Chromium/Firefox/WebKit (`16 576` before the +1 B boundary-first adjustment).
  */
 export const AUTHORIZED_NEXT_DELIVERY: DeliveryBudget = {
   name: 'Next.js, script in the root layout, authorized editor',
@@ -348,7 +348,7 @@ export const AUTHORIZED_NEXT_DELIVERY: DeliveryBudget = {
   carries: 'runtime',
   bindings: true,
   scriptElements: 2,
-  overheadBytes: 16_590,
+  overheadBytes: 16_577,
   why: 'the same layout still hands an authorized editor the whole runtime — the zero above is a decision, not a broken adapter',
 };
 

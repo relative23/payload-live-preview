@@ -1663,11 +1663,11 @@ single-pass cache walk): +3776/+1317/+982 default, +3622/+1350/+993 route,
 root-only morph focus capture, comment-safe head injection, WHATWG srcset):
 -5785/-2041/-1934 default (141_998 / 45_078 / 39_207), 150_480 / 47_664 / 41_303 route,
 156_050 / 49_552 / 42_864 fragments.
-2026-12-04 (3.0.0-rc.7: bounded Lexical depth/cycle guards, morph depth ceiling,
-ElementCache context reuse, skip unused MessageBus replay clone, linear srcset slice,
-stale route-prelude handover guard): +457/+157/+139 default (142_455 / 45_235 / 39_346),
-+502/+191/+109 route (150_982 / 47_855 / 41_412), +502/+207/+193 fragments
-(156_552 / 49_759 / 43_057; +45 B in fragment/route preludes from MAX_MORPH_DEPTH).
+2026-12-04 (3.0.0-rc.7: bounded Lexical depth/cycle guards sharing traversal state into code,
+morph depth ceiling preserving ownership boundaries, ElementCache context reuse, skip unused
+MessageBus replay clone, linear srcset slice, stale route-prelude handover guard):
++756/+244/+145 default (142_754 / 45_322 / 39_352), +802/+274/+164 route (151_282 / 47_938 / 41_467),
++802/+289/+265 fragments (156_852 / 49_841 / 43_129; 14_078 B fragment prelude).
 The reason `routeStrategy` exists as its own option: a page that only
 refreshes its route must not carry the fragment client.
 ```

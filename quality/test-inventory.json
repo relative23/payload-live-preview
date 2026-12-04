@@ -22,7 +22,7 @@
   "totals": {
     "files": 550,
     "suites": 1067,
-    "tests": 4863,
+    "tests": 4865,
     "benchmarks": 12
   },
   "groups": {
@@ -65,7 +65,7 @@
     "unit": {
       "files": 447,
       "suites": 956,
-      "tests": 4432,
+      "tests": 4434,
       "benchmarks": 0
     }
   },
@@ -1894,7 +1894,7 @@
       "path": "tests/unit/core/morph.test.ts",
       "group": "unit",
       "suites": 8,
-      "tests": 35,
+      "tests": 36,
       "benchmarks": 0
     },
     {
@@ -2713,7 +2713,7 @@
       "path": "tests/unit/lexical/render-inline.test.ts",
       "group": "unit",
       "suites": 7,
-      "tests": 24,
+      "tests": 25,
       "benchmarks": 0
     },
     {

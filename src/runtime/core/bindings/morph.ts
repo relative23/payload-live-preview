@@ -90,7 +90,7 @@ function morphElementNode(
   options: MorphOptions,
   depth: number,
 ): Element {
-  if (depth > MAX_MORPH_DEPTH || !sameKind(live, rendered)) return rendered;
+  if (!sameKind(live, rendered)) return rendered;
   const boundary = options.boundary ?? isMorphBoundary;
   const liveBoundary = boundary(live);
   const renderedBoundary = boundary(rendered);
@@ -98,6 +98,7 @@ function morphElementNode(
     if (!liveBoundary || !renderedBoundary) return rendered;
     return (options.retainBoundary?.(live, rendered) ?? true) ? live : rendered;
   }
+  if (depth > MAX_MORPH_DEPTH) return rendered;
   syncAttributes(live, rendered);
   if (options.retainChildrenOf?.(live, rendered) !== true) {
     morphChildren(live, rendered, options, depth + 1);

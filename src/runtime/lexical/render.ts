@@ -6,7 +6,7 @@
 import { sanitizeHtml, hasSanitizerDocument, type SanitizerDocument } from '@security/sanitizer';
 import { lookup, type RenderNodeContext } from './registry';
 import type { LexicalNode, LexicalRoot } from './types';
-import { resolveAlignment, resolveIndent } from './utils';
+import { MAX_LEXICAL_DEPTH, resolveAlignment, resolveIndent, setLexicalTraversal } from './utils';
 
 export interface LexicalRenderOptions {
   /** Pass the result through `sanitizeHtml()` (default `true`). */
@@ -45,13 +45,6 @@ export interface LexicalRenderOptions {
   /** What `{locale}` reads in `internalLinkPattern`. */
   readonly locale?: string | undefined;
 }
-
-/**
- * Maximum nesting depth for Lexical node trees (aligned with `MAX_DOM_DEPTH` in
- * `sanitizer.ts`). Nodes deeper than this ceiling or forming an ancestor cycle
- * fail closed to `''` instead of overflowing the JS call stack.
- */
-const MAX_LEXICAL_DEPTH = 256;
 
 let warnedNoSanitizer = false;
 
@@ -126,6 +119,7 @@ function createContext(options: LexicalRenderOptions): RenderNodeContext {
     internalLinkPattern: options.internalLinkPattern,
     locale: options.locale,
   };
+  setLexicalTraversal(context, { depth: () => depth, ancestors });
   return context;
 }
 

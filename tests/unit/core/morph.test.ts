@@ -553,4 +553,28 @@ describe('depth ceiling', () => {
     expect(morphElement(liveVeryDeep.root, renderedVeryDeep.root, options)).toBe(liveVeryDeep.root);
     expect(liveVeryDeep.root.querySelector('span')?.textContent).toBe('after');
   });
+
+  it('preserves matching ownership boundaries at depth 257 instead of replacing them', () => {
+    const buildWithEditableLeaf = (text: string): { root: Element; leaf: Element } => {
+      const root = document.createElement('div');
+      let current: Element = root;
+      for (let i = 0; i < 256; i += 1) {
+        const next = document.createElement('div');
+        current.appendChild(next);
+        current = next;
+      }
+      const leaf = document.createElement('p');
+      leaf.setAttribute('contenteditable', '');
+      leaf.textContent = text;
+      current.appendChild(leaf);
+      return { root, leaf };
+    };
+
+    const live = buildWithEditableLeaf('visitor typed');
+    const rendered = buildWithEditableLeaf('cms');
+    expect(morphElement(live.root, rendered.root, options)).toBe(live.root);
+    const leaf = live.root.querySelector('p');
+    expect(leaf).toBe(live.leaf);
+    expect(leaf?.textContent).toBe('visitor typed');
+  });
 });

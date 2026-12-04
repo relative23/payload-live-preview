@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
+import { lookup } from '@lexical/registry';
 import { isLexicalContent, lexicalToHtml, lexicalToPlainText } from '@lexical/render';
-import type { LexicalRoot } from '@lexical/types';
+import type { LexicalNode, LexicalRoot } from '@lexical/types';
 import { makeRoot, paragraphWith } from './helpers';
 
 const RAW = { sanitize: false } as const;
@@ -276,10 +277,13 @@ describe('lexicalToHtml & lexicalToPlainText — depth ceiling and cycle guards'
   });
 
   it('caps depth and breaks cycles inside nested code node children while preserving DAGs', () => {
-    const shared = { type: 'code-highlight', text: 'x' };
-    expect(lexicalToHtml(makeRoot([{ type: 'code', children: [shared, shared] }]), RAW)).toBe(
-      '<pre><code>xx</code></pre>',
-    );
+    const sharedGroup = {
+      type: 'code-group',
+      children: [{ type: 'code-highlight', text: 'x' }, { type: 'linebreak' }],
+    };
+    expect(
+      lexicalToHtml(makeRoot([{ type: 'code', children: [sharedGroup, sharedGroup] }]), RAW),
+    ).toBe('<pre><code>xx</code></pre>');
 
     const cyclic: { type: string; children: unknown[] } = { type: 'code', children: [] };
     cyclic.children.push({ type: 'code-highlight', text: 'a' }, cyclic);
@@ -293,5 +297,58 @@ describe('lexicalToHtml & lexicalToPlainText — depth ceiling and cycle guards'
     expect(lexicalToHtml(makeRoot([{ type: 'code', children: [inner as never] }]), RAW)).toBe(
       '<pre><code></code></pre>',
     );
+  });
+
+  it('carries enclosing ancestors and depth from lexicalToHtml into code extraction', () => {
+    const enclosingQuote: { type: string; children: unknown[] } = { type: 'quote', children: [] };
+    const nestedCode: { type: string; children: unknown[] } = {
+      type: 'code',
+      children: [enclosingQuote],
+    };
+    const shared = { type: 'text', text: 's' };
+    enclosingQuote.children.push({ type: 'text', text: 'a' }, shared, nestedCode);
+    const cycleDoc = makeRoot([enclosingQuote, { type: 'code', children: [shared] }]);
+    expect(lexicalToHtml(cycleDoc, RAW)).toBe(
+      '<blockquote>as<pre><code></code></pre></blockquote><pre><code>s</code></pre>',
+    );
+    expect(lexicalToPlainText(cycleDoc)).toBe('as\ns');
+
+    const wrapCode = (quoteLevels: number, leafText: string): LexicalRoot => {
+      let node: { type: string; children: unknown[] } = {
+        type: 'code',
+        children: [{ type: 'code-highlight', text: leafText }],
+      };
+      for (let i = 0; i < quoteLevels; i += 1) node = { type: 'quote', children: [node] };
+      return makeRoot([node]);
+    };
+
+    // 254 quotes place `code` at depth 255 and its child at depth 256 (kept in both renderers).
+    const atLimit = wrapCode(254, 'kept');
+    expect(lexicalToHtml(atLimit, RAW)).toContain('<pre><code>kept</code></pre>');
+    expect(lexicalToPlainText(atLimit)).toBe('kept');
+
+    // 255 quotes place `code` at depth 256 and its child at depth 257 (dropped in both renderers).
+    const overLimit = wrapCode(255, 'dropped');
+    expect(lexicalToHtml(overLimit, RAW)).not.toContain('dropped');
+    expect(lexicalToPlainText(overLimit)).toBe('');
+
+    // Direct codeRenderer invocation without a createContext() traversal state still works safely.
+    const standalone = lookup('code');
+    expect(standalone).toBeDefined();
+    const stubContext = {
+      renderChildren: () => '',
+      resolveAlignment: () => undefined,
+      resolveIndent: () => 0,
+    };
+    expect(standalone!({ type: 'code', text: 'direct' }, stubContext)).toBe(
+      '<pre><code>direct</code></pre>',
+    );
+    expect(standalone!({ type: 'code' }, stubContext)).toBe('<pre><code></code></pre>');
+    const standaloneCycle: { type: string; children: LexicalNode[] } = {
+      type: 'code',
+      children: [],
+    };
+    standaloneCycle.children.push({ type: 'code-highlight', text: 'ok' }, standaloneCycle);
+    expect(standalone!(standaloneCycle, stubContext)).toBe('<pre><code>ok</code></pre>');
   });
 });
