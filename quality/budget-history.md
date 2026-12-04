@@ -1667,7 +1667,9 @@ root-only morph focus capture, comment-safe head injection, WHATWG srcset):
 morph depth ceiling honoring ownership boundaries and retainChildrenOf, ElementCache context
 reuse, skip unused MessageBus replay clone, linear srcset slice, stale route-prelude handover guard):
 +777/+253/+172 default (142_775 / 45_331 / 39_379), +843/+299/+181 route (151_323 / 47_963 / 41_484),
-+843/+298/+279 fragments (156_893 / 49_850 / 43_143; 14_098 B fragment prelude).
++843/+298/+279 fragments (156_893 / 49_850 / 43_143; 14_098 B fragment prelude). Entry Brotli reserves
+for the generator-bearing bundles (`index.js` measured 82_570 at `ec6dc110`, ceiling 82_760; adapter
+entries and `ALL_JAVASCRIPT_BUDGET` keep ~180–260 B Brotli reserve for commit-timestamp drift, <0.4%).
 The reason `routeStrategy` exists as its own option: a page that only
 refreshes its route must not carry the fragment client.
 ```
