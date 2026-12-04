@@ -5,14 +5,14 @@
 | Version            | Supported                                                           |
 | ------------------ | ------------------------------------------------------------------- |
 | 3.x                | Security fixes until at least the end of January 2032 (best-effort) |
-| 2.x                | Fixes until 3.1.0 is published                                      |
-| 1.x                | Security fixes only, until 2026-12-13                               |
+| 2.x                | Fixes until 2027-06-30                                              |
+| 1.x                | Security fixes only, until 2026-12-31                               |
 | < 1.0 (alpha/beta) | No                                                                  |
 
 3.x targets security fixes until at least the end of January 2032, more than five years from
 3.0.0, and keeps receiving them until then when a later major is out. 2.x is the line for
-Payload 2 and for Node 20 and 22, and receives fixes until 3.1.0 is published. 1.x receives
-security fixes for 90 days after 2.0.0, which was published on 2026-09-14.
+Payload 2 and for Node 20 and 22, and receives fixes until 2027-06-30. 1.x receives
+security fixes until 2026-12-31.
 
 A security fix is a patch release on npm, free of charge. No published version is taken off
 the registry. A version outside these lines receives no fixes, and when a line ends its
