@@ -20,17 +20,17 @@
     "vitest.stryker.config.ts"
   ],
   "totals": {
-    "files": 552,
-    "suites": 1069,
+    "files": 553,
+    "suites": 1070,
     "tests": 4877,
-    "benchmarks": 12
+    "benchmarks": 13
   },
   "groups": {
     "benchmarks": {
-      "files": 3,
-      "suites": 10,
+      "files": 4,
+      "suites": 11,
       "tests": 0,
-      "benchmarks": 12
+      "benchmarks": 13
     },
     "browser-bench": {
       "files": 1,
@@ -76,6 +76,13 @@
       "suites": 8,
       "tests": 0,
       "benchmarks": 10
+    },
+    {
+      "path": "tests/benchmarks/one-message.bench.ts",
+      "group": "benchmarks",
+      "suites": 1,
+      "tests": 0,
+      "benchmarks": 1
     },
     {
       "path": "tests/benchmarks/revision-pipeline.bench.ts",
