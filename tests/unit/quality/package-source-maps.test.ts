@@ -69,6 +69,37 @@ describe('the source maps in the archive', () => {
     ]);
   });
 
+  it("resolves a source through the map's `sourceRoot`, as a reader of the map does", async () => {
+    const { root, packed } = await archive({
+      'package.json': '{}',
+      'dist/index.js': 'export{};',
+      'dist/index.js.map': { ...(map(['package.json']) as object), sourceRoot: '../' },
+      'dist/server.js.map': { ...(map(['index.js']) as object), sourceRoot: '.' },
+      'dist/client.js.map': { ...(map(['../package.json']) as object), sourceRoot: 'unpublished/' },
+      // An absolute path is not a path of the archive, though `dist/index.js` is one.
+      'dist/edge.js.map': map(['/index.js']),
+      'dist/worker.js.map': { ...(map(['index.js']) as object), sourceRoot: 'file:///build/dist' },
+    });
+    expect(await findSourceMapSourceFailures(root, packed)).toEqual([
+      'dist/client.js.map names 1 of 1 sources that it does not carry and the archive does not hold, the first ../package.json',
+      'dist/edge.js.map names 1 of 1 sources that it does not carry and the archive does not hold, the first /index.js',
+      'dist/worker.js.map names 1 of 1 sources that it does not carry and the archive does not hold, the first index.js',
+    ]);
+  });
+
+  it('refuses JSON that is no source map: a value without a list of sources', async () => {
+    const { root, packed } = await archive({
+      'dist/index.js.map': 'null',
+      'dist/client.js.map': { version: 3, mappings: '' },
+      'dist/chunk-A.js.map': { version: 3, sources: 'src/a.ts', mappings: '' },
+    });
+    expect(await findSourceMapSourceFailures(root, packed)).toEqual([
+      'dist/chunk-A.js.map has no list of sources',
+      'dist/client.js.map has no list of sources',
+      'dist/index.js.map has no list of sources',
+    ]);
+  });
+
   it('says so where a map of the pack report is missing or is not JSON', async () => {
     const { root, packed } = await archive({ 'dist/index.js.map': '{"version":3,' });
     packed.add('dist/client.js.map');

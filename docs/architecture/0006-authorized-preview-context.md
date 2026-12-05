@@ -467,4 +467,7 @@ adapter warns once per process in development that the context is another
 copy's, and what to do (`src/adapters/shared/authorize-hook.ts`). That
 property is not a mark: it is read after the list has refused the object, it
 changes no outcome, and a copy, a spread and a JSON round trip do not keep it.
-An object built by hand with it gets the warning and the same refusal.
+An object built by hand with it gets the warning and the same refusal. An
+object that cannot be read, a proxy whose trap throws, gets the refusal and no
+warning: the look is the one read the refusal did not need, so a look that
+fails is no look.

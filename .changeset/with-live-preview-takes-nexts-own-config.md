@@ -7,3 +7,4 @@
 - `withLivePreview<Config>(nextConfig: Config, options): Config`. `NextConfigLike` stays exported and is still accepted.
 - A condition of `NextHeaderRule['has']` may leave out `key`.
 - The `headers()` of the result returns a list where the config's own `headers()` returns a list, and a promise where that returns one. It was always `async`; Next awaits either.
+- The result's type is the type that went in and does not name what the wrapper writes. A config written in place without `headers` has none in its type, where the result was a `NextConfigLike` before: a caller that reads `headers` off the result annotates the config as `NextConfig`. A config typed more narrowly than Next types it, with a tuple in `allowedDevOrigins` or rules with a required field of their own, holds the admin's hosts and the added rules beyond what its type says.

@@ -150,12 +150,23 @@ describe('decide — with an authorizePreview hook', () => {
       value: {},
       enumerable: true,
     });
+    // An object that cannot be looked at is refused like the rest, never an error of the request.
+    const closed = new Proxy(
+      {},
+      {
+        getOwnPropertyDescriptor: () => {
+          throw new Error('not to be read');
+        },
+      },
+    );
     const answers: unknown[] = [
       null,
       undefined,
       true,
       { ...context },
       shown,
+      closed,
+      { authorized: true, outcome: 'authorized', context: closed },
       { authorized: true, outcome: 'authorized', context: null },
       { authorized: true, outcome: 'authorized', context: { ...context } },
       { authorized: false, outcome: 'expired', context: null },
@@ -165,6 +176,9 @@ describe('decide — with an authorizePreview hook', () => {
         authorize: () => answer as PreviewAuthorizationHookResult,
       });
       expect(decision.authorization, JSON.stringify(answer)).toBeNull();
+      expect(decision.outcome, JSON.stringify(answer)).toBe(
+        answer === answers.at(-1) ? 'expired' : 'invalid',
+      );
     }
     expect(warn).not.toHaveBeenCalled();
   });

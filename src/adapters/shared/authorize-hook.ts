@@ -25,19 +25,28 @@ const SECOND_COPY =
   '`authorizePreviewRequest()` in a module the app bundles itself, not through a package its ' +
   'bundler leaves outside (docs/authorization.md).';
 
+/** The property `createAuthorizedPreviewContext()` writes hidden, and nothing else does. */
+const HIDDEN = 'payloadHeaders';
+
 /**
  * The `'invalid'` refusal of what is no context of this copy, and one warning where it is a
- * context of another copy: the hidden `payloadHeaders` is what `createAuthorizedPreviewContext()`
- * writes and no copy, spread or JSON round trip keeps. It names the cause and authorizes
- * nothing; without the warning a credential that verified reads like one that failed (ADR 0006).
+ * context of another copy: it has `payloadHeaders` as a hidden property, which no copy, spread
+ * or JSON round trip keeps. The warning names the cause and authorizes nothing; without it a
+ * credential that verified reads like one that failed (ADR 0006).
+ *
+ * The look is the one read of the object the refusal did not need, so it must not be able to
+ * change the outcome. `new Object()` hands back an object for anything, `null` and `undefined`
+ * included, which leaves a proxy whose trap throws as what can fail it; then it is no look and
+ * the refusal stands.
  */
 function invalid(candidate: unknown): PreviewAuthorization {
-  if (
-    candidate !== null &&
-    candidate !== undefined &&
-    Object.getOwnPropertyDescriptor(candidate, 'payloadHeaders')?.enumerable === false
-  ) {
-    warnOnce('preview-context-of-another-copy', SECOND_COPY);
+  const looked = new Object(candidate);
+  try {
+    if (Object.hasOwn(looked, HIDDEN) && !Object.keys(looked).includes(HIDDEN)) {
+      warnOnce('preview-context-of-another-copy', SECOND_COPY);
+    }
+  } catch {
+    // Refused below, as an object without the property is.
   }
   return refused('invalid');
 }

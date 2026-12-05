@@ -22,7 +22,7 @@
   "totals": {
     "files": 552,
     "suites": 1069,
-    "tests": 4875,
+    "tests": 4877,
     "benchmarks": 12
   },
   "groups": {
@@ -65,7 +65,7 @@
     "unit": {
       "files": 449,
       "suites": 958,
-      "tests": 4444,
+      "tests": 4446,
       "benchmarks": 0
     }
   },
@@ -3448,7 +3448,7 @@
       "path": "tests/unit/quality/package-source-maps.test.ts",
       "group": "unit",
       "suites": 1,
-      "tests": 3,
+      "tests": 5,
       "benchmarks": 0
     },
     {

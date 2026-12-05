@@ -97,8 +97,16 @@ export function previewHeaderRules(options: WithLivePreviewOptions): readonly Ne
  * The result has the type of the config that went in, so a `NextConfig` stays one. The
  * parameter names the two options read here and leaves the rest to `Config`: Next's
  * `NextConfig` is an interface, and an interface is never assignable to a type with an index
- * signature, which is what `NextConfigLike` is. At run time the result always has a
- * `headers()`, also where the config that went in had none.
+ * signature, which is what `NextConfigLike` is.
+ *
+ * `Config` stands alone as the result type so that TypeScript reads it off the place the
+ * result goes to: a config written inside the call keeps `images.formats` as Next's literals
+ * where a `NextConfig` is expected, and a type computed from `Config` loses that. The price
+ * is that the type does not show what is written here. At run time the result always has a
+ * `headers()`, also where the config that went in had none, and a config typed more narrowly
+ * than Next types it (a tuple in `allowedDevOrigins`, rules with a required field of their
+ * own) holds more than its type says: the admin's hosts and the rules added here. A config
+ * annotated `NextConfig` has no such gap.
  */
 export function withLivePreview<Config extends object>(
   nextConfig: Config & Pick<NextConfigLike, 'allowedDevOrigins' | 'headers'>,

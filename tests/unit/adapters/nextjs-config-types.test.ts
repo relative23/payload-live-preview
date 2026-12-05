@@ -59,6 +59,9 @@ describe('withLivePreview and the config types of Next.js', () => {
   });
 
   it('takes a literal with options of its own, and the result is a `NextConfig` again', () => {
+    // `formats` is read as Next's two literals because `Config` is inferred from the place the
+    // result goes to. A result type computed from `Config` (`Omit<Config, …> & …`) fails this
+    // line: "Type 'string[]' is not assignable to type '("image/avif" | "image/webp")[]'".
     const config: NextConfig = withLivePreview(
       { reactStrictMode: true, images: { formats: ['image/avif'] } },
       OPTIONS,
