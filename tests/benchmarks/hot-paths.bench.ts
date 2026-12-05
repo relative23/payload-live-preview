@@ -36,23 +36,32 @@ function buildFlatDom(bindingCount: number): void {
   document.body.innerHTML = parts.join('');
 }
 
+// The page is built in `setup`, not in the sample: parsing the markup is
+// jsdom's work and not the cache's, and it was most of the sample (with
+// parse5 8.1.1, 320 of 338 ms at 5,000 siblings). A build does not change the
+// page, so every iteration reads the same one.
 describe('element cache', () => {
-  bench('buildFromRoot — 300 bound elements', () => {
-    buildDom(100); // 3 bindings per section
+  function buildCache(): void {
     const cache = new ElementCache();
     cache.buildFromRoot(document);
+  }
+
+  bench('buildFromRoot — 300 bound elements', buildCache, {
+    setup: () => {
+      buildDom(100); // 3 bindings per section
+    },
   });
 
-  bench('buildFromRoot — 1,000 flat bindings', () => {
-    buildFlatDom(1_000);
-    const cache = new ElementCache();
-    cache.buildFromRoot(document);
+  bench('buildFromRoot — 1,000 flat bindings', buildCache, {
+    setup: () => {
+      buildFlatDom(1_000);
+    },
   });
 
-  bench('buildFromRoot — 5,000 flat bindings', () => {
-    buildFlatDom(5_000);
-    const cache = new ElementCache();
-    cache.buildFromRoot(document);
+  bench('buildFromRoot — 5,000 flat bindings', buildCache, {
+    setup: () => {
+      buildFlatDom(5_000);
+    },
   });
 });
 

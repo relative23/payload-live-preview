@@ -1,26 +1,43 @@
 # Benchmarks
 
 Hot-path timings from `npm run test:bench -- --run` (Vitest bench, jsdom,
-Node 24.22.1, 2026-11-02 for 2.3.1, on a machine shared with other jobs). jsdom is not a
+Node 24.22.3, 2026-12-05 for 3.0.0-rc.8, on a machine shared with other jobs):
+three runs, and each row states the middle one. jsdom is not a
 browser — read these as **relative regression signals**, not absolute browser
 timings. Refresh this table when touching the cache, scheduler, message bus,
 sanitizer, or Lexical renderer.
 
 | Hot path                                          |   ops/sec |     mean |
 | ------------------------------------------------- | --------: | -------: |
-| `resolveFieldValue` — 4-level nested path         | 7,885,164 |  0.13 µs |
-| `diffArray` — 100 items (insert + remove + moves) |   236,400 |   4.2 µs |
-| `escapeHtml` — ~2 KB string                       |   130,894 |   7.6 µs |
-| No-listener `elementUpdate` path — 300 bindings   |   547,954 |   1.8 µs |
-| `lexicalToHtml` — 30 paragraphs with links        |       737 | 1.358 ms |
-| `sanitizeHtml` — ~2 KB mixed document             |       546 | 1.832 ms |
-| Ordered async token pipeline — 1,000 messages     |       250 | 4.005 ms |
-| `ElementCache.buildFromRoot` — 300 bound elements |       128 | 7.827 ms |
+| `resolveFieldValue` — 4-level nested path         | 8,154,997 |  0.12 µs |
+| `diffArray` — 100 items (insert + remove + moves) |   259,732 |   3.9 µs |
+| `escapeHtml` — ~2 KB string                       |   138,069 |   7.2 µs |
+| No-listener `elementUpdate` path — 300 bindings   |   781,177 |   1.3 µs |
+| `lexicalToHtml` — 30 paragraphs with links        |       860 | 1.164 ms |
+| `sanitizeHtml` — ~2 KB mixed document             |       594 | 1.684 ms |
+| Ordered async token pipeline — 1,000 messages     |       464 | 2.157 ms |
+| `ElementCache.buildFromRoot` — 300 bound elements |       826 | 1.210 ms |
 
-A single row moves between runs on this machine. The no-listener row measured
-385,367 ops/sec in a run directly after a build and 547,954 in the run above;
-alone, back to back with the tree of 2026-10-16, both trees measured 766,500 to
+A single row moves between runs on this machine. Over the three runs
+`sanitizeHtml` measured 577 to 657 ops/sec and `lexicalToHtml` 814 to 921, and
+on earlier days the no-listener row has measured anything from 385,367 to
 784,553. Re-measure a row that moved before reading it as a regression.
+
+2.5.1 was measured in turn with 3.0.0-rc.8, run by run. Three things differ by
+more than the runs do: the cache row (1.2 ms against 2.8 ms), the token pipeline
+(2.2 ms against 3.0 ms), and the structural apply further down (0.6 to 0.8 ms
+against 1.0 to 1.2 ms). Every other row is within the other line's runs.
+
+Since 2026-12-05 the cache row's sample is the build alone. Until then it built
+its page as well, and jsdom's parse of the markup was most of it: about 3.0 ms
+of the 5.1 ms the old sample read that day, so the row's earlier figures
+(7.8 ms on 2026-11-02) are not this row's. The same file holds two larger
+cases this page does not list, 1,000 and 5,000 flat bindings: 3.5 ms and
+19.9 ms (2.5.1: 7.9 ms and 40.6 ms). With the page built inside the sample the
+larger one read 338 ms, and that was the parser: since the lockfile took
+parse5 8.1.1 on 2026-11-25, jsdom 29.1.1 sets `innerHTML` in quadratic time
+over the siblings (5,000 `<span>`s: about 350 ms, against about 48 ms with
+parse5 8.0.1, the package's code not involved).
 
 `sanitizeHtml` parses markup it rewrote a second time, to confirm that its
 output settled (ADR 0016, addendum of 2026-10-02). This document is one the
@@ -28,11 +45,11 @@ sanitizer rewrites, so the time doubled: about 0.95 ms before and 2 ms after,
 measured back to back on this machine. Clean, canonical markup takes one parse.
 
 Interpretation for a live-editing session: a keystroke triggers field
-resolution (~µs), possibly a Lexical render + sanitize (~3.2 ms for a
-sizeable rich-text field), and a scheduler flush. The dominant cost —
-cache building — happens once at startup and after DOM mutations, not
-per keystroke; 300 bindings build in ~7.8 ms. Dotted-path lookup validates every
-segment as an own, pollution-safe property and still completes in about 0.13 µs.
+resolution (~µs), possibly a Lexical render + sanitize (~2.8 ms for a
+sizeable rich-text field), and a scheduler flush. Cache building happens
+once at startup and after DOM mutations, not per keystroke; 300 bindings
+build in ~1.2 ms. Dotted-path lookup validates every
+segment as an own, pollution-safe property and still completes in about 0.12 µs.
 Each measured representative operation on the per-keystroke path stays comfortably
 below a 60 fps frame budget (16.7 ms), even in jsdom, which is substantially slower
 than real browser DOM implementations. These isolated measurements do not promise a
@@ -95,6 +112,17 @@ Re-measured 2026-11-02 for 2.3.1, three runs, with the pause (p50/p95 in ms):
 5.7/11.8 · 3.5/10.9, and 5,000 bindings 18.7/30.0 · 19.5/33.2 · 21.5/32.3, every
 scenario within its 100 ms p95 budget.
 
+Re-measured 2026-12-05 for 3.0.0-rc.8, three runs, with the pause (p50/p95 in
+ms): 300 bindings 8.4/18.7 · 9.8/19.2 · 10.6/19.6, 1,000 bindings 5.8/11.4 ·
+5.5/12.3 · 5.8/12.9, and 5,000 bindings 19.0/25.1 · 19.8/27.1 · 18.8/25.1, every
+scenario within its 100 ms p95 budget. 2.5.1, in turn with it on the same host:
+9.0/18.7 · 10.5/19.9 · 9.0/18.6, then 4.0/9.7 · 6.0/11.4 · 6.0/11.2, then
+18.2/24.6 · 16.1/21.5 · 18.1/23.8. At 300 bindings the two lines are within
+each other's runs. At 1,000 and at 5,000 bindings the middle run of 3.0 read
+about 1 ms higher at p95 (12.3 against 11.2, and 25.1 against 23.8), where two
+runs of 2.5.1 are up to 3 ms apart: three runs do not say whether that is the
+line or the day.
+
 The 5,000-binding row barely moves because its driver round trip was already
 longer than the window — those samples were quiet-phase messages by accident,
 which is also why that page used to measure _faster_ than the 1,000-binding one.
@@ -107,16 +135,27 @@ scenario page — so every number here is low by that much. It was inside the
 noise while the samples were bursts; at these latencies it is not, and a
 mutation p95 can come out negative.
 
-In the 2.3.1 numbers above, p50 grew with the page because every binding was
-resolved and compared on every message even when one field changed (`skipUnchanged`
-skipped rendering unchanged bindings, not resolving them). In 3.0 (`v3.0.0-rc.5`
-and `rc.6`), `ElementCache` indexes bindings by top-level field segment so
-steady-state `skipUnchanged` updates and `MergeNeed` checks inspect only the
-changed fields ($O(\text{changed})$) while caching populated-binding and
-fragment presence per DOM revision. The scheduled deep-quality job runs this
-nightly as a **trend** and keeps ninety days of reports; it asserts only that
-every sample produced a measurement, because timing on a shared runner is not a
-fact a pull request should fail on.
+Part of what a message costs grows with the page. Through 2.x every binding was
+resolved and compared on every message, even when one field changed
+(`skipUnchanged` skipped rendering unchanged bindings, not resolving them). Since
+3.0 (`v3.0.0-rc.5` and `rc.6`), `ElementCache` indexes bindings by top-level
+field segment, so a steady-state `skipUnchanged` update and the `MergeNeed`
+check inspect only the bindings of the changed fields, and populated-binding
+and fragment presence are cached per DOM revision. Measured in jsdom on
+2026-12-05 with the frame delivered at once (one changed field per message,
+from the post to `afterUpdate`, the median of 60 messages): 0.2 ms at 300
+bindings (2.5.1: 0.4 ms), 0.3 ms at 1,000 (0.7 ms) and 4.5 ms at 5,000 (5.2 ms).
+What is left at 5,000 bindings is work over the message's whole document, which
+both lines do for every message: the diff against the message before, the
+snapshot kept for replay, and the check for fields the page does not bind. The
+browser figures above do not resolve a difference of a few tenths of a
+millisecond: from 1,000 to 5,000 bindings their p50 rises by about 13 ms on
+3.0 and by about 12 ms on 2.5.1.
+
+The scheduled deep-quality job runs the browser measurement nightly as a
+**trend** and keeps ninety days of reports; it asserts only that every sample
+produced a measurement, because timing on a shared runner is not a fact a pull
+request should fail on.
 
 ## `skipUnchanged` — what a keystroke costs with and without it
 
@@ -128,11 +167,14 @@ work.
 
 | Population             | off, mean | on, mean | work removed |
 | ---------------------- | --------: | -------: | -----------: |
-| 300 text bindings      |   19.3 ms |  16.6 ms |         ~5 × |
-| 300 rich-text bindings |   95.0 ms |  19.1 ms |        ~25 × |
+| 300 text bindings      |   18.6 ms |  16.4 ms |         ~6 × |
+| 300 rich-text bindings |   82.4 ms |  18.0 ms |        ~33 × |
 
-Measured 2026-11-02 for 2.3.1; the first measurement gave 22.7 / 17.8 ms and
-98.5 / 18.9 ms.
+Measured 2026-12-05 for 3.0.0-rc.8, the middle of three runs. The last column
+takes 16 ms as the floor, and in the text row a tenth of a millisecond in the
+"on" column moves it by a quarter, so read it as an order of size. 2.5.1, in
+turn with it: 18.9 / 16.5 ms and 81.4 / 18.0 ms. On 2026-11-02, for 2.3.1:
+19.3 / 16.6 ms and 95.0 / 19.1 ms.
 
 Two findings from getting these numbers right. The first version of this
 bench awaited a `setTimeout(0)` and reported ~1.6 ms in both modes: the
@@ -150,15 +192,18 @@ replace". Pre-seeded 100-item `<ul>` containers; the sample is one update.
 What the morph keeps and what it never crosses is
 [ADR 0008 — Keyed morph](architecture/0008-keyed-morph-ownership.md).
 
-| Case                     | replace  | morph    | Δ             |
-| ------------------------ | -------- | -------- | ------------- |
-| one of 100 items changed | 1.185 ms | 1.280 ms | +8 % (~95 µs) |
-| 100 items reordered      | 1.184 ms | 1.112 ms | −6 %          |
+| Case                     | replace  | morph    | Δ over three runs |
+| ------------------------ | -------- | -------- | ----------------- |
+| one of 100 items changed | 0.728 ms | 0.697 ms | −4 % to +1 %      |
+| 100 items reordered      | 0.622 ms | 0.608 ms | −5 % to +2 %      |
 
-The morph keeps the live element and edits it; the difference on a changed
-item is the attribute diff and child walk that retention costs. Measured
-2026-11-02 in jsdom, for 2.3.1; a trend, not a gate. On 2026-08-27 the same
-cases measured 0.425 / 0.455 ms and 0.357 / 0.361 ms.
+The morph keeps the live element and edits it; what retention costs on a
+changed item is the attribute diff and the child walk. In the three runs of
+2026-12-05 (jsdom, 3.0.0-rc.8, the table states the middle run) that cost did
+not show: morph and replace stayed within 5 % of each other in both cases, in
+either direction. A trend, not a gate. 2.5.1, in turn with it: 1.140 / 1.181 ms
+and 1.021 / 1.006 ms. On 2026-11-02, for 2.3.1: 1.185 / 1.280 ms and 1.184 /
+1.112 ms; on 2026-08-27: 0.425 / 0.455 ms and 0.357 / 0.361 ms.
 
 ## Tree shaking — what one import costs
 
