@@ -11,6 +11,7 @@
     "a-hook-listens-to-one-admin",
     "a-hook-names-its-document",
     "a-merge-has-a-deadline",
+    "a-message-reads-the-pages-coverage-once",
     "a-rebound-binding-is-written-again",
     "a-route-refresh-returns-a-promise",
     "a-row-id-is-not-a-field",
