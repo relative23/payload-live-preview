@@ -117,29 +117,33 @@ coverage percentages are not a substitute for mutation evidence.
 - Scope: `src/runtime/security/csp.ts`, `src/runtime/security/url-validator.ts`,
   `src/runtime/core/update/field-value.ts`
 - Current baseline (`quality/mutation-policy-pr.json`, the file that decides):
-  502 total, mutation score 95.82%, zero no-coverage, error and ignored mutants,
+  514 total, mutation score 95.91%, zero no-coverage, error and ignored mutants,
   a timeout ceiling of 2 and a score drift band of 2 mutants. Measured on
-  2026-11-05 (2.4.2, the CSP merge also reaches a page's own `script-src-elem`):
-  481 killed and 21 survived in 3 minutes 14 seconds with four workers. Stryker
-  on that host completed no test, or a few, for 13 mutants it called survived;
-  applied by hand, 12 were killed, and the one left is the empty-directive
-  mutant classified below.
+  2026-12-06 (3.0, `field-value.ts` keeps the segments of a path and the text of
+  the last format and locale): 493 killed and 21 survived in 6 minutes 40
+  seconds with four workers.
+- The baseline before it, measured on 2026-11-05 (2.4.2, the CSP merge also
+  reaches a page's own `script-src-elem`): 502 total, 481 killed and 21 survived
+  in 3 minutes 14 seconds with four workers. Stryker on that host completed no
+  test, or a few, for 13 mutants it called survived; applied by hand, 12 were
+  killed, and the one left is the empty-directive mutant classified below.
 - Initial uncached result (2026-08-13): 296 total, 278 killed, 18 survived, zero
   no-coverage, zero timeout, and zero error mutants; mutation score 93.92%.
 - Final related-test run of that baseline: 569 tests passed in 9 seconds.
   Complete uncached mutation run: 1 minute 43 seconds with four workers. A
   preceding run exposed a random-byte-dependent slash replacement survivor;
   deterministic `+` and `/` inputs made the 93.92% result repeatable.
-- Threshold: 90% break, 90% low, 95% high. Against 95.82% of 502 mutants the
-  break threshold is crossed after thirty detected mutants are lost; the report
-  policy fails first, on the third, because it allows a drift of two.
+- Threshold: 90% break, 90% low, 95% high. Against 95.91% of 514 mutants the
+  break threshold is crossed after thirty-one detected mutants are lost; the
+  report policy fails first, on the third, because it allows a drift of two.
 
 ### Surviving-mutant review
 
 No survivor is ignored by configuration. The review below classifies nineteen
-of the 21 survivors the current baseline implies (502 mutants at 95.82%,
+of the 21 survivors the current baseline implies (514 mutants at 95.91%,
 none uncovered), all of them output-equivalent, and was last revised on
-2026-11-05. `quality/mutation-policy-pr.json` declares no `equivalent` list, so
+2026-11-05; the report of 2026-12-06 holds the same 21.
+`quality/mutation-policy-pr.json` declares no `equivalent` list, so
 the survivors are held by the score alone, and the two `field-value.ts`
 mutants not named here are not classified on this page. All remain visible in
 every report:
