@@ -209,12 +209,17 @@ One of those headers, the cache header, is pure configuration, and `withLivePrev
 
 ```ts
 // next.config.ts
+import type { NextConfig } from 'next';
 import { withLivePreview } from 'payload-live-preview/nextjs';
+
+const nextConfig: NextConfig = {};
 
 export default withLivePreview(nextConfig, {
   allowedOrigins: [process.env.PUBLIC_PAYLOAD_ADMIN_ORIGIN!],
 });
 ```
+
+The config may carry Next's own `NextConfig` annotation or be written in place; what comes back has the type that went in.
 
 It marks requests carrying preview intent (the same parameters, set to `true` or `1`) `private, no-store`, appending its rules to a `headers()` you already have rather than replacing it, and adds the admin's host to `allowedDevOrigins` — behind a reverse proxy the dev server sees a different origin than the browser does, and Next then rejects the admin panel's own server functions as cross-site.
 

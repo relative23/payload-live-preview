@@ -215,8 +215,8 @@ export interface NextHeaderRule {
     // (undocumented)
     readonly has?: readonly {
         readonly type: string;
-        readonly key: string;
-        readonly value?: string;
+        readonly key?: string | undefined;
+        readonly value?: string | undefined;
     }[];
     // (undocumented)
     readonly headers: readonly {
@@ -426,7 +426,7 @@ interface VerifierStrategy {
 }
 
 // @public
-export function withLivePreview(nextConfig: NextConfigLike, options: WithLivePreviewOptions): NextConfigLike;
+export function withLivePreview<Config extends object>(nextConfig: Config & Pick<NextConfigLike, 'allowedDevOrigins' | 'headers'>, options: WithLivePreviewOptions): Config;
 
 // @public (undocumented)
 export interface WithLivePreviewOptions {

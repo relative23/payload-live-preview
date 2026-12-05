@@ -71,10 +71,11 @@ export const TREE_SHAKING_FIXTURES: readonly Fixture[] = [
     why: 'the keyed morph alone: the browser entry gives a bundler the morph without the client',
   },
   {
+    // 2026-12-05, the refusal of another copy's context is named: +185 B gzip; reserve kept.
     from: 'payload-live-preview/nextjs',
     symbol: 'createLivePreviewMiddleware',
     use: 'export const out = createLivePreviewMiddleware({});',
-    gzip: 63_640,
+    gzip: 63_825,
     why: 'the Next.js middleware without the fragment endpoint: ~2.4 KB gzip less than the whole entry, so a project that registers no fragment ships none of it. It does carry the bootstrap source, because delivery is decided where the script body is built',
   },
   {

@@ -20,9 +20,9 @@
     "vitest.stryker.config.ts"
   ],
   "totals": {
-    "files": 550,
-    "suites": 1067,
-    "tests": 4866,
+    "files": 552,
+    "suites": 1069,
+    "tests": 4877,
     "benchmarks": 12
   },
   "groups": {
@@ -63,9 +63,9 @@
       "benchmarks": 0
     },
     "unit": {
-      "files": 447,
-      "suites": 956,
-      "tests": 4435,
+      "files": 449,
+      "suites": 958,
+      "tests": 4446,
       "benchmarks": 0
     }
   },
@@ -967,6 +967,13 @@
       "benchmarks": 0
     },
     {
+      "path": "tests/unit/adapters/nextjs-config-types.test.ts",
+      "group": "unit",
+      "suites": 1,
+      "tests": 4,
+      "benchmarks": 0
+    },
+    {
       "path": "tests/unit/adapters/nextjs-fragments-without-react.test.ts",
       "group": "unit",
       "suites": 1,
@@ -1068,7 +1075,7 @@
       "path": "tests/unit/adapters/policy-authorization.test.ts",
       "group": "unit",
       "suites": 4,
-      "tests": 28,
+      "tests": 30,
       "benchmarks": 0
     },
     {
@@ -3435,6 +3442,13 @@
       "group": "unit",
       "suites": 1,
       "tests": 4,
+      "benchmarks": 0
+    },
+    {
+      "path": "tests/unit/quality/package-source-maps.test.ts",
+      "group": "unit",
+      "suites": 1,
+      "tests": 5,
       "benchmarks": 0
     },
     {

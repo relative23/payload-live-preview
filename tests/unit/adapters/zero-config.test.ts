@@ -315,7 +315,7 @@ describe('withLivePreview for Next.js', () => {
     expect(config.allowedDevOrigins).toEqual(['admin.example.com', 'other.example.com']);
   });
 
-  it('appends to an existing headers() instead of replacing it', async () => {
+  it('appends to an existing headers() instead of replacing it', () => {
     const existing: NextHeaderRule = {
       source: '/(.*)',
       headers: [{ key: 'X-Frame-Options', value: 'DENY' }],
@@ -323,7 +323,7 @@ describe('withLivePreview for Next.js', () => {
 
     const config = withLivePreview({ headers: () => [existing] }, { allowedOrigins: [ADMIN] });
 
-    const rules = (await config.headers?.()) ?? [];
+    const rules = config.headers();
     expect(rules[0]).toBe(existing);
     expect(rules).toHaveLength(4);
   });

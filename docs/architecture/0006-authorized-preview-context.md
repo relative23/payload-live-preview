@@ -450,3 +450,24 @@ the `serverURL` Payload is configured with. The addendum of 2026-10-30 no
 longer applies: nothing is remembered between requests, and no request with
 the cookie alone is sent once a minute. `payloadHeaders` always holds the
 cookie and the origin.
+
+## Addendum (2026-12-05): the refusal of another copy's context is named
+
+The addendum of 2026-11-27 lists two copies of the package in one process as
+what the list does not survive. Nuxt's dev server is such a process (measured
+on Nuxt 4.7.1 with 3.0.0-rc.7): it bundles the package and loads a workspace
+package beside the bundle, and a hook module that reaches
+`authorizePreviewRequest()` through that package hands the adapter a context
+of the second copy. The adapter refused it as `'invalid'`, the outcome of a
+credential that failed, and nothing told the two apart.
+
+The refusal stays. Where the object that is refused has the hidden
+`payloadHeaders` that only `createAuthorizedPreviewContext()` writes, the
+adapter warns once per process in development that the context is another
+copy's, and what to do (`src/adapters/shared/authorize-hook.ts`). That
+property is not a mark: it is read after the list has refused the object, it
+changes no outcome, and a copy, a spread and a JSON round trip do not keep it.
+An object built by hand with it gets the warning and the same refusal. An
+object that cannot be read, a proxy whose trap throws, gets the refusal and no
+warning: the look is the one read the refusal did not need, so a look that
+fails is no look.
