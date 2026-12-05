@@ -36,24 +36,27 @@ export const TREE_SHAKING_FIXTURES: readonly Fixture[] = [
     why: 'the Lexical renderer from the root barrel, on par with payload-live-preview/lexical',
   },
   {
+    // 2026-12-05, the page's coverage is kept between messages: +153 B gzip; reserve kept.
     from: 'payload-live-preview',
     symbol: 'initLivePreview',
     use: 'export const out = initLivePreview({});',
-    gzip: 55_710,
+    gzip: 55_863,
     why: 'the client with its built-in renderers from the root barrel, on par with payload-live-preview/client',
   },
   {
+    // 2026-12-05, the page's coverage is kept between messages: +145 B gzip; reserve kept.
     from: 'payload-live-preview',
     symbol: 'generateInlineScript',
     use: 'export const out = generateInlineScript({});',
-    gzip: 57_530,
+    gzip: 57_675,
     why: 'the generator carries the inline runtime source and nothing of the client',
   },
   {
+    // 2026-12-05, the page's coverage is kept between messages: +162 B gzip; reserve kept.
     from: 'payload-live-preview/client',
     symbol: 'initLivePreview',
     use: 'export const out = initLivePreview({});',
-    gzip: 55_720,
+    gzip: 55_882,
     why: 'the client from the browser entry: the same code, the same size',
   },
   {
@@ -72,10 +75,11 @@ export const TREE_SHAKING_FIXTURES: readonly Fixture[] = [
   },
   {
     // 2026-12-05, the refusal of another copy's context is named: +185 B gzip; reserve kept.
+    // 2026-12-05, the page's coverage is kept between messages: +145 B gzip; reserve kept.
     from: 'payload-live-preview/nextjs',
     symbol: 'createLivePreviewMiddleware',
     use: 'export const out = createLivePreviewMiddleware({});',
-    gzip: 63_825,
+    gzip: 63_970,
     why: 'the Next.js middleware without the fragment endpoint: ~2.4 KB gzip less than the whole entry, so a project that registers no fragment ships none of it. It does carry the bootstrap source, because delivery is decided where the script body is built',
   },
   {

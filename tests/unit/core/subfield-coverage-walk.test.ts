@@ -47,6 +47,29 @@ describe('uncoveredChangedPaths', () => {
     ]);
   });
 
+  it('reads a document without a previous message without serialising any of it', () => {
+    let serialised = 0;
+    const counted = <Value extends object>(value: Value): Value =>
+      Object.defineProperty(value, 'toJSON', {
+        enumerable: false,
+        value: () => {
+          serialised += 1;
+          return {};
+        },
+      });
+    const after = counted({
+      eyebrow: 'E',
+      cta: counted({ label: 'L' }),
+      rows: counted([counted({ title: 'T', note: 'N' })]),
+    });
+    const bound = coverage(['hero.eyebrow', 'hero.rows.0.title']);
+    expect(paths(uncoveredChangedPaths('hero', undefined, after, bound))).toEqual([
+      'hero.cta',
+      'hero.rows.0.note',
+    ]);
+    expect(serialised).toBe(0);
+  });
+
   it('counts a change of shape as a change of the whole path', () => {
     const bound = coverage(['hero.a']);
     expect(paths(uncoveredChangedPaths('hero', [], { a: 1 }, bound))).toEqual(['hero']);
@@ -179,6 +202,11 @@ describe('pathChanged', () => {
     const after = { layout: [{ heading: 'Menu of the day' }, { note: 'Saved', media: 2 }] };
     expect(pathChanged('layout.1.note', before, after)).toBe(false);
     expect(pathChanged('layout.0.heading', before, after)).toBe(true);
+  });
+
+  it('counts a path neither message has as unchanged', () => {
+    expect(pathChanged('layout.5.note', before, before)).toBe(false);
+    expect(pathChanged('missing.path', {}, {})).toBe(false);
   });
 
   it('counts a path that appears or goes away as changed, and population as none', () => {

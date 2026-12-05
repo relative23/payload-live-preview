@@ -20,17 +20,17 @@
     "vitest.stryker.config.ts"
   ],
   "totals": {
-    "files": 552,
-    "suites": 1069,
-    "tests": 4877,
-    "benchmarks": 12
+    "files": 553,
+    "suites": 1071,
+    "tests": 4885,
+    "benchmarks": 13
   },
   "groups": {
     "benchmarks": {
-      "files": 3,
-      "suites": 10,
+      "files": 4,
+      "suites": 11,
       "tests": 0,
-      "benchmarks": 12
+      "benchmarks": 13
     },
     "browser-bench": {
       "files": 1,
@@ -64,8 +64,8 @@
     },
     "unit": {
       "files": 449,
-      "suites": 958,
-      "tests": 4446,
+      "suites": 959,
+      "tests": 4454,
       "benchmarks": 0
     }
   },
@@ -76,6 +76,13 @@
       "suites": 8,
       "tests": 0,
       "benchmarks": 10
+    },
+    {
+      "path": "tests/benchmarks/one-message.bench.ts",
+      "group": "benchmarks",
+      "suites": 1,
+      "tests": 0,
+      "benchmarks": 1
     },
     {
       "path": "tests/benchmarks/revision-pipeline.bench.ts",
@@ -2209,7 +2216,7 @@
       "path": "tests/unit/core/subfield-coverage-walk.test.ts",
       "group": "unit",
       "suites": 4,
-      "tests": 16,
+      "tests": 18,
       "benchmarks": 0
     },
     {
@@ -2236,8 +2243,8 @@
     {
       "path": "tests/unit/core/unbound-fields.test.ts",
       "group": "unit",
-      "suites": 7,
-      "tests": 16,
+      "suites": 8,
+      "tests": 22,
       "benchmarks": 0
     },
     {
