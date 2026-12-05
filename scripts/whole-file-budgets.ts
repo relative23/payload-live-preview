@@ -62,7 +62,8 @@ export const WHOLE_FILE_ROWS: readonly WholeFileRow[] = [
     entry: 'client.js',
     symbol: 'initLivePreview',
     // 2026-12-05, the page's coverage is kept between messages: +364 B; reserve kept.
-    raw: 175_089,
+    // 2026-12-05, the paths above a name are built on first use: +35 B; reserve kept.
+    raw: 175_124,
     why: 'the client with its renderers: what it needs, and not what the entry exports beside it',
   },
 ];
