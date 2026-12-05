@@ -16,7 +16,7 @@ sanitizer, or Lexical renderer.
 | `lexicalToHtml` — 30 paragraphs with links        |       860 | 1.164 ms |
 | `sanitizeHtml` — ~2 KB mixed document             |       594 | 1.684 ms |
 | Ordered async token pipeline — 1,000 messages     |       464 | 2.157 ms |
-| `ElementCache.buildFromRoot` — 300 bound elements |       198 | 5.059 ms |
+| `ElementCache.buildFromRoot` — 300 bound elements |       826 | 1.210 ms |
 
 A single row moves between runs on this machine. Over the three runs
 `sanitizeHtml` measured 577 to 657 ops/sec and `lexicalToHtml` 814 to 921, and
@@ -24,19 +24,20 @@ on earlier days the no-listener row has measured anything from 385,367 to
 784,553. Re-measure a row that moved before reading it as a regression.
 
 2.5.1 was measured in turn with 3.0.0-rc.8, run by run. Three things differ by
-more than the runs do: the cache row (5.1 ms against 6.9 ms), the token pipeline
+more than the runs do: the cache row (1.2 ms against 2.8 ms), the token pipeline
 (2.2 ms against 3.0 ms), and the structural apply further down (0.6 to 0.8 ms
 against 1.0 to 1.2 ms). Every other row is within the other line's runs.
 
-The cache row's sample builds its page first. jsdom parses the markup of the
-100 sections in about 3.0 ms, and the cache build takes 1.2 ms of the 5.1
-(2.5.1: 3.0 ms of the 6.9). The same file holds two larger cases, 1,000 and
-5,000 flat bindings, which this page does not list, and since the lockfile
-took parse5 8.1.1 on 2026-11-25 they time the parser: under jsdom 29.1.1 that
-release sets `innerHTML` in quadratic time over the siblings (5,000 `<span>`s:
-about 350 ms, against about 48 ms with parse5 8.0.1, the package's code not
-involved). The 5,000-binding case reads 338 ms, of which the cache build is
-about 17 ms (2.5.1, on the same page: about 36 ms).
+Since 2026-12-05 the cache row's sample is the build alone. Until then it built
+its page as well, and jsdom's parse of the markup was most of it: about 3.0 ms
+of the 5.1 ms the old sample read that day, so the row's earlier figures
+(7.8 ms on 2026-11-02) are not this row's. The same file holds two larger
+cases this page does not list, 1,000 and 5,000 flat bindings: 3.5 ms and
+19.9 ms (2.5.1: 7.9 ms and 40.6 ms). With the page built inside the sample the
+larger one read 338 ms, and that was the parser: since the lockfile took
+parse5 8.1.1 on 2026-11-25, jsdom 29.1.1 sets `innerHTML` in quadratic time
+over the siblings (5,000 `<span>`s: about 350 ms, against about 48 ms with
+parse5 8.0.1, the package's code not involved).
 
 `sanitizeHtml` parses markup it rewrote a second time, to confirm that its
 output settled (ADR 0016, addendum of 2026-10-02). This document is one the
