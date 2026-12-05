@@ -38,28 +38,31 @@ export const TREE_SHAKING_FIXTURES: readonly Fixture[] = [
   {
     // 2026-12-05, the page's coverage is kept between messages: +153 B gzip; reserve kept.
     // 2026-12-05, the paths above a name are built on first use: +17 B gzip; reserve kept.
+    // 2026-12-05, a path's segments and a binding's format text are kept between messages: +94 B gzip; reserve kept.
     from: 'payload-live-preview',
     symbol: 'initLivePreview',
     use: 'export const out = initLivePreview({});',
-    gzip: 55_880,
+    gzip: 55_974,
     why: 'the client with its built-in renderers from the root barrel, on par with payload-live-preview/client',
   },
   {
     // 2026-12-05, the page's coverage is kept between messages: +145 B gzip; reserve kept.
     // 2026-12-05, the paths above a name are built on first use: +24 B gzip; reserve kept.
+    // 2026-12-05, a path's segments and a binding's format text are kept between messages: +88 B gzip; reserve kept.
     from: 'payload-live-preview',
     symbol: 'generateInlineScript',
     use: 'export const out = generateInlineScript({});',
-    gzip: 57_699,
+    gzip: 57_787,
     why: 'the generator carries the inline runtime source and nothing of the client',
   },
   {
     // 2026-12-05, the page's coverage is kept between messages: +162 B gzip; reserve kept.
     // 2026-12-05, the paths above a name are built on first use: +15 B gzip; reserve kept.
+    // 2026-12-05, a path's segments and a binding's format text are kept between messages: +81 B gzip; reserve kept.
     from: 'payload-live-preview/client',
     symbol: 'initLivePreview',
     use: 'export const out = initLivePreview({});',
-    gzip: 55_897,
+    gzip: 55_978,
     why: 'the client from the browser entry: the same code, the same size',
   },
   {
@@ -80,10 +83,11 @@ export const TREE_SHAKING_FIXTURES: readonly Fixture[] = [
     // 2026-12-05, the refusal of another copy's context is named: +185 B gzip; reserve kept.
     // 2026-12-05, the page's coverage is kept between messages: +145 B gzip; reserve kept.
     // 2026-12-05, the paths above a name are built on first use: +25 B gzip; reserve kept.
+    // 2026-12-05, a path's segments and a binding's format text are kept between messages: +89 B gzip; reserve kept.
     from: 'payload-live-preview/nextjs',
     symbol: 'createLivePreviewMiddleware',
     use: 'export const out = createLivePreviewMiddleware({});',
-    gzip: 63_995,
+    gzip: 64_084,
     why: 'the Next.js middleware without the fragment endpoint: ~2.4 KB gzip less than the whole entry, so a project that registers no fragment ships none of it. It does carry the bootstrap source, because delivery is decided where the script body is built',
   },
   {

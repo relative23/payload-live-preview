@@ -4,10 +4,24 @@
  * question one step later, because the siblings are part of the answer.
  */
 
+import { lruSet } from '../lru';
 import type { CachedElement } from '../types';
 import { valueIdentity } from './value-identity';
 
 const BLOCKED_KEYS: ReadonlySet<string> = new Set(['__proto__', 'prototype', 'constructor']);
+
+/** More paths than a page binds; past it the oldest leave and cost one split when they return. */
+const KEPT_PATHS = 20_000;
+const segmentsByPath = new Map<string, readonly string[]>();
+
+/**
+ * The segments of a dotted path, split once and kept: a message reads every
+ * binding below the field that changed, and a page names the same paths from
+ * one message to the next.
+ */
+export function pathSegments(path: string): readonly string[] {
+  return segmentsByPath.get(path) ?? lruSet(segmentsByPath, path, path.split('.'), KEPT_PATHS);
+}
 
 /**
  * Resolve a dotted field path, preferring a `_<locale>` suffix when one is
@@ -29,7 +43,7 @@ export function resolveFieldValue(
   if (path.includes('.')) {
     let current: unknown = fields;
     let resolved = true;
-    for (const segment of path.split('.')) {
+    for (const segment of pathSegments(path)) {
       if (BLOCKED_KEYS.has(segment) || current === null || typeof current !== 'object') {
         resolved = false;
         break;
@@ -84,9 +98,8 @@ export function bindingIdentity(
   const own = valueIdentity(value);
   if (own === undefined) return undefined;
   const siblings = [target.hrefField, target.srcField, target.altField];
-  // The same 12.34 is a new write under `number:2` or `de-DE`. JSON keeps the
-  // two apart from each other and from the value, whatever they contain.
-  let combined = JSON.stringify([target.format, target.locale ?? locale]) + own;
+  // The same 12.34 is a new write under `number:2` or `de-DE`.
+  let combined = writtenAs(target.format, target.locale ?? locale) + own;
   for (const sibling of siblings) {
     if (sibling === undefined || sibling.length === 0) continue;
     const resolved = bindingValue(fields, target, sibling, locale);
@@ -95,4 +108,22 @@ export function bindingIdentity(
     combined += `|${sibling}=${identity}`;
   }
   return combined;
+}
+
+let keptFormat: string | undefined;
+let keptLocale: string | undefined;
+let keptWrittenAs = JSON.stringify([keptFormat, keptLocale]);
+
+/**
+ * A format and a locale as one text. JSON keeps the two apart from each other
+ * and from the value, whatever they contain; the text of the last pair is
+ * kept, because most bindings of a message share both.
+ */
+function writtenAs(format: string | undefined, locale: string | undefined): string {
+  if (format !== keptFormat || locale !== keptLocale) {
+    keptFormat = format;
+    keptLocale = locale;
+    keptWrittenAs = JSON.stringify([format, locale]);
+  }
+  return keptWrittenAs;
 }

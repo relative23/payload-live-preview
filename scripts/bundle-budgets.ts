@@ -15,6 +15,8 @@
 // 45_470 gzip / 39_554 brotli (+350 / +139 / +124 vs the parent's build); reserves unchanged.
 // 2026-12-05 (the paths above a name are built on first use): measured 143_157 raw /
 // 45_492 gzip / 39_551 brotli (+32 / +22 / 0); reserves unchanged.
-export const INLINE_BUDGET = { raw: 143_172, gzip: 45_511, brotli: 39_675 } as const;
+// 2026-12-05 (a path's segments and a binding's format text are kept between messages):
+// measured 143_311 raw / 45_567 gzip / 39_607 brotli (+154 / +75 / +56); reserves unchanged.
+export const INLINE_BUDGET = { raw: 143_326, gzip: 45_586, brotli: 39_731 } as const;
 
 export { INLINE_FRAGMENT_BUDGET, INLINE_ROUTE_BUDGET } from './bundle-prelude-budgets';

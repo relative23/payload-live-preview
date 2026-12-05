@@ -22,7 +22,7 @@
   "totals": {
     "files": 553,
     "suites": 1071,
-    "tests": 4885,
+    "tests": 4886,
     "benchmarks": 13
   },
   "groups": {
@@ -65,7 +65,7 @@
     "unit": {
       "files": 449,
       "suites": 959,
-      "tests": 4454,
+      "tests": 4455,
       "benchmarks": 0
     }
   },
@@ -1481,7 +1481,7 @@
       "path": "tests/unit/core/field-value.test.ts",
       "group": "unit",
       "suites": 2,
-      "tests": 4,
+      "tests": 5,
       "benchmarks": 0
     },
     {

@@ -47,6 +47,14 @@ describe('bindingIdentity', () => {
   });
   const fields = { price: 12.34 };
 
+  it('writes a binding without a format or a locale alike before and after another pair', () => {
+    expect(bindingIdentity(binding(), 12.34, fields, undefined)).toBe('[null,null]n:12.34');
+    expect(bindingIdentity(binding({ format: 'number:2' }), 12.34, fields, 'de-DE')).toBe(
+      '["number:2","de-DE"]n:12.34',
+    );
+    expect(bindingIdentity(binding(), 12.34, fields, undefined)).toBe('[null,null]n:12.34');
+  });
+
   it.each([
     ['the format', { format: 'number:0' }, { format: 'number:2' }, undefined, undefined],
     ['the own locale', { locale: 'en-GB' }, { locale: 'de-DE' }, undefined, undefined],
