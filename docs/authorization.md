@@ -204,6 +204,49 @@ serialize their options into the build, so they take the hook by module
 reference: `authorizePreviewModule` names a server module whose default export
 it is ([ADR 0024](architecture/0024-authorization-by-module-reference.md)).
 
+### A context from a second copy of the package
+
+A context counts only in the copy of the package that verified it. Where the
+hook hands back one that another copy made, the adapter refuses the request as
+`'invalid'`, as it refuses a copy made by hand, and in development it warns
+once per process that `authorizePreview` answered with a context another copy
+of payload-live-preview made. Two copies are in one process where two versions
+are installed, or where a bundler takes the package into its bundle and loads
+beside it a file that imports the package again.
+
+Nuxt's dev server does the second (measured on Nuxt 4.7.1): it bundles the
+package with the app's own server files and loads a workspace package from
+outside that bundle. A hook module that reaches `authorizePreviewRequest()`
+through such a package gets its context from the second copy. Call it in the
+hook module itself:
+
+```ts
+// server/utils/live-preview-auth.ts
+import { authorizePreviewRequest, type PreviewRequestLike } from 'payload-live-preview/server';
+
+export default (request: PreviewRequestLike) =>
+  authorizePreviewRequest(request, {
+    type: 'payload-session',
+    serverURL: process.env.PUBLIC_PAYLOAD_ADMIN_ORIGIN!,
+  });
+```
+
+or name the workspace package's folder to Nitro, which then bundles it with the
+rest:
+
+```ts
+// nuxt.config.ts
+import { fileURLToPath } from 'node:url';
+
+export default defineNuxtConfig({
+  nitro: {
+    externals: { inline: [fileURLToPath(new URL('../../packages/shared', import.meta.url))] },
+  },
+});
+```
+
+`build.transpile` with the package's name does not do this.
+
 ## Draft documents on first load
 
 The initial render is the server's job. `definePreview()` binds origin, route

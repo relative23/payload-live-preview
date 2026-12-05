@@ -179,7 +179,7 @@ size.
 | `initLivePreview` from `payload-live-preview/client`             | 55,720 B     |
 | `lexicalToHtml` from `payload-live-preview/lexical`              | 6,420 B      |
 | `morphElement` from `payload-live-preview/client`                | 1,515 B      |
-| `createLivePreviewMiddleware` from `payload-live-preview/nextjs` | 63,640 B     |
+| `createLivePreviewMiddleware` from `payload-live-preview/nextjs` | 63,810 B     |
 | `useLivePreviewDocument` from `payload-live-preview/react`       | 6,383 B      |
 | `useLivePreviewDocument` from `payload-live-preview/vue`         | 6,270 B      |
 | `PluginManager` from `payload-live-preview/client`               | 3,299 B      |

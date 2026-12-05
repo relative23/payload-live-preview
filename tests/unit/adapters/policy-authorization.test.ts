@@ -110,6 +110,65 @@ describe('decide — with an authorizePreview hook', () => {
     }
   });
 
+  it('refuses a context another copy of the package made, and says once which case this is', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    // A second instance of the module graph, as a bundle and a file loaded beside it hold one each.
+    vi.resetModules();
+    const other = await import('@security/preview-authorization');
+    const verdict = await other.authorizePreviewRequest(request(), {
+      type: 'verifier',
+      verify: () => ({ subject: 'editor' }),
+    });
+    if (!verdict.authorized) throw new Error('expected authorization');
+
+    for (const answer of [verdict.context, verdict]) {
+      const decision = await createPreviewPolicy(options).decide(request(INTENT), {
+        authorize: () => answer,
+      });
+      expect(decision).toMatchObject({
+        authorization: null,
+        outcome: 'invalid',
+        inject: false,
+        cspMode: false,
+        exposeNonce: false,
+      });
+    }
+    expect(warn.mock.calls).toEqual([
+      [
+        '[payload-live-preview] `authorizePreview` answered with a context that another copy of ' +
+          "payload-live-preview made, and this copy refused it as 'invalid': a context counts only " +
+          'where it was verified. Call `authorizePreviewRequest()` in a module the app bundles ' +
+          'itself, not through a package its bundler leaves outside (docs/authorization.md).',
+      ],
+    ]);
+  });
+
+  it('names no second copy for a look-alike made by hand, a refusal or nothing', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const context = await realContext();
+    const shown = Object.defineProperty({ ...context }, 'payloadHeaders', {
+      value: {},
+      enumerable: true,
+    });
+    const answers: unknown[] = [
+      null,
+      undefined,
+      true,
+      { ...context },
+      shown,
+      { authorized: true, outcome: 'authorized', context: null },
+      { authorized: true, outcome: 'authorized', context: { ...context } },
+      { authorized: false, outcome: 'expired', context: null },
+    ];
+    for (const answer of answers) {
+      const decision = await createPreviewPolicy(options).decide(request(INTENT), {
+        authorize: () => answer as PreviewAuthorizationHookResult,
+      });
+      expect(decision.authorization, JSON.stringify(answer)).toBeNull();
+    }
+    expect(warn).not.toHaveBeenCalled();
+  });
+
   it('treats a throwing hook as unavailable, never as authorized', async () => {
     const decision = await createPreviewPolicy(options).decide(request(INTENT), {
       authorize: () => Promise.reject(new Error('idp down')),

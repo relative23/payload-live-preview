@@ -22,7 +22,7 @@
   "totals": {
     "files": 552,
     "suites": 1069,
-    "tests": 4873,
+    "tests": 4875,
     "benchmarks": 12
   },
   "groups": {
@@ -65,7 +65,7 @@
     "unit": {
       "files": 449,
       "suites": 958,
-      "tests": 4442,
+      "tests": 4444,
       "benchmarks": 0
     }
   },
@@ -1075,7 +1075,7 @@
       "path": "tests/unit/adapters/policy-authorization.test.ts",
       "group": "unit",
       "suites": 4,
-      "tests": 28,
+      "tests": 30,
       "benchmarks": 0
     },
     {

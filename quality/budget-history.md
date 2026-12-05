@@ -3,6 +3,11 @@
 Chronological ledger of why each inline, package-entry, tree-shaking, and whole-file byte budget moved.
 Moved out of the TypeScript budget modules on 2026-12-02 (`v3.0.0-rc.6`) so contributors never hit ESLint's 600-line file cap when recording a new budget change.
 
+## 2026-12-05 (the refusal of another copy's context is named)
+
+- **Adapter entries (`scripts/entry-budgets.ts`):** `src/adapters/shared/authorize-hook.ts` warns once where the hook hands back a context of another copy of the package, and brings `runtime/types/dev-warning.ts` into the one closure that did not hold it. Measured with Node 24.22.3 against the rows of the entry below (raw / gzip / brotli): `adapters/astro/index.js` `+498 / +194 / +152` (`233_548 / 73_764 / 61_802`), `adapters/astro/middleware-entry.js` `+900 / +343 / +217` (`207_100 / 65_138 / 54_617`), `adapters/nextjs/index.js` `+498 / +186 / +111` (`225_158 / 71_317 / 59_531`), `adapters/nuxt/index.js` `+498 / +203 / +154` (`229_583 / 72_728 / 60_804`), `adapters/sveltekit/index.js` `+498 / +182 / +152` (`228_233 / 72_212 / 60_352`), `ALL_JAVASCRIPT_BUDGET` `+530 / +222 / +180` (`576_670 / 207_860 / 180_630`). With the entry below, each row stands at main `9d77797d`'s budget plus the difference measured between two builds stamped with that one commit, and keeps the reserve it had.
+- **Tree-shaking (`scripts/tree-shaking-budgets.ts`):** `createLivePreviewMiddleware` from `payload-live-preview/nextjs` `+170 B gzip` (`63_640 → 63_810`), the same warning; `docs/benchmarks.md` follows. No other row moves.
+
 ## 2026-12-05 (`withLivePreview()` takes a config annotated with Next's `NextConfig`)
 
 - **Next.js entry (`scripts/entry-budgets.ts`):** the wrapper hands back a list where the config's own `headers()` returns a list, and a promise where that returns one, in place of an `async` function. Measured against main `9d77797d` with Node 24.22.3: `adapters/nextjs/index.js` `+40 raw / +11 gzip` (`224_620 / 71_120 → 224_660 / 71_131`), `ALL_JAVASCRIPT_BUDGET` `+40 raw / +18 gzip` (`576_100 / 207_620 → 576_140 / 207_638`). Brotli stays where it is: rows whose raw size did not change moved by up to 21 B with the commit the build is stamped with, and the Next.js row's 78 B are inside its reserve.
