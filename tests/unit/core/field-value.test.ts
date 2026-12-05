@@ -3,7 +3,7 @@
  * `bindingIdentity`: what makes two writes of one binding the same write.
  */
 
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { bindingIdentity, bindingValue } from '@core/update/field-value';
 import type { CachedElement } from '@core/types';
 
@@ -65,6 +65,18 @@ describe('bindingIdentity', () => {
     expect(first).toBeDefined();
     expect(second).toBeDefined();
     expect(first).not.toBe(second);
+  });
+
+  it('serialises a format and a locale once for neighbours that share them', () => {
+    const stringify = vi.spyOn(JSON, 'stringify');
+    try {
+      bindingIdentity(binding({ format: 'number:1' }), 12.34, fields, 'it-IT');
+      expect(stringify).toHaveBeenCalledTimes(1);
+      bindingIdentity(binding({ format: 'number:1' }), 56.78, fields, 'it-IT');
+      expect(stringify).toHaveBeenCalledTimes(1);
+    } finally {
+      stringify.mockRestore();
+    }
   });
 
   it('ignores the message locale for a binding that names its own', () => {
