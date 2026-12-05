@@ -3,6 +3,10 @@
 Chronological ledger of why each inline, package-entry, tree-shaking, and whole-file byte budget moved.
 Moved out of the TypeScript budget modules on 2026-12-02 (`v3.0.0-rc.6`) so contributors never hit ESLint's 600-line file cap when recording a new budget change.
 
+## 2026-12-05 (`withLivePreview()` takes a config annotated with Next's `NextConfig`)
+
+- **Next.js entry (`scripts/entry-budgets.ts`):** the wrapper hands back a list where the config's own `headers()` returns a list, and a promise where that returns one, in place of an `async` function. Measured against main `9d77797d` with Node 24.22.3: `adapters/nextjs/index.js` `+40 raw / +11 gzip` (`224_620 / 71_120 → 224_660 / 71_131`), `ALL_JAVASCRIPT_BUDGET` `+40 raw / +18 gzip` (`576_100 / 207_620 → 576_140 / 207_638`). Brotli stays where it is: rows whose raw size did not change moved by up to 21 B with the commit the build is stamped with, and the Next.js row's 78 B are inside its reserve.
+
 ## 2026-12-03 (`v3.0.0-rc.6`, `@vitejs/plugin-vue` 6.1+ Rollup environment shim)
 
 - **Nuxt module (`scripts/entry-budgets.ts`):** `adapters/nuxt/module.js` rises `+409 raw / +166 gzip / +169 brotli` (`5_106 / 2_083 / 1_963 → 5_515 / 2_249 / 2_132`; `ALL_JAVASCRIPT_BUDGET` `573_970 / 206_900 / 179_700 → 574_379 / 207_074 / 179_879`) to wrap `load` and `transform` in `fragmentComponentPlugins()` with a Rollup `this.environment` context shim for `@vitejs/plugin-vue@6.1.1+` inside Nitro.

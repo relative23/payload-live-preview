@@ -20,9 +20,9 @@
     "vitest.stryker.config.ts"
   ],
   "totals": {
-    "files": 551,
-    "suites": 1068,
-    "tests": 4869,
+    "files": 552,
+    "suites": 1069,
+    "tests": 4873,
     "benchmarks": 12
   },
   "groups": {
@@ -63,9 +63,9 @@
       "benchmarks": 0
     },
     "unit": {
-      "files": 448,
-      "suites": 957,
-      "tests": 4438,
+      "files": 449,
+      "suites": 958,
+      "tests": 4442,
       "benchmarks": 0
     }
   },
@@ -964,6 +964,13 @@
       "group": "unit",
       "suites": 1,
       "tests": 1,
+      "benchmarks": 0
+    },
+    {
+      "path": "tests/unit/adapters/nextjs-config-types.test.ts",
+      "group": "unit",
+      "suites": 1,
+      "tests": 4,
       "benchmarks": 0
     },
     {

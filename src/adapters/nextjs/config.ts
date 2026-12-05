@@ -36,10 +36,11 @@ export interface NextConfigLike {
 export interface NextHeaderRule {
   readonly source: string;
   readonly headers: readonly { readonly key: string; readonly value: string }[];
+  // Next's own rule matches a host too, a condition that has a `value` and no `key`.
   readonly has?: readonly {
     readonly type: string;
-    readonly key: string;
-    readonly value?: string;
+    readonly key?: string | undefined;
+    readonly value?: string | undefined;
   }[];
   readonly [option: string]: unknown;
 }
@@ -86,15 +87,23 @@ export function previewHeaderRules(options: WithLivePreviewOptions): readonly Ne
 /**
  * ```ts
  * // next.config.ts
+ * const nextConfig: NextConfig = { reactStrictMode: true };
+ *
  * export default withLivePreview(nextConfig, {
  *   allowedOrigins: [process.env.NEXT_PUBLIC_PAYLOAD_URL!],
  * });
  * ```
+ *
+ * The result has the type of the config that went in, so a `NextConfig` stays one. The
+ * parameter names the two options read here and leaves the rest to `Config`: Next's
+ * `NextConfig` is an interface, and an interface is never assignable to a type with an index
+ * signature, which is what `NextConfigLike` is. At run time the result always has a
+ * `headers()`, also where the config that went in had none.
  */
-export function withLivePreview(
-  nextConfig: NextConfigLike,
+export function withLivePreview<Config extends object>(
+  nextConfig: Config & Pick<NextConfigLike, 'allowedDevOrigins' | 'headers'>,
   options: WithLivePreviewOptions,
-): NextConfigLike {
+): Config {
   if (options.allowedOrigins.length === 0) {
     throw new Error(
       'payload-live-preview: withLivePreview() needs at least one admin origin in ' +
@@ -117,6 +126,11 @@ export function withLivePreview(
   return {
     ...nextConfig,
     ...(devOrigins === undefined ? {} : { allowedDevOrigins: [...new Set(devOrigins)] }),
-    headers: async () => [...(await (existingHeaders?.() ?? [])), ...rules],
+    // A promise where the config's own `headers()` hands one back and a list where it hands back
+    // a list, so the result is what `Config` says it is. Next awaits either.
+    headers: () => {
+      const own = existingHeaders?.() ?? [];
+      return 'then' in own ? own.then((existing) => [...existing, ...rules]) : [...own, ...rules];
+    },
   };
 }
