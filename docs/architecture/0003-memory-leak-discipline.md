@@ -55,8 +55,9 @@ Module-scoped lookup caches use an LRU bound, never an unbounded `Map`. Today th
 - `@core/intl-cache` — bounded to 64 entries by default, adjustable via `setIntlCacheLimit`. The cache stores pure values (`Intl.NumberFormat`, `Intl.DateTimeFormat`) keyed by `(locale, options)` so module-scoped sharing is safe.
 - `@core/template-sanitize` — the per-template sanitizer options are memoised in a map bounded to `TEMPLATE_CACHE_LIMIT` (64). A nested template is interpolated with its parent's, so an outer value that lands in it mints a key per item and per keystroke; without the bound the page would keep every one.
 - `@core/lru` — the `lruGet`/`lruSet`/`lruTrim` helpers both caches share. Functions over the caller's `Map` rather than a class: the minifier shortens function names but not property names, so the class form measured larger in the inline bundle.
+- `@core/update/field-value` — the segments of a dotted field path are kept in a map bounded to 20,000 paths, written through `lruSet`. **Its hits are not touched**, so the oldest path leaves first whether or not it was read since. The map is read for every binding below a changed field on every message, and a touch on each hit measured 8 to 14 % of a message on a page of nested blocks (2026-12-06, jsdom, 312 to 5,012 bindings). What the order costs is one split for a path that returns, and only once a session has named more than 20,000 paths.
 
-When adding a new cache, copy that pattern — including a test that asserts the LRU eviction policy.
+When adding a new cache, copy that pattern — including a test that asserts the eviction policy. A cache that leaves the touch out says so here, with the measurement.
 
 ### 4. Listeners on `EventEmitter` are owned, not orphaned
 

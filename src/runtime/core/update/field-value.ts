@@ -10,7 +10,11 @@ import { valueIdentity } from './value-identity';
 
 const BLOCKED_KEYS: ReadonlySet<string> = new Set(['__proto__', 'prototype', 'constructor']);
 
-/** More paths than a page binds; past it the oldest leave and cost one split when they return. */
+/**
+ * More paths than a page binds. Past it the oldest leave first, read since or
+ * not, and cost one split when they return. A hit is not touched (ADR 0003
+ * §3): every binding below a changed field reads the map on every message.
+ */
 const KEPT_PATHS = 20_000;
 const segmentsByPath = new Map<string, readonly string[]>();
 
