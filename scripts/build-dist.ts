@@ -90,7 +90,9 @@ const DIRECTIVES = new Map<string, string>(
  * nothing else is preserved — a preserved internal name costs bytes in every
  * consumer bundle. Pure annotations survive so a consumer's bundler can drop
  * what it does not import. The original source map is supplied as input so
- * every published artefact still maps back to TypeScript, and a module
+ * every published artefact still maps back to TypeScript, with the text of the
+ * sources it names: `src` is not in the archive, and a map that names a file
+ * its reader cannot open is reported by every bundler that follows it. A module
  * directive is written back through terser's `preamble`, which shifts that map
  * with it.
  */
@@ -119,6 +121,7 @@ async function compressJavaScript(path: string): Promise<void> {
     sourceMap: {
       content: await readFile(sourceMapPath, 'utf8'),
       filename: basename(path),
+      includeSources: true,
       url: basename(sourceMapPath),
     },
   });

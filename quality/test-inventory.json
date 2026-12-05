@@ -20,9 +20,9 @@
     "vitest.stryker.config.ts"
   ],
   "totals": {
-    "files": 550,
-    "suites": 1067,
-    "tests": 4866,
+    "files": 551,
+    "suites": 1068,
+    "tests": 4869,
     "benchmarks": 12
   },
   "groups": {
@@ -63,9 +63,9 @@
       "benchmarks": 0
     },
     "unit": {
-      "files": 447,
-      "suites": 956,
-      "tests": 4435,
+      "files": 448,
+      "suites": 957,
+      "tests": 4438,
       "benchmarks": 0
     }
   },
@@ -3435,6 +3435,13 @@
       "group": "unit",
       "suites": 1,
       "tests": 4,
+      "benchmarks": 0
+    },
+    {
+      "path": "tests/unit/quality/package-source-maps.test.ts",
+      "group": "unit",
+      "suites": 1,
+      "tests": 3,
       "benchmarks": 0
     },
     {

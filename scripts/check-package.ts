@@ -33,6 +33,7 @@ import {
   findPackedTargetFailures,
 } from './package-smoke-manifest';
 import { findBillOfMaterialsFailures } from './package-smoke-sbom';
+import { findSourceMapSourceFailures } from './package-smoke-source-maps';
 import {
   readReviewedPeerVersion,
   readReviewedTsMorphVersion,
@@ -192,6 +193,7 @@ async function main(): Promise<void> {
     const packageRoot = resolve(consumer, 'node_modules/payload-live-preview');
     // Read in the installed archive: the publish job has the archive and no build of its own.
     failures.push(...(await findBillOfMaterialsFailures(packageRoot, packedFiles)));
+    failures.push(...(await findSourceMapSourceFailures(packageRoot, packedFiles)));
     const manifestValue: unknown = JSON.parse(
       await readFile(resolve(packageRoot, 'package.json'), 'utf8'),
     );
