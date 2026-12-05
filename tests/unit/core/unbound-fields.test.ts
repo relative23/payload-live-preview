@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ElementCache } from '@core/bindings/cache';
 import {
   createNameAddressability,
@@ -117,10 +117,91 @@ describe('declared covers', () => {
     expect(unboundChangedFields(cache, new Set(['seo_de', 'hero']), 'de', false)).toEqual([]);
   });
 
+  it('finds nothing below a path with no name', () => {
+    const cache = cacheOf(
+      '<p data-payload-field="hero.title"></p><i data-payload-covers="seo.note"></i>',
+    );
+    expect(createPathCoverage(cache, false).reachesBelow('')).toBe(false);
+  });
+
   it('cover only for the document their owner names', () => {
     const cache = cacheOf(OWNED('global:b', '<i data-payload-covers="seo"></i>'));
     expect(createPathCoverage(cache, ['global:b']).covers('seo')).toBe(true);
     expect(createPathCoverage(cache, ['global:a']).covers('seo')).toBe(false);
+  });
+});
+
+describe('the coverage kept for a page', () => {
+  const TOUCHED = new Set(['title', 'note']);
+  const SCOPED =
+    OWNED('collection:posts:7', '<h1 data-payload-field="title">t</h1>') +
+    OWNED('global:a', '<p data-payload-field="note">n</p>');
+
+  it('is read from the cache once while the page, the scope and the strategies stay', () => {
+    const cache = cacheOf(
+      '<h1 data-payload-field="title">t</h1><p data-payload-field="hero.eyebrow">e</p>',
+    );
+    const read = vi.spyOn(cache, 'entries');
+    const fields = { title: 't', hero: { eyebrow: 'E', note: 'N' } };
+    const uncovered = [{ path: 'hero.note', value: 'N' }];
+    expect(uncoveredDocumentPaths(cache, fields, undefined, false)).toEqual(uncovered);
+    expect(unboundChangedFields(cache, new Set(['title', 'footer']), undefined, false)).toEqual([
+      'footer',
+    ]);
+    expect(uncoveredDocumentPaths(cache, fields, undefined, false)).toEqual(uncovered);
+    // Once for the names, and once for the bindings that carry a locale of
+    // their own, which `hero` and `footer` ask for: no name covers them whole.
+    expect(read).toHaveBeenCalledTimes(2);
+  });
+
+  it('is read again when the page changed', () => {
+    const cache = cacheOf('<main><h1 data-payload-field="title">t</h1></main>');
+    const touched = new Set(['title', 'slug']);
+    expect(unboundChangedFields(cache, touched, undefined, false)).toEqual(['slug']);
+    const added = document.createElement('p');
+    added.setAttribute('data-payload-field', 'slug');
+    document.querySelector('main')?.append(added);
+    cache.add(added);
+    expect(unboundChangedFields(cache, touched, undefined, false)).toEqual([]);
+    cache.remove(added);
+    expect(unboundChangedFields(cache, touched, undefined, false)).toEqual(['slug']);
+  });
+
+  it('is read again for another scope: a longer one, another of the same length, none, and all', () => {
+    const cache = cacheOf(SCOPED);
+    const unbound = (scope: readonly string[] | null | false): string[] =>
+      unboundChangedFields(cache, TOUCHED, undefined, scope);
+    expect(unbound(['collection:posts'])).toEqual(['title', 'note']);
+    expect(unbound(['collection:posts', 'collection:posts:7'])).toEqual(['note']);
+    expect(unbound(['collection:posts', 'global:a'])).toEqual(['title']);
+    expect(unbound(false)).toEqual([]);
+    expect(unbound(null)).toEqual(['title', 'note']);
+    expect(unbound(['global:a'])).toEqual(['title']);
+    expect(unbound(null)).toEqual(['title', 'note']);
+    expect(unbound(false)).toEqual([]);
+  });
+
+  it('keeps the scope it was asked with, whatever the caller does to its list afterwards', () => {
+    const cache = cacheOf(SCOPED);
+    const scope = ['global:a'];
+    expect(unboundChangedFields(cache, TOUCHED, undefined, scope)).toEqual(['title']);
+    scope[0] = 'collection:posts:7';
+    expect(unboundChangedFields(cache, TOUCHED, undefined, scope)).toEqual(['note']);
+  });
+
+  it('is read again when a strategy is configured that was not, each on its own', () => {
+    const cache = cacheOf(
+      '<section data-payload-fragment="x" data-payload-depends="hero.note"></section>' +
+        '<aside data-payload-strategy="route" data-payload-depends="meta.title"></aside>',
+    );
+    const touched = new Set(['hero', 'meta']);
+    const unbound = (rendering: { fragment?: unknown; route?: unknown }): string[] =>
+      unboundChangedFields(cache, touched, undefined, false, undefined, rendering);
+    expect(unbound({})).toEqual(['hero', 'meta']);
+    expect(unbound({ fragment: {} })).toEqual(['meta']);
+    expect(unbound({ fragment: {}, route: {} })).toEqual([]);
+    expect(unbound({ route: {} })).toEqual(['hero']);
+    expect(unbound({})).toEqual(['hero', 'meta']);
   });
 });
 

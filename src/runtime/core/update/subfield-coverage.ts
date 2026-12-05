@@ -94,6 +94,10 @@ function samePopulation(before: unknown, after: unknown): boolean {
  * counts as changed, as it does for the top-level diff.
  */
 function sameValue(before: unknown, after: unknown): boolean {
+  // Nothing stood there, and only nothing equals it. Said before the
+  // identities: a document read without a previous message has nothing at
+  // every path, and each node would be serialised whole to learn that.
+  if (before === undefined) return after === undefined;
   const identity = valueIdentity(after);
   const previous = valueIdentity(before);
   if (identity !== undefined && identity === previous) return true;

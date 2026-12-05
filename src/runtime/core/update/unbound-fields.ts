@@ -91,30 +91,58 @@ export interface ServerRendering {
   readonly route?: unknown;
 }
 
-/**
- * The page's answer for any path in one update's owner scope: the bound names,
- * the declared covers (ADR 0022) and the fields a boundary or route marker
- * depends on when its strategy is configured, read once, then the same name
- * rule the overlay applies.
- */
-export function createPathCoverage(
+/** What one state of the page answers for one owner scope and one set of strategies. */
+interface PageCoverage {
+  readonly key: string;
+  readonly paths: PathCoverage;
+  /** Built on first use: most fields are answered by `paths`. */
+  localised: Set<string> | undefined;
+}
+
+/** The last coverage read from each cache: a message asks two or three times, and the next one asks the same. */
+const pageCoverages = new WeakMap<ElementCache, PageCoverage>();
+
+function pageCoverage(
   cache: ElementCache,
   ownerKeys: OwnerScope,
   rendering: ServerRendering = {},
-): PathCoverage {
+): PageCoverage {
+  const configured = {
+    fragment: rendering.fragment !== undefined,
+    route: rendering.route !== undefined,
+  };
+  // The cache counts its changes; with the strategies and the scope, that is all the answer depends on.
+  const key = `${String(cache.revision)} ${String(configured.fragment)} ${String(configured.route)} ${JSON.stringify(ownerKeys)}`;
+  const kept = pageCoverages.get(cache);
+  if (kept?.key === key) return kept;
   const inScope = (owner: string | undefined): boolean =>
     ownerKeys === false || isBindingInScope(owner, ownerKeys);
   const names: string[] = [];
   for (const [fieldName, bindings] of cache.entries()) {
     if (bindings.some((binding) => inScope(binding.owner))) names.push(fieldName);
   }
-  const rendered = cache.rendered.filter(
-    (declaration) => rendering[declaration.strategy] !== undefined,
-  );
+  const rendered = cache.rendered.filter((declaration) => configured[declaration.strategy]);
   const covers = [...cache.covers, ...rendered]
     .filter((cover) => inScope(cover.owner))
     .flatMap((cover) => cover.paths);
-  return namePathCoverage(names, covers);
+  const page: PageCoverage = { key, paths: namePathCoverage(names, covers), localised: undefined };
+  pageCoverages.set(cache, page);
+  return page;
+}
+
+/**
+ * The page's answer for any path in one update's owner scope: the bound names,
+ * the declared covers (ADR 0022) and the fields a boundary or route marker
+ * depends on when its strategy is configured, then the same name rule the
+ * overlay applies. Read from the cache once and kept until the cache changes
+ * (its `revision`) or another scope or another set of strategies asks.
+ */
+export function createPathCoverage(
+  cache: ElementCache,
+  ownerKeys: OwnerScope,
+  rendering?: ServerRendering,
+): PathCoverage {
+  return pageCoverage(cache, ownerKeys, rendering).paths;
 }
 
 export function stripLocaleSuffix(name: string, locale: string | undefined): string {
@@ -162,15 +190,19 @@ function namePathCoverage(
 ): PathCoverage {
   const names = new Set(boundNames);
   const covers = [...coverPaths];
-  const anyBelow = (candidates: Iterable<string>, path: string): boolean => {
-    const prefix = `${path}.`;
-    for (const candidate of candidates) if (candidate.startsWith(prefix)) return true;
-    return false;
-  };
+  // Every path that has a name or a cover below it. The declared mode asks
+  // for each group it walks into, and a pass over all names per question is
+  // the page's size times the document's.
+  const above = new Set<string>();
+  for (const candidate of [...names, ...covers]) {
+    for (let dot = candidate.indexOf('.'); dot !== -1; dot = candidate.indexOf('.', dot + 1)) {
+      above.add(candidate.slice(0, dot));
+    }
+  }
   return {
     covers: (path) =>
       names.has(path) || covers.some((cover) => cover === path || path.startsWith(`${cover}.`)),
-    reachesBelow: (path) => anyBelow(names, path) || anyBelow(covers, path),
+    reachesBelow: (path) => above.has(path),
   };
 }
 
@@ -207,8 +239,8 @@ export function createFieldAddressability(
   ownerKeys: OwnerScope,
   rendering?: ServerRendering,
 ): FieldAddressability {
-  const coverage = createPathCoverage(cache, ownerKeys, rendering);
-  const reach = createFieldReach(cache, locale, ownerKeys, coverage);
+  const page = pageCoverage(cache, ownerKeys, rendering);
+  const reach = createFieldReach(cache, locale, ownerKeys, page);
   return (fieldName) => reach(fieldName) !== 'none';
 }
 
@@ -221,16 +253,15 @@ function createFieldReach(
   cache: ElementCache,
   locale: string | undefined,
   ownerKeys: OwnerScope,
-  coverage: PathCoverage = createPathCoverage(cache, ownerKeys),
+  page: PageCoverage,
 ): (fieldName: string) => 'whole' | 'below' | 'none' {
-  let localised: Set<string> | undefined;
-  const whole = coverage.covers;
-  const below = coverage.reachesBelow;
+  const whole = page.paths.covers;
+  const below = page.paths.reachesBelow;
   return (fieldName) => {
     const base = stripLocaleSuffix(fieldName, locale);
     if (whole(fieldName) || (base !== fieldName && whole(base))) return 'whole';
-    localised ??= localisedBindingNames(cache, ownerKeys);
-    if (localised.has(fieldName)) return 'whole';
+    page.localised ??= localisedBindingNames(cache, ownerKeys);
+    if (page.localised.has(fieldName)) return 'whole';
     if (below(fieldName) || (base !== fieldName && below(base))) return 'below';
     return 'none';
   };
@@ -253,8 +284,9 @@ export function uncoveredDocumentPaths(
   ownerKeys: OwnerScope,
   rendering?: ServerRendering,
 ): UncoveredPath[] {
-  const coverage = createPathCoverage(cache, ownerKeys, rendering);
-  const reach = createFieldReach(cache, locale, ownerKeys, coverage);
+  const page = pageCoverage(cache, ownerKeys, rendering);
+  const coverage = page.paths;
+  const reach = createFieldReach(cache, locale, ownerKeys, page);
   const found: UncoveredPath[] = [];
   for (const [fieldName, value] of Object.entries(fields)) {
     if (SYSTEM_FIELD_NAMES.has(fieldName) || reach(fieldName) !== 'below') continue;
@@ -317,8 +349,9 @@ export function unboundChangedFields(
   subfields?: SubfieldValues,
   rendering?: ServerRendering,
 ): string[] {
-  const coverage = createPathCoverage(cache, ownerKeys, rendering);
-  const reach = createFieldReach(cache, locale, ownerKeys, coverage);
+  const page = pageCoverage(cache, ownerKeys, rendering);
+  const coverage = page.paths;
+  const reach = createFieldReach(cache, locale, ownerKeys, page);
   const unbound: string[] = [];
   for (const fieldName of touched) {
     if (SYSTEM_FIELD_NAMES.has(fieldName)) continue;

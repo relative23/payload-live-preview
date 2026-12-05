@@ -10,9 +10,9 @@ describe('release bundle budgets', () => {
   it('pins the exact inline patch-delta and transfer-size ceilings', () => {
     // Full chronological ledger: `quality/budget-history.md`.
     // 2026-12-04 (3.0.0-rc.7): Lexical depth/cycle guards, morph depth cap & pre-GA hardening.
-    expect(INLINE_BUDGET).toEqual({ raw: 142_790, gzip: 45_350, brotli: 39_500 });
-    expect(INLINE_ROUTE_BUDGET).toEqual({ raw: 151_345, gzip: 47_980, brotli: 41_605 });
-    expect(INLINE_FRAGMENT_BUDGET).toEqual({ raw: 156_930, gzip: 49_880, brotli: 43_265 });
+    expect(INLINE_BUDGET).toEqual({ raw: 143_140, gzip: 45_489, brotli: 39_675 });
+    expect(INLINE_ROUTE_BUDGET).toEqual({ raw: 151_695, gzip: 48_109, brotli: 41_747 });
+    expect(INLINE_FRAGMENT_BUDGET).toEqual({ raw: 157_280, gzip: 50_023, brotli: 43_445 });
   });
 
   it('keeps the route prelude the cheaper of the two strategy preludes', () => {

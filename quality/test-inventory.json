@@ -21,8 +21,8 @@
   ],
   "totals": {
     "files": 553,
-    "suites": 1070,
-    "tests": 4877,
+    "suites": 1071,
+    "tests": 4885,
     "benchmarks": 13
   },
   "groups": {
@@ -64,8 +64,8 @@
     },
     "unit": {
       "files": 449,
-      "suites": 958,
-      "tests": 4446,
+      "suites": 959,
+      "tests": 4454,
       "benchmarks": 0
     }
   },
@@ -2216,7 +2216,7 @@
       "path": "tests/unit/core/subfield-coverage-walk.test.ts",
       "group": "unit",
       "suites": 4,
-      "tests": 16,
+      "tests": 18,
       "benchmarks": 0
     },
     {
@@ -2243,8 +2243,8 @@
     {
       "path": "tests/unit/core/unbound-fields.test.ts",
       "group": "unit",
-      "suites": 7,
-      "tests": 16,
+      "suites": 8,
+      "tests": 22,
       "benchmarks": 0
     },
     {
