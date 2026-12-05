@@ -6,6 +6,7 @@
   },
   "changesets": [
     "a-context-is-the-object-the-package-made",
+    "a-context-of-another-copy-is-named",
     "a-held-route-does-not-hold-the-patches",
     "a-hook-listens-to-one-admin",
     "a-hook-names-its-document",
@@ -43,9 +44,11 @@
     "the-route-of-a-hydrated-page",
     "the-session-check-sends-its-origin",
     "the-setup-in-short",
+    "the-source-maps-carry-their-sources",
     "the-startup-messages-name-the-option",
     "v3-rc4-audit-hardening",
     "v3-rc6-pre-ga-hardening",
-    "v3-rc7-pre-ga-hardening"
+    "v3-rc7-pre-ga-hardening",
+    "with-live-preview-takes-nexts-own-config"
   ]
 }

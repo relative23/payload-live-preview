@@ -1,11 +1,11 @@
 {
   "workflow": "ci.yml",
-  "id": 47349064438,
-  "url": "https://github.com/relative23/payload-live-preview/actions/runs/47349064438",
-  "commit": "2e621a373c67d81b41afd7b41756611c17b526b7",
+  "id": 47482588838,
+  "url": "https://github.com/relative23/payload-live-preview/actions/runs/47482588838",
+  "commit": "bed7aa7e0eb9ac037b0f74523b3c2403eae839e1",
   "event": "push",
   "conclusion": "success",
-  "executedAt": "2026-12-04T15:28:08Z",
+  "executedAt": "2026-12-05T05:22:44Z",
   "jobs": [
     {
       "conclusion": "success",
@@ -296,7 +296,7 @@
       "name": "Release Gates / Release Node Lifecycle Leak Gate"
     },
     {
-      "conclusion": "success",
+      "conclusion": "skipped",
       "name": "Release Gates / Trusted Core Mutation"
     },
     {
