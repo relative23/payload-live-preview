@@ -1,5 +1,24 @@
 # payload-live-preview
 
+## 3.0.0-rc.8
+
+### Patch Changes
+
+- bed7aa7: An adapter that is handed a context of another copy of the package says so. A context counts only in the copy that verified it (ADR 0006), so where the `authorizePreview` hook reaches `authorizePreviewRequest()` through a second copy, the request is refused as `'invalid'`, the outcome of a credential that failed, and until now nothing told the two apart. In development the adapter now warns once per process that the context is another copy's and that `authorizePreviewRequest()` belongs in a module the app bundles itself. The refusal is unchanged, and so is what authorizes.
+
+  Nuxt's dev server is where this was found: it bundles the package and loads a workspace package beside the bundle, so an `authorizePreviewModule` that takes the call through such a package got its context from a second copy. `docs/authorization.md` has the two ways out.
+
+- bed7aa7: The source maps in the archive carry the text of the sources they name. The 79 maps named 250 TypeScript files under `src/`, which is not packed, and held no `sourcesContent`: Vite printed "Sourcemap for … points to missing source files" for every file of the package it loaded, and a debugger that followed a map found no source. The minifier dropped the text the bundler's maps had; it now keeps it, and the package gate reads every map of the archive it checks and fails on a source that is neither carried nor a file of the archive.
+
+  The archive grows by the text of those sources: about 2.9 MB unpacked where 3.0.0-rc.7 had 1.4 MB. No JavaScript file changes with it.
+
+- bed7aa7: `withLivePreview()` takes a config annotated with Next's own `NextConfig`, and what it hands back has the type of the config that went in. Under `tsc` the call failed for `const nextConfig: NextConfig = {…}`, the shape `create-next-app` writes: the wrapper's parameter had an index signature, which an interface never satisfies, and its header rule asked every `has` condition for a `key`, which Next's `host` condition does not have. The result was a `NextConfigLike` with read-only lists, so it could not be assigned to a `NextConfig` either. A config written in place, or one with `satisfies NextConfig`, passed before and passes now.
+
+  - `withLivePreview<Config>(nextConfig: Config, options): Config`. `NextConfigLike` stays exported and is still accepted.
+  - A condition of `NextHeaderRule['has']` may leave out `key`.
+  - The `headers()` of the result returns a list where the config's own `headers()` returns a list, and a promise where that returns one. It was always `async`; Next awaits either.
+  - The result's type is the type that went in and does not name what the wrapper writes. A config written in place without `headers` has none in its type, where the result was a `NextConfigLike` before: a caller that reads `headers` off the result annotates the config as `NextConfig`. A config typed more narrowly than Next types it, with a tuple in `allowedDevOrigins` or rules with a required field of their own, holds the admin's hosts and the added rules beyond what its type says.
+
 ## 3.0.0-rc.7
 
 ### Patch Changes
