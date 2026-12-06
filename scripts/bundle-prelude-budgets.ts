@@ -17,7 +17,15 @@
 // 50_018 gzip / 43_332 brotli; the raw and gzip reserves unchanged, 122 B on Brotli over this build.
 // 2026-12-05 (a path's segments and a binding's format text are kept between messages):
 // measured 157_429 raw / 50_085 gzip / 43_449 brotli (+154 / +67 / +117); reserves unchanged.
-export const INLINE_FRAGMENT_BUDGET = { raw: 157_466, gzip: 50_115, brotli: 43_571 } as const;
+// 2026-12-06 (the declared look tells plain content alike without writing it out):
+// measured 158_366 raw / 50_360 gzip / 43_739 brotli (+936 / +275 / +376); reserves unchanged.
+// 2026-12-06 (the walk reads no member past the values it may meet):
+// measured 158_388 raw / 50_365 gzip / 43_609 brotli (+22 / +5 / −130); reserves unchanged.
+// 2026-12-06 (the walk lists the older group after the members):
+// measured 158_390 raw / 50_362 gzip / 43_621 brotli (+2 / −3 / +12); reserves unchanged.
+// 2026-12-06 (a value too long for an identity is told changed without writing it):
+// measured 158_513 raw / 50_411 gzip / 43_724 brotli (+123 / +49 / +103); reserves unchanged.
+export const INLINE_FRAGMENT_BUDGET = { raw: 158_549, gzip: 50_441, brotli: 43_932 } as const;
 
 /**
  * The inline script with the route prelude and no fragment endpoint: the
@@ -32,4 +40,13 @@ export const INLINE_FRAGMENT_BUDGET = { raw: 157_466, gzip: 50_115, brotli: 43_5
 // (the release commit's stamp had left 35 B: 41_712 measured there).
 // 2026-12-05 (a path's segments and a binding's format text are kept between messages):
 // measured 151_859 raw / 48_193 gzip / 41_712 brotli (+154 / +77 / +57); reserves unchanged.
-export const INLINE_ROUTE_BUDGET = { raw: 151_881, gzip: 48_210, brotli: 41_833 } as const;
+// 2026-12-06 (the declared look tells plain content alike without writing it out):
+// measured 152_796 raw / 48_479 gzip / 41_983 brotli (+936 / +286 / +265); raw and gzip reserves
+// unchanged, brotli 120 B over this build (it was 115 B).
+// 2026-12-06 (the walk reads no member past the values it may meet):
+// measured 152_818 raw / 48_485 gzip / 41_979 brotli (+22 / +6 / −4); reserves unchanged.
+// 2026-12-06 (the walk lists the older group after the members):
+// measured 152_820 raw / 48_482 gzip / 41_986 brotli (+2 / −3 / +7); reserves unchanged.
+// 2026-12-06 (a value too long for an identity is told changed without writing it):
+// measured 152_943 raw / 48_537 gzip / 42_014 brotli (+123 / +55 / +28); reserves unchanged.
+export const INLINE_ROUTE_BUDGET = { raw: 152_964, gzip: 48_554, brotli: 42_134 } as const;
