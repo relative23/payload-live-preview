@@ -444,6 +444,29 @@ describe('what is told of two values without writing them out', () => {
     expect(reads).toBe(3);
   });
 
+  it('lists the older group only after each member met its partner', () => {
+    let listings = 0;
+    const listed = (group: Record<string, unknown>): Record<string, unknown> =>
+      new Proxy(group, { ownKeys: (target) => ((listings += 1), Reflect.ownKeys(target)) });
+    // An edit is told apart at its member: the older side is never listed.
+    expect(written(() => changedAt(listed({ a: 1, b: 2 }), { a: 1, b: 3 }))).toEqual({
+      writes: 0,
+      answer: true,
+    });
+    expect(listings).toBe(0);
+    // Equal members: listed once, for a member it may have beside them.
+    expect(changedAt(listed({ a: 1, b: 2 }), { a: 1, b: 2 })).toBe(false);
+    expect(listings).toBe(1);
+
+    // A group wider than a walk may meet: once, by the identity that answers
+    // in the walk's place.
+    listings = 0;
+    const keys = Array.from({ length: IDENTITY_SIZE_LIMIT + 2 }, (_, index) => `k${String(index)}`);
+    const wide = (): Record<string, unknown> => Object.fromEntries(keys.map((key) => [key, 0]));
+    expect(changedAt(listed(wide()), wide())).toBe(true);
+    expect(listings).toBe(1);
+  });
+
   it('gives up on a value that holds itself over and over', () => {
     const tangled = (): Record<string, unknown> => {
       const node: Record<string, unknown> = { id: 'n' };

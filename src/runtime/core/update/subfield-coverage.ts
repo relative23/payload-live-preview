@@ -147,7 +147,6 @@ function toldAlike(before: unknown, after: unknown, depth: number): boolean | un
   const was = before as Record<string, unknown>;
   const is = after as Record<string, unknown>;
   const keys = Object.keys(is);
-  if (keys.length !== Object.keys(was).length) return undefined;
   for (const key of keys) {
     if (walkedValues >= IDENTITY_SIZE_LIMIT || !Object.hasOwn(was, key)) return undefined;
     walkedText += key.length * CHARACTER_TEXT;
@@ -155,7 +154,9 @@ function toldAlike(before: unknown, after: unknown, depth: number): boolean | un
     if (told === false) return false;
     alike &&= told;
   }
-  return alike;
+  // The older group is listed last, for a member it has beside these: an edit,
+  // and a group wider than a walk may meet, are answered with one list made.
+  return keys.length === Object.keys(was).length ? alike : undefined;
 }
 
 /**

@@ -41,10 +41,11 @@ export const TREE_SHAKING_FIXTURES: readonly Fixture[] = [
     // 2026-12-05, a path's segments and a binding's format text are kept between messages: +94 B gzip; reserve kept.
     // 2026-12-06, the declared look tells plain content alike without writing it out: +326 B gzip; reserve kept.
     // 2026-12-06, the walk reads no member past the values it may meet: +10 B gzip; reserve kept.
+    // 2026-12-06, the walk lists the older group after the members: +6 B gzip; reserve kept.
     from: 'payload-live-preview',
     symbol: 'initLivePreview',
     use: 'export const out = initLivePreview({});',
-    gzip: 56_310,
+    gzip: 56_316,
     why: 'the client with its built-in renderers from the root barrel, on par with payload-live-preview/client',
   },
   {
@@ -53,10 +54,11 @@ export const TREE_SHAKING_FIXTURES: readonly Fixture[] = [
     // 2026-12-05, a path's segments and a binding's format text are kept between messages: +88 B gzip; reserve kept.
     // 2026-12-06, the declared look tells plain content alike without writing it out: +270 B gzip; reserve kept.
     // 2026-12-06, the walk reads no member past the values it may meet: +5 B gzip; reserve kept.
+    // 2026-12-06, the walk lists the older group after the members: -2 B gzip; reserve kept.
     from: 'payload-live-preview',
     symbol: 'generateInlineScript',
     use: 'export const out = generateInlineScript({});',
-    gzip: 58_062,
+    gzip: 58_060,
     why: 'the generator carries the inline runtime source and nothing of the client',
   },
   {
@@ -65,10 +67,11 @@ export const TREE_SHAKING_FIXTURES: readonly Fixture[] = [
     // 2026-12-05, a path's segments and a binding's format text are kept between messages: +81 B gzip; reserve kept.
     // 2026-12-06, the declared look tells plain content alike without writing it out: +320 B gzip; reserve kept.
     // 2026-12-06, the walk reads no member past the values it may meet: +8 B gzip; reserve kept.
+    // 2026-12-06, the walk lists the older group after the members: +8 B gzip; reserve kept.
     from: 'payload-live-preview/client',
     symbol: 'initLivePreview',
     use: 'export const out = initLivePreview({});',
-    gzip: 56_306,
+    gzip: 56_314,
     why: 'the client from the browser entry: the same code, the same size',
   },
   {
@@ -92,10 +95,11 @@ export const TREE_SHAKING_FIXTURES: readonly Fixture[] = [
     // 2026-12-05, a path's segments and a binding's format text are kept between messages: +89 B gzip; reserve kept.
     // 2026-12-06, the declared look tells plain content alike without writing it out: +276 B gzip; reserve kept.
     // 2026-12-06, the walk reads no member past the values it may meet: +7 B gzip; reserve kept.
+    // 2026-12-06, the walk lists the older group after the members: -3 B gzip; reserve kept.
     from: 'payload-live-preview/nextjs',
     symbol: 'createLivePreviewMiddleware',
     use: 'export const out = createLivePreviewMiddleware({});',
-    gzip: 64_367,
+    gzip: 64_364,
     why: 'the Next.js middleware without the fragment endpoint: ~2.4 KB gzip less than the whole entry, so a project that registers no fragment ships none of it. It does carry the bootstrap source, because delivery is decided where the script body is built',
   },
   {

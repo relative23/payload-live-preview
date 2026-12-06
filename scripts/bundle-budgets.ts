@@ -22,6 +22,8 @@
 // unchanged, brotli 120 B over this build (it was 74 B: the commit's time moves the row).
 // 2026-12-06 (the walk reads no member past the values it may meet):
 // measured 144_270 raw / 45_855 gzip / 39_855 brotli (+22 / +5 / −79); reserves unchanged.
-export const INLINE_BUDGET = { raw: 144_284, gzip: 45_874, brotli: 39_975 } as const;
+// 2026-12-06 (the walk lists the older group after the members):
+// measured 144_272 raw / 45_852 gzip / 39_932 brotli (+2 / −3 / +77); reserves unchanged.
+export const INLINE_BUDGET = { raw: 144_286, gzip: 45_871, brotli: 40_052 } as const;
 
 export { INLINE_FRAGMENT_BUDGET, INLINE_ROUTE_BUDGET } from './bundle-prelude-budgets';
