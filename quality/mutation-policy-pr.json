@@ -25,7 +25,7 @@
   ],
   "baseline": {
     "total": 514,
-    "mutationScoreMinimum": 95.91,
+    "mutationScoreMinimum": 96.69,
     "mutationScorePrecision": 2,
     "mutationScoreDriftMutants": 2,
     "noCoverageMaximum": 0,

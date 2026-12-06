@@ -117,12 +117,14 @@ coverage percentages are not a substitute for mutation evidence.
 - Scope: `src/runtime/security/csp.ts`, `src/runtime/security/url-validator.ts`,
   `src/runtime/core/update/field-value.ts`
 - Current baseline (`quality/mutation-policy-pr.json`, the file that decides):
-  514 total, mutation score 95.91%, zero no-coverage, error and ignored mutants,
+  514 total, mutation score 96.69%, zero no-coverage, error and ignored mutants,
   a timeout ceiling of 2 and a score drift band of 2 mutants. Measured on
-  2026-12-06 (3.0, `field-value.ts` keeps the segments of a path and the text of
-  the last format and locale): 493 killed and 21 survived in 6 minutes 40
-  seconds with four workers.
-- The baseline before it, measured on 2026-11-05 (2.4.2, the CSP merge also
+  2026-12-06, after the review below gave four survivors a case: 497 killed and
+  17 survived in 6 minutes 13 seconds with four workers.
+- The baseline before it, measured earlier on 2026-12-06 (3.0, `field-value.ts`
+  keeps the segments of a path and the text of the last format and locale): 514
+  total, 493 killed and 21 survived in 6 minutes 40 seconds with four workers.
+- The one before that, measured on 2026-11-05 (2.4.2, the CSP merge also
   reaches a page's own `script-src-elem`): 502 total, 481 killed and 21 survived
   in 3 minutes 14 seconds with four workers. Stryker on that host completed no
   test, or a few, for 13 mutants it called survived; applied by hand, 12 were
@@ -133,42 +135,59 @@ coverage percentages are not a substitute for mutation evidence.
   Complete uncached mutation run: 1 minute 43 seconds with four workers. A
   preceding run exposed a random-byte-dependent slash replacement survivor;
   deterministic `+` and `/` inputs made the 93.92% result repeatable.
-- Threshold: 90% break, 90% low, 95% high. Against 95.91% of 514 mutants the
-  break threshold is crossed after thirty-one detected mutants are lost; the
+- Threshold: 90% break, 90% low, 95% high. Against 96.69% of 514 mutants the
+  break threshold is crossed after thirty-five detected mutants are lost; the
   report policy fails first, on the third, because it allows a drift of two.
 
 ### Surviving-mutant review
 
-No survivor is ignored by configuration. The review below classifies nineteen
-of the 21 survivors the current baseline implies (514 mutants at 95.91%,
-none uncovered), all of them output-equivalent, and was last revised on
-2026-11-05; the report of 2026-12-06 holds the same 21.
+No survivor is ignored by configuration. The review below classifies all 17
+survivors of the current baseline (514 mutants at 96.69%, none uncovered) and
+was last revised on 2026-12-06, against the report of that day.
 `quality/mutation-policy-pr.json` declares no `equivalent` list, so
-the survivors are held by the score alone, and the two `field-value.ts`
-mutants not named here are not classified on this page. All remain visible in
-every report:
+the survivors are held by the score alone. All remain visible in every report.
+Line and column are the report's; the original and the replacement name the
+mutant where a later change has moved the line:
 
-- four field-path control-flow mutants duplicate the preceding direct lookup or the
-  next iteration's null/type guard;
-- thirteen CSP mutants serialize the same policy: the bounds of the whitespace
-  trim and its shortcut for an untouched value (a read past the end matches no
-  whitespace, and a slice of the whole string is the string), the `+` of the
-  whitespace split (empty tokens are skipped), the `'none'` early return and
-  the `allowNone` default of `buildFrameAncestors` (the end of the function
-  returns `'none'` for the same input), the branch for an empty
-  directive (it ends up holding the addition either way), and two
-  zero-whitespace-index comparisons that trimming has made impossible; and
-- two URL mutants (since 2026-09-11, six before): the empty check after trimming,
-  which the URL parse and the relative-path pattern refuse anyway, and a regex
-  repetition whose match is intentionally prefix-based. The other four — the empty
-  check before trimming and the safe-URL guard the external-URL patterns imply —
-  were lines the trusted-core mutation run showed no test could reach, and are gone.
+| Survivor                | Original → replacement                                 | Why no answer changes                                                                                                                                                                                                                                             |
+| ----------------------- | ------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `field-value.ts` 47:7   | `path.includes('.')` → `true`                          | A path without a dot is then read segment by segment, which is the direct lookup that has just missed, read again.                                                                                                                                                |
+| `field-value.ts` 47:21  | `'.'` → `''`                                           | Every path includes the empty string: the mutant above.                                                                                                                                                                                                           |
+| `csp.ts` 9:30           | `/[\t\n\f\r ]+/` → `/[\t\n\f\r ]/`                     | A search finds the first whitespace at the same index, and a split at each whitespace leaves empty tokens, which the merge skips.                                                                                                                                 |
+| `csp.ts` 29:10          | `start < end` → `true`                                 | The scan from the front runs before `end` moves, and a read past the end matches no whitespace.                                                                                                                                                                   |
+| `csp.ts` 29:10          | `start < end` → `start <= end`                         | As above: the one more read is past the end.                                                                                                                                                                                                                      |
+| `csp.ts` 30:10          | `end > start` → `true`                                 | The scan from the back passes `start` only in a value that is all whitespace; a slice that ends before it starts is empty, as that value's trim is.                                                                                                               |
+| `csp.ts` 30:10          | `end > start` → `end >= start`                         | As above.                                                                                                                                                                                                                                                         |
+| `csp.ts` 31:10          | `start === 0 && end === value.length` → `false`        | A slice of the whole string is the string.                                                                                                                                                                                                                        |
+| `csp.ts` 31:25          | `end === value.length` → `true`                        | A value without leading whitespace comes back with its trailing whitespace. Of the two calls in `mergeCspPolicy`, the first's result is cut at its first whitespace and the rest goes to the second, whose argument begins with whitespace and takes no shortcut. |
+| `csp.ts` 31:25          | `end === value.length` → `end !== value.length`        | As above; an untouched value is then sliced whole.                                                                                                                                                                                                                |
+| `csp.ts` 94:50          | `allowNone = false` → `allowNone = true`               | The early return it opens gives `'none'` for no `'self'` and no origin, which the end of `buildFrameAncestors` returns for the same input.                                                                                                                        |
+| `csp.ts` 97:7           | `allowNone && !self && origins.length === 0` → `false` | As above: without the early return the end of the function answers.                                                                                                                                                                                               |
+| `csp.ts` 231:63         | `current.length === 0` → `false`                       | An addition to an empty directive then goes through the token merge, which writes a repeated source once and a run of whitespace as one space. The text can differ; the policy allows the same.                                                                   |
+| `csp.ts` 264:33         | `whitespaceIndex < 0` → `whitespaceIndex <= 0`         | The directive was trimmed and is not empty, so its first whitespace is never at index 0.                                                                                                                                                                          |
+| `csp.ts` 268:19         | `whitespaceIndex < 0` → `whitespaceIndex <= 0`         | As above.                                                                                                                                                                                                                                                         |
+| `url-validator.ts` 8:23 | `[a-zA-Z0-9_-]+\/?` → `[a-zA-Z0-9_-]\/?`               | The pattern is tested, not captured, and matches a prefix: one character of the run is a match as the run is.                                                                                                                                                     |
+| `url-validator.ts` 41:7 | `trimmed.length === 0` → `false`                       | An empty string starts with none of the accepted prefixes, the URL parse refuses it, and the relative-path pattern needs a character: `false` either way.                                                                                                         |
+
+The URL check had six survivors before 2026-09-11. The other four — the empty
+check before trimming and the safe-URL guard the external-URL patterns imply —
+were lines the trusted-core mutation run showed no test could reach, and are gone.
+
+The review of 2026-12-06 took four `field-value.ts` survivors off this list,
+because they change an answer and a case can tell. Two had been counted as
+duplicates of the next iteration's guard, which holds for every segment of a
+path but the last: with the check of the last read removed, a dotted path whose
+last segment is missing no longer falls back to the locale-suffixed key. The
+other two had not been classified: an empty sibling name entered a binding's
+identity, and a sibling value without an identity gave the binding one, so
+the binding would have counted as unchanged. `field-value-resolution.test.ts`
+and `field-value.test.ts` hold a case for each.
 
 No diagnostic-text mutant survives: `csp.test.ts` and the CSP property test
 assert each part of the Web-Crypto remediation text.
 
 Owner: package maintainers. Review these classifications whenever one of the three
-files changes, and no later than 2026-11-13. A refactor that removes equivalent
+files changes, and no later than 2027-03-06. A refactor that removes equivalent
 branches is preferable to accumulating ignore annotations.
 
 ## Critical Nightly baseline
