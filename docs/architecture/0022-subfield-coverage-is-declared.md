@@ -86,8 +86,9 @@ both sides is alike too, because JSON leaves both out of a group and writes
 both as `null` in a list: an admin posts `blockName` so with every block that
 has no name. Whatever JSON writes as something else (a member that is
 `undefined` on one side alone, `NaN`, `-0`, a `toJSON`, a value whose text may
-pass the identity's size) is left to the identities, so the answer is theirs
-in every case. A group or a list too long for an identity
+pass the identity's size) is left to the identities, and so is a value that
+throws when it is read, so the answer is theirs in every case. A group or a
+list too long for an identity
 counts as changed, as it did: the walk says so as soon as the members it met
 are sure to make the text that long, with neither side written, and where it
 told two values alike whose text may be too long, it writes one of them to

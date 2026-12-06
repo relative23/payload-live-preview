@@ -470,6 +470,31 @@ describe('what is told of two values without writing them out', () => {
     // It met more values than an identity has characters; the next walk counts its own.
     expect(written(() => changedAt({ a: 1 }, { a: 1 }))).toEqual({ writes: 0, answer: false });
   });
+
+  it('leaves a value that throws when it is read to the identities', () => {
+    // No message carries one, a value handed over in the page can. It has no identity: changed.
+    const plain = { id: 'b1', heading: 'Soups' };
+    const throwing = (key: string, enumerable: boolean): Record<string, unknown> =>
+      Object.defineProperty({ ...plain }, key, {
+        enumerable,
+        get: () => {
+          throw new Error('read');
+        },
+      });
+    const sealed = (): Record<string, unknown> =>
+      new Proxy(plain, {
+        ownKeys: () => {
+          throw new Error('listed');
+        },
+      });
+    expect(changedAt(plain, throwing('toJSON', false))).toBe(true);
+    expect(changedAt(throwing('toJSON', false), plain)).toBe(true);
+    expect(changedAt(throwing('toJSON', true), throwing('toJSON', true))).toBe(true);
+    expect(changedAt(throwing('heading', true), throwing('heading', true))).toBe(true);
+    expect(changedAt(plain, sealed())).toBe(true);
+    // The walk that ended there leaves nothing to the next.
+    expect(written(() => changedAt(plain, { ...plain }))).toEqual({ writes: 0, answer: false });
+  });
 });
 
 describe('pathChanged', () => {

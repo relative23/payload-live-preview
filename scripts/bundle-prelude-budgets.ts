@@ -27,7 +27,9 @@
 // measured 158_513 raw / 50_411 gzip / 43_724 brotli (+123 / +49 / +103); reserves unchanged.
 // 2026-12-06 (two members that are undefined are told alike):
 // measured 158_569 raw / 50_424 gzip / 43_668 brotli (+56 / +13 / −56); reserves unchanged.
-export const INLINE_FRAGMENT_BUDGET = { raw: 158_605, gzip: 50_454, brotli: 43_876 } as const;
+// 2026-12-06 (a value that throws when read is left to the identities):
+// measured 158_582 raw / 50_430 gzip / 43_685 brotli (+13 / +6 / +17); reserves unchanged.
+export const INLINE_FRAGMENT_BUDGET = { raw: 158_618, gzip: 50_460, brotli: 43_893 } as const;
 
 /**
  * The inline script with the route prelude and no fragment endpoint: the
@@ -53,4 +55,6 @@ export const INLINE_FRAGMENT_BUDGET = { raw: 158_605, gzip: 50_454, brotli: 43_8
 // measured 152_943 raw / 48_537 gzip / 42_014 brotli (+123 / +55 / +28); reserves unchanged.
 // 2026-12-06 (two members that are undefined are told alike):
 // measured 152_999 raw / 48_553 gzip / 42_094 brotli (+56 / +16 / +80); reserves unchanged.
-export const INLINE_ROUTE_BUDGET = { raw: 153_020, gzip: 48_570, brotli: 42_214 } as const;
+// 2026-12-06 (a value that throws when read is left to the identities):
+// measured 153_012 raw / 48_560 gzip / 42_088 brotli (+13 / +7 / −6); reserves unchanged.
+export const INLINE_ROUTE_BUDGET = { raw: 153_033, gzip: 48_577, brotli: 42_208 } as const;

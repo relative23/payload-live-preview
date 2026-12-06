@@ -200,7 +200,12 @@ function sameValue(before: unknown, after: unknown): boolean {
   walkedValues = 0;
   walkedText = 0;
   walkedLeast = 0;
-  const told = toldAlike(before, after, 0);
+  let told: boolean | undefined;
+  try {
+    told = toldAlike(before, after, 0);
+  } catch {
+    // A member that throws when it is read: the identities say, as they did.
+  }
   if (told === false) return false;
   // Alike, member for member: the two texts are as long as each other, and
   // where that may be too long for an identity, one of them says.

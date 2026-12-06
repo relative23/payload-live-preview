@@ -157,10 +157,12 @@ does not. 2.x did not look: one bound path covered its group.
 frame delivered at once: one changed field per message, from the post to
 `afterUpdate`, the mean of at least 200 messages. Three runs each, 2.5.1 with
 the same file and `skipUnchanged: true`, in ms. The first three columns were
-measured on 2026-12-05, the last three on 2026-12-06 in turn within one minute.
-For the last three every block also carries the `blockName` an admin posts for
-a block without a name, a member that is `undefined`; rc.10 measures the same
-without it:
+measured on 2026-12-05, the last three on 2026-12-06 in turn within one minute,
+all three on one document: every block there also carries the `blockName` an
+admin posts for a block without a name, a member that is `undefined`. The
+first three were measured without that member, and so was rc.10 in four runs
+on 2026-12-06, which read 0.41 to 0.42 ms and 5.6 to 6.1 ms on the nested
+pages:
 
 | Page                               | 2.5.1        | 3.0.0-rc.8   | 3.0.0-rc.9   | 3.0.0-rc.10 | after rc.10  | after rc.10, `'descendant'` |
 | ---------------------------------- | ------------ | ------------ | ------------ | ----------- | ------------ | --------------------------- |
@@ -288,12 +290,12 @@ size.
 | ---------------------------------------------------------------- | ------------ |
 | `escapeHtml` from `payload-live-preview`                         | 223 B        |
 | `lexicalToHtml` from `payload-live-preview`                      | 6,420 B      |
-| `initLivePreview` from `payload-live-preview`                    | 56,368 B     |
-| `generateInlineScript` from `payload-live-preview`               | 58,126 B     |
-| `initLivePreview` from `payload-live-preview/client`             | 56,372 B     |
+| `initLivePreview` from `payload-live-preview`                    | 56,375 B     |
+| `generateInlineScript` from `payload-live-preview`               | 58,132 B     |
+| `initLivePreview` from `payload-live-preview/client`             | 56,381 B     |
 | `lexicalToHtml` from `payload-live-preview/lexical`              | 6,420 B      |
 | `morphElement` from `payload-live-preview/client`                | 1,515 B      |
-| `createLivePreviewMiddleware` from `payload-live-preview/nextjs` | 64,430 B     |
+| `createLivePreviewMiddleware` from `payload-live-preview/nextjs` | 64,431 B     |
 | `useLivePreviewDocument` from `payload-live-preview/react`       | 6,383 B      |
 | `useLivePreviewDocument` from `payload-live-preview/vue`         | 6,270 B      |
 | `PluginManager` from `payload-live-preview/client`               | 3,299 B      |
@@ -314,7 +316,7 @@ chunk boundary around every module that defines a public name
 | `PluginManager`                                    | 10,240 B    |
 | `morphElement`                                     | 5,655 B     |
 | `createDocumentSession`                            | 19,700 B    |
-| `initLivePreview`                                  | 176,398 B   |
+| `initLivePreview`                                  | 176,409 B   |
 
 Before this gate existed, every row was 64 KB gzip: the root barrel
 did not tree-shake at all. Three causes, all fixed in the same change:

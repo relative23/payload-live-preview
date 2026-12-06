@@ -22,7 +22,7 @@
   "totals": {
     "files": 554,
     "suites": 1074,
-    "tests": 4914,
+    "tests": 4915,
     "benchmarks": 13
   },
   "groups": {
@@ -65,7 +65,7 @@
     "unit": {
       "files": 450,
       "suites": 962,
-      "tests": 4483,
+      "tests": 4484,
       "benchmarks": 0
     }
   },
@@ -2223,7 +2223,7 @@
       "path": "tests/unit/core/subfield-coverage-walk.test.ts",
       "group": "unit",
       "suites": 5,
-      "tests": 33,
+      "tests": 34,
       "benchmarks": 0
     },
     {
