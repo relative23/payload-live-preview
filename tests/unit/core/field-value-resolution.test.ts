@@ -23,6 +23,12 @@ describe('resolveFieldValue', () => {
     expect(resolveFieldValue({ 'hero.alt_de': 'Deutsch' }, 'hero.alt', 'de')).toBe('Deutsch');
   });
 
+  it('falls back to it where the group is there and the path stops at its last segment', () => {
+    expect(
+      resolveFieldValue({ hero: { title: 'x' }, 'hero.alt_de': 'Deutsch' }, 'hero.alt', 'de'),
+    ).toBe('Deutsch');
+  });
+
   it('blocks prototype pollution keys', () => {
     expect(resolveFieldValue({}, '__proto__', undefined)).toBeUndefined();
     expect(resolveFieldValue({}, 'constructor', undefined)).toBeUndefined();

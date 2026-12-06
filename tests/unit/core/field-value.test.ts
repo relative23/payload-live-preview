@@ -91,4 +91,19 @@ describe('bindingIdentity', () => {
       undefined,
     );
   });
+
+  it('adds nothing for a sibling attribute that names no field', () => {
+    expect(bindingIdentity(binding({ hrefField: '' }), 12.34, fields, undefined)).toBe(
+      '[null,null]n:12.34',
+    );
+  });
+
+  it('has none where a sibling value has none', () => {
+    const loop: Record<string, unknown> = {};
+    loop['self'] = loop;
+    const withLink = { ...fields, link: loop };
+    expect(bindingIdentity(binding({ hrefField: 'link' }), 12.34, withLink, undefined)).toBe(
+      undefined,
+    );
+  });
 });
