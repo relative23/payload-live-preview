@@ -17,6 +17,21 @@
 // 45_492 gzip / 39_551 brotli (+32 / +22 / 0); reserves unchanged.
 // 2026-12-05 (a path's segments and a binding's format text are kept between messages):
 // measured 143_311 raw / 45_567 gzip / 39_607 brotli (+154 / +75 / +56); reserves unchanged.
-export const INLINE_BUDGET = { raw: 143_326, gzip: 45_586, brotli: 39_731 } as const;
+// 2026-12-06 (the declared look tells plain content alike without writing it out):
+// measured 144_248 raw / 45_850 gzip / 39_934 brotli (+936 / +283 / +277); raw and gzip reserves
+// unchanged, brotli 120 B over this build (it was 74 B: the commit's time moves the row).
+// 2026-12-06 (the walk reads no member past the values it may meet):
+// measured 144_270 raw / 45_855 gzip / 39_855 brotli (+22 / +5 / −79); reserves unchanged.
+// 2026-12-06 (the walk lists the older group after the members):
+// measured 144_272 raw / 45_852 gzip / 39_932 brotli (+2 / −3 / +77); reserves unchanged.
+// 2026-12-06 (a value too long for an identity is told changed without writing it):
+// measured 144_395 raw / 45_901 gzip / 39_897 brotli (+123 / +49 / −35); reserves unchanged.
+// 2026-12-06 (two members that are undefined are told alike):
+// measured 144_451 raw / 45_913 gzip / 39_906 brotli (+56 / +12 / +9); reserves unchanged.
+// 2026-12-06 (a value that throws when read is left to the identities):
+// measured 144_464 raw / 45_919 gzip / 39_982 brotli (+13 / +6 / +76); reserves unchanged.
+// 2026-12-06 (a walk keeps its count when a member read compares):
+// measured 144_505 raw / 45_946 gzip / 39_940 brotli (+41 / +27 / −42); reserves unchanged.
+export const INLINE_BUDGET = { raw: 144_519, gzip: 45_965, brotli: 40_060 } as const;
 
 export { INLINE_FRAGMENT_BUDGET, INLINE_ROUTE_BUDGET } from './bundle-prelude-budgets';
