@@ -7,7 +7,7 @@
  * the id it replaced are the same value: population is not an edit.
  */
 
-import { valueIdentity } from './value-identity';
+import { IDENTITY_SIZE_LIMIT, valueIdentity } from './value-identity';
 
 export type SubfieldCoverage = 'descendant' | 'declared';
 
@@ -86,6 +86,76 @@ function samePopulation(before: unknown, after: unknown): boolean {
   );
 }
 
+/** A string, a number, a boolean or `null` that JSON writes as itself: not `-0`, not a number it writes as `null`. */
+function isJsonLeaf(value: unknown): boolean {
+  if (typeof value === 'number') return Number.isFinite(value) && !Object.is(value, -0);
+  return typeof value === 'string' || typeof value === 'boolean' || value === null;
+}
+
+/** An array or an object literal, which JSON writes member by member. */
+function isJsonContainer(value: unknown): value is Record<string, unknown> | readonly unknown[] {
+  if (!isContainer(value) || typeof (value as { toJSON?: unknown }).toJSON === 'function') {
+    return false;
+  }
+  if (Array.isArray(value)) return true;
+  const prototype: unknown = Object.getPrototypeOf(value);
+  return prototype === Object.prototype || prototype === null;
+}
+
+/** No less than a value's JSON text takes beside its characters: 24 for a number, a comma, a key's quotes and colon. */
+const VALUE_TEXT = 32;
+/** No less than one character of a string or a key takes: `\u0000` is the longest escape. */
+const CHARACTER_TEXT = 6;
+/** Deeper than a document nests; a value that holds itself gets no further. */
+const WALK_DEPTH_LIMIT = 64;
+
+/** How far the walk in hand has come: the values it met, and no less than the length of their JSON text. */
+let walkedValues = 0;
+let walkedText = 0;
+
+/**
+ * What a walk over two values tells of the JSON a document is made of, without
+ * writing either out: `false` where two leaves differ, `true` where every leaf
+ * meets its equal, `undefined` where only the identities can say — a document
+ * beside its id, a member on one side alone, anything JSON writes as something
+ * else, more values than an identity has characters.
+ */
+function toldAlike(before: unknown, after: unknown, depth: number): boolean | undefined {
+  walkedValues += 1;
+  walkedText += VALUE_TEXT;
+  if (walkedValues > IDENTITY_SIZE_LIMIT || depth > WALK_DEPTH_LIMIT) return undefined;
+  if (isJsonLeaf(after)) {
+    if (typeof after === 'string') walkedText += after.length * CHARACTER_TEXT;
+    return isJsonLeaf(before) ? before === after : undefined;
+  }
+  if (!isJsonContainer(after) || !isJsonContainer(before)) return undefined;
+  // A list beside a group: JSON writes neither as the other.
+  if (Array.isArray(after) !== Array.isArray(before)) return false;
+  let alike: boolean | undefined = true;
+  if (Array.isArray(after)) {
+    const was = before as readonly unknown[];
+    if (was.length !== after.length) return undefined;
+    for (let index = 0; index < after.length; index += 1) {
+      const told = toldAlike(was[index], after[index], depth + 1);
+      if (told === false) return false;
+      alike &&= told;
+    }
+    return alike;
+  }
+  const was = before as Record<string, unknown>;
+  const is = after as Record<string, unknown>;
+  const keys = Object.keys(is);
+  if (keys.length !== Object.keys(was).length) return undefined;
+  for (const key of keys) {
+    if (!Object.hasOwn(was, key)) return undefined;
+    walkedText += key.length * CHARACTER_TEXT;
+    const told = toldAlike(was[key], is[key], depth + 1);
+    if (told === false) return false;
+    alike &&= told;
+  }
+  return alike;
+}
+
 /**
  * Whether the two values are one: equal, or equal but for population. An id
  * and its document are told apart without a walk, whatever the document's
@@ -98,6 +168,13 @@ function sameValue(before: unknown, after: unknown): boolean {
   // identities: a document read without a previous message has nothing at
   // every path, and each node would be serialised whole to learn that.
   if (before === undefined) return after === undefined;
+  // The neighbours of an edit are most of what is compared, and plain JSON:
+  // a walk tells them alike, and the edit apart, without writing them out.
+  walkedValues = 0;
+  walkedText = 0;
+  const told = toldAlike(before, after, 0);
+  if (told === false) return false;
+  if (told === true && walkedText <= IDENTITY_SIZE_LIMIT) return true;
   const identity = valueIdentity(after);
   const previous = valueIdentity(before);
   if (identity !== undefined && identity === previous) return true;

@@ -155,15 +155,15 @@ into the group on every message, to tell an edit the page shows from one it
 does not. 2.x did not look: one bound path covered its group.
 `tests/benchmarks/one-message.bench.ts` measures both shapes in jsdom with the
 frame delivered at once: one changed field per message, from the post to
-`afterUpdate`, the mean of at least 200 messages. Three runs each on
-2026-12-05, 2.5.1 with the same file and `skipUnchanged: true`, in ms; the last
-three columns were measured within the same quarter of an hour:
+`afterUpdate`, the mean of at least 200 messages. Three runs each, 2.5.1 with
+the same file and `skipUnchanged: true`, in ms. The first three columns were
+measured on 2026-12-05, the last three on 2026-12-06 in turn within one minute:
 
-| Page                               | 2.5.1        | 3.0.0-rc.8   | 3.0.0-rc.9   | after rc.9   | after rc.9, `'descendant'` |
-| ---------------------------------- | ------------ | ------------ | ------------ | ------------ | -------------------------- |
-| flat: 5,000 fields, each bound     | 5.1 to 5.3   | 4.7 to 4.9   | 3.9 to 4.0   | 3.8 to 4.1   | 3.0 to 3.1                 |
-| nested: 6 blocks, 312 bindings     | 0.37 to 0.38 | 1.3          | 0.54 to 0.55 | 0.40 to 0.43 | 0.25                       |
-| nested: 100 blocks, 5,012 bindings | 6.7 to 6.8   | 10.3 to 10.6 | 7.6 to 8.1   | 5.7 to 6.3   | 4.4                        |
+| Page                               | 2.5.1        | 3.0.0-rc.8   | 3.0.0-rc.9   | 3.0.0-rc.10  | after rc.10  | after rc.10, `'descendant'` |
+| ---------------------------------- | ------------ | ------------ | ------------ | ------------ | ------------ | --------------------------- |
+| flat: 5,000 fields, each bound     | 5.1 to 5.3   | 4.7 to 4.9   | 3.9 to 4.0   | 3.9 to 4.0   | 3.9          | 3.1 to 3.2                  |
+| nested: 6 blocks, 312 bindings     | 0.37 to 0.38 | 1.3          | 0.54 to 0.55 | 0.41 to 0.42 | 0.37 to 0.39 | 0.25 to 0.26                |
+| nested: 100 blocks, 5,012 bindings | 6.7 to 6.8   | 10.3 to 10.6 | 7.6 to 8.1   | 5.6 to 6.1   | 4.9 to 5.4   | 4.4 to 4.5                  |
 
 On the nested pages rc.8 was slower than 2.5.1, and by more than the look
 needs. It serialised every value it passed to learn that no earlier value stood
@@ -177,17 +177,26 @@ A nested page also has work per binding of the changed field: every binding
 below `layout` is read along its path, and the rows on that path are looked up,
 whether or not its value changed. Up to rc.9 both steps split the path into its
 segments on every message, and each binding's format and locale were serialised
-to tell one write from another. After rc.9 a path's segments are kept from one
+to tell one write from another. Since rc.10 a path's segments are kept from one
 message to the next, and that text is kept for the last format and locale,
 which most bindings of a message share. The flat page does not show it: there
 a message reads the bindings of the one changed field.
 
-What the default still costs beside `'descendant'` is the look itself, which
-serialises a changed group and the parts it descends into on both sides: about
-0.2 ms per message at 312 bindings, 0.8 ms on the flat page and 1 to 2 ms at
-5,012 bindings. With the 2.x rule 3.0 is the faster line on every page of the
-table; under the default it is at 312 bindings within a few hundredths of a
-millisecond of 2.5.1, and faster on the two large pages.
+The look itself asked at each step whether a value is the one of the message
+before, and up to rc.10 it answered by writing both out as JSON: the changed
+group once whole, then every block beside the edit. After rc.10 two values that
+are plain JSON on both sides are compared member by member, which tells the
+blocks beside an edit alike, and the edit apart, without writing either out;
+what JSON writes as something else is still compared by its text.
+
+What the default still costs beside `'descendant'` is what it does more on
+every message: the look into a changed group, and the pass that names the
+fields the page does not bind, which under the default asks of every field of
+the message whether the page reaches it only below the top level. Together
+about 0.12 ms per message at 312 bindings, 0.7 to 0.8 ms on the flat page and
+0.5 to 0.9 ms at 5,012 bindings. With the 2.x rule 3.0 is the faster line on
+every page of the table; under the default it is at 312 bindings within a few
+hundredths of a millisecond of 2.5.1, and faster on the two large pages.
 
 What is left on every page, on both lines, is work over the message's whole
 document: the diff against the message before, the snapshot kept for replay,
@@ -262,12 +271,12 @@ size.
 | ---------------------------------------------------------------- | ------------ |
 | `escapeHtml` from `payload-live-preview`                         | 223 B        |
 | `lexicalToHtml` from `payload-live-preview`                      | 6,420 B      |
-| `initLivePreview` from `payload-live-preview`                    | 55,974 B     |
-| `generateInlineScript` from `payload-live-preview`               | 57,787 B     |
-| `initLivePreview` from `payload-live-preview/client`             | 55,978 B     |
+| `initLivePreview` from `payload-live-preview`                    | 56,300 B     |
+| `generateInlineScript` from `payload-live-preview`               | 58,057 B     |
+| `initLivePreview` from `payload-live-preview/client`             | 56,298 B     |
 | `lexicalToHtml` from `payload-live-preview/lexical`              | 6,420 B      |
 | `morphElement` from `payload-live-preview/client`                | 1,515 B      |
-| `createLivePreviewMiddleware` from `payload-live-preview/nextjs` | 64,084 B     |
+| `createLivePreviewMiddleware` from `payload-live-preview/nextjs` | 64,360 B     |
 | `useLivePreviewDocument` from `payload-live-preview/react`       | 6,383 B      |
 | `useLivePreviewDocument` from `payload-live-preview/vue`         | 6,270 B      |
 | `PluginManager` from `payload-live-preview/client`               | 3,299 B      |
@@ -288,7 +297,7 @@ chunk boundary around every module that defines a public name
 | `PluginManager`                                    | 10,240 B    |
 | `morphElement`                                     | 5,655 B     |
 | `createDocumentSession`                            | 19,700 B    |
-| `initLivePreview`                                  | 175,289 B   |
+| `initLivePreview`                                  | 176,222 B   |
 
 Before this gate existed, every row was 64 KB gzip: the root barrel
 did not tree-shake at all. Three causes, all fixed in the same change:

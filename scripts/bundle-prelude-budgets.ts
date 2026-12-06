@@ -17,7 +17,9 @@
 // 50_018 gzip / 43_332 brotli; the raw and gzip reserves unchanged, 122 B on Brotli over this build.
 // 2026-12-05 (a path's segments and a binding's format text are kept between messages):
 // measured 157_429 raw / 50_085 gzip / 43_449 brotli (+154 / +67 / +117); reserves unchanged.
-export const INLINE_FRAGMENT_BUDGET = { raw: 157_466, gzip: 50_115, brotli: 43_571 } as const;
+// 2026-12-06 (the declared look tells plain content alike without writing it out):
+// measured 158_366 raw / 50_360 gzip / 43_739 brotli (+936 / +275 / +376); reserves unchanged.
+export const INLINE_FRAGMENT_BUDGET = { raw: 158_402, gzip: 50_390, brotli: 43_947 } as const;
 
 /**
  * The inline script with the route prelude and no fragment endpoint: the
@@ -32,4 +34,7 @@ export const INLINE_FRAGMENT_BUDGET = { raw: 157_466, gzip: 50_115, brotli: 43_5
 // (the release commit's stamp had left 35 B: 41_712 measured there).
 // 2026-12-05 (a path's segments and a binding's format text are kept between messages):
 // measured 151_859 raw / 48_193 gzip / 41_712 brotli (+154 / +77 / +57); reserves unchanged.
-export const INLINE_ROUTE_BUDGET = { raw: 151_881, gzip: 48_210, brotli: 41_833 } as const;
+// 2026-12-06 (the declared look tells plain content alike without writing it out):
+// measured 152_796 raw / 48_479 gzip / 41_983 brotli (+936 / +286 / +265); raw and gzip reserves
+// unchanged, brotli 120 B over this build (it was 115 B).
+export const INLINE_ROUTE_BUDGET = { raw: 152_817, gzip: 48_496, brotli: 42_103 } as const;

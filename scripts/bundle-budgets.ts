@@ -17,6 +17,9 @@
 // 45_492 gzip / 39_551 brotli (+32 / +22 / 0); reserves unchanged.
 // 2026-12-05 (a path's segments and a binding's format text are kept between messages):
 // measured 143_311 raw / 45_567 gzip / 39_607 brotli (+154 / +75 / +56); reserves unchanged.
-export const INLINE_BUDGET = { raw: 143_326, gzip: 45_586, brotli: 39_731 } as const;
+// 2026-12-06 (the declared look tells plain content alike without writing it out):
+// measured 144_248 raw / 45_850 gzip / 39_934 brotli (+936 / +283 / +277); raw and gzip reserves
+// unchanged, brotli 120 B over this build (it was 74 B: the commit's time moves the row).
+export const INLINE_BUDGET = { raw: 144_262, gzip: 45_869, brotli: 40_054 } as const;
 
 export { INLINE_FRAGMENT_BUDGET, INLINE_ROUTE_BUDGET } from './bundle-prelude-budgets';
