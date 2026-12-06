@@ -411,6 +411,39 @@ describe('what is told of two values without writing them out', () => {
     });
   });
 
+  it('reads no member past the values it may meet', () => {
+    // The list is the first value, so its last three members are the first
+    // three a walk may not meet. They count their reads: the identity that
+    // answers in the walk's place reads each once, the walk none.
+    const length = IDENTITY_SIZE_LIMIT + 2;
+    let reads = 0;
+    const counted = {
+      enumerable: true,
+      get: (): number => {
+        reads += 1;
+        return 0;
+      },
+    };
+    const list = Array.from({ length }, () => 0);
+    for (let index = length - 3; index < length; index += 1) {
+      Object.defineProperty(list, index, counted);
+    }
+    expect(
+      changedAt(
+        Array.from({ length }, () => 0),
+        list,
+      ),
+    ).toBe(true);
+    expect(reads).toBe(3);
+
+    reads = 0;
+    const keys = Array.from({ length }, (_, index) => `k${String(index)}`);
+    const group = Object.fromEntries(keys.map((key) => [key, 0]));
+    for (const key of keys.slice(-3)) Object.defineProperty(group, key, counted);
+    expect(changedAt(Object.fromEntries(keys.map((key) => [key, 0])), group)).toBe(true);
+    expect(reads).toBe(3);
+  });
+
   it('gives up on a value that holds itself over and over', () => {
     const tangled = (): Record<string, unknown> => {
       const node: Record<string, unknown> = { id: 'n' };

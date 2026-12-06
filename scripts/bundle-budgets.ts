@@ -20,6 +20,8 @@
 // 2026-12-06 (the declared look tells plain content alike without writing it out):
 // measured 144_248 raw / 45_850 gzip / 39_934 brotli (+936 / +283 / +277); raw and gzip reserves
 // unchanged, brotli 120 B over this build (it was 74 B: the commit's time moves the row).
-export const INLINE_BUDGET = { raw: 144_262, gzip: 45_869, brotli: 40_054 } as const;
+// 2026-12-06 (the walk reads no member past the values it may meet):
+// measured 144_270 raw / 45_855 gzip / 39_855 brotli (+22 / +5 / −79); reserves unchanged.
+export const INLINE_BUDGET = { raw: 144_284, gzip: 45_874, brotli: 39_975 } as const;
 
 export { INLINE_FRAGMENT_BUDGET, INLINE_ROUTE_BUDGET } from './bundle-prelude-budgets';

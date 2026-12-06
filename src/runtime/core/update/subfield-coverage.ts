@@ -123,7 +123,7 @@ let walkedText = 0;
 function toldAlike(before: unknown, after: unknown, depth: number): boolean | undefined {
   walkedValues += 1;
   walkedText += VALUE_TEXT;
-  if (walkedValues > IDENTITY_SIZE_LIMIT || depth > WALK_DEPTH_LIMIT) return undefined;
+  if (depth > WALK_DEPTH_LIMIT) return undefined;
   if (isJsonLeaf(after)) {
     if (typeof after === 'string') walkedText += after.length * CHARACTER_TEXT;
     return isJsonLeaf(before) ? before === after : undefined;
@@ -136,6 +136,8 @@ function toldAlike(before: unknown, after: unknown, depth: number): boolean | un
     const was = before as readonly unknown[];
     if (was.length !== after.length) return undefined;
     for (let index = 0; index < after.length; index += 1) {
+      // It met the values a walk may meet: no further member is read.
+      if (walkedValues >= IDENTITY_SIZE_LIMIT) return undefined;
       const told = toldAlike(was[index], after[index], depth + 1);
       if (told === false) return false;
       alike &&= told;
@@ -147,7 +149,7 @@ function toldAlike(before: unknown, after: unknown, depth: number): boolean | un
   const keys = Object.keys(is);
   if (keys.length !== Object.keys(was).length) return undefined;
   for (const key of keys) {
-    if (!Object.hasOwn(was, key)) return undefined;
+    if (walkedValues >= IDENTITY_SIZE_LIMIT || !Object.hasOwn(was, key)) return undefined;
     walkedText += key.length * CHARACTER_TEXT;
     const told = toldAlike(was[key], is[key], depth + 1);
     if (told === false) return false;
