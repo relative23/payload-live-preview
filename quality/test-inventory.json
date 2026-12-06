@@ -20,9 +20,9 @@
     "vitest.stryker.config.ts"
   ],
   "totals": {
-    "files": 553,
-    "suites": 1073,
-    "tests": 4913,
+    "files": 554,
+    "suites": 1074,
+    "tests": 4914,
     "benchmarks": 13
   },
   "groups": {
@@ -63,9 +63,9 @@
       "benchmarks": 0
     },
     "unit": {
-      "files": 449,
-      "suites": 961,
-      "tests": 4482,
+      "files": 450,
+      "suites": 962,
+      "tests": 4483,
       "benchmarks": 0
     }
   },
@@ -2213,10 +2213,17 @@
       "benchmarks": 0
     },
     {
+      "path": "tests/unit/core/subfield-coverage-length.test.ts",
+      "group": "unit",
+      "suites": 1,
+      "tests": 7,
+      "benchmarks": 0
+    },
+    {
       "path": "tests/unit/core/subfield-coverage-walk.test.ts",
       "group": "unit",
       "suites": 5,
-      "tests": 39,
+      "tests": 33,
       "benchmarks": 0
     },
     {

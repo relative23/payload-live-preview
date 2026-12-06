@@ -68,7 +68,8 @@ export const WHOLE_FILE_ROWS: readonly WholeFileRow[] = [
     // 2026-12-06, the walk reads no member past the values it may meet: +16 B; reserve kept.
     // 2026-12-06, the walk lists the older group after the members: +2 B; reserve kept.
     // 2026-12-06, a value too long for an identity is told changed without writing it: +102 B; reserve kept.
-    raw: 176_342,
+    // 2026-12-06, two members that are undefined are told alike: +56 B; reserve kept.
+    raw: 176_398,
     why: 'the client with its renderers: what it needs, and not what the entry exports beside it',
   },
 ];

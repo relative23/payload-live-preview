@@ -126,9 +126,12 @@ let walkedLeast = 0;
  * writing either out: `false` where two leaves differ, `true` where every leaf
  * meets its equal, `undefined` where only the identities can say — a document
  * beside its id, a member on one side alone, anything JSON writes as something
- * else, more values than an identity has characters. A group or a list whose
- * text is longer than an identity has none and counts as changed: `false` as
- * soon as the members met make it that long.
+ * else, more values than an identity has characters. A member that is
+ * `undefined` on both sides is alike: JSON leaves both out of a group and
+ * writes both as `null` in a list, and an admin posts one with every block
+ * that has no name. A group or a list whose text is longer than an identity
+ * has none and counts as changed: `false` as soon as the members met make it
+ * that long.
  */
 function toldAlike(before: unknown, after: unknown, depth: number): boolean | undefined {
   walkedValues += 1;
@@ -143,6 +146,7 @@ function toldAlike(before: unknown, after: unknown, depth: number): boolean | un
     }
     return isJsonLeaf(before) ? before === after : undefined;
   }
+  if (after === undefined) return before === undefined ? true : undefined;
   if (!isJsonContainer(after) || !isJsonContainer(before)) return undefined;
   // A list beside a group: JSON writes neither as the other.
   if (Array.isArray(after) !== Array.isArray(before)) return false;
@@ -167,10 +171,11 @@ function toldAlike(before: unknown, after: unknown, depth: number): boolean | un
     if (walkedLeast > IDENTITY_SIZE_LIMIT) return false;
     if (walkedValues >= IDENTITY_SIZE_LIMIT || !Object.hasOwn(was, key)) return undefined;
     walkedText += key.length * CHARACTER_TEXT;
-    const told = toldAlike(was[key], is[key], depth + 1);
+    const member = is[key];
+    const told = toldAlike(was[key], member, depth + 1);
     if (told === false) return false;
-    // A member told alike is plain JSON, which writes it with its key.
-    if (told === true) walkedLeast += key.length + KEY_LEAST;
+    // A member told alike is written with its key, but for one that is `undefined`.
+    if (told === true && member !== undefined) walkedLeast += key.length + KEY_LEAST;
     alike &&= told;
   }
   // The older group is listed last, for a member it has beside these: an edit,

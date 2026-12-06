@@ -26,6 +26,8 @@
 // measured 144_272 raw / 45_852 gzip / 39_932 brotli (+2 / −3 / +77); reserves unchanged.
 // 2026-12-06 (a value too long for an identity is told changed without writing it):
 // measured 144_395 raw / 45_901 gzip / 39_897 brotli (+123 / +49 / −35); reserves unchanged.
-export const INLINE_BUDGET = { raw: 144_409, gzip: 45_920, brotli: 40_017 } as const;
+// 2026-12-06 (two members that are undefined are told alike):
+// measured 144_451 raw / 45_913 gzip / 39_906 brotli (+56 / +12 / +9); reserves unchanged.
+export const INLINE_BUDGET = { raw: 144_465, gzip: 45_932, brotli: 40_026 } as const;
 
 export { INLINE_FRAGMENT_BUDGET, INLINE_ROUTE_BUDGET } from './bundle-prelude-budgets';

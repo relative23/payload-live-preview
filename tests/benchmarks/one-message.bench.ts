@@ -12,11 +12,13 @@ import type { FieldRenderer } from '@core/types';
  * Two shapes, because the work differs. A flat document has one top-level
  * field per binding. A nested one is what a page of blocks looks like: a few
  * top-level fields and a `layout` whose blocks hold rows, bound by path, with
- * one field per row the page does not show. There the diff names `layout`
- * for every edit inside it, and the runtime has to look into the group. The
- * large page is measured a second time with the edit in a top-level field
- * beside `layout`: a group too long for an identity counts as changed on every
- * message, so the runtime looks into it then too.
+ * one field per row the page does not show, and in every block the
+ * `blockName` an admin posts for a block without a name, a member that is
+ * `undefined`. There the diff names `layout` for every edit inside it, and
+ * the runtime has to look into the group. The large page is measured a second
+ * time with the edit in a top-level field beside `layout`: a group too long
+ * for an identity counts as changed on every message, so the runtime looks
+ * into it then too.
  */
 
 class IO implements IntersectionObserver {
@@ -121,6 +123,7 @@ function nestedPage(blocks: number, edited: 'heading' | 'beside' = 'heading'): P
       layout.push({
         id: `block-${String(block)}`,
         blockType: 'list',
+        blockName: undefined,
         heading: block === 0 && edited === 'heading' ? edit : `Heading ${String(block)}`,
         body: `The body of block ${String(block)}`,
         rows,
