@@ -30,6 +30,8 @@
 // measured 144_451 raw / 45_913 gzip / 39_906 brotli (+56 / +12 / +9); reserves unchanged.
 // 2026-12-06 (a value that throws when read is left to the identities):
 // measured 144_464 raw / 45_919 gzip / 39_982 brotli (+13 / +6 / +76); reserves unchanged.
-export const INLINE_BUDGET = { raw: 144_478, gzip: 45_938, brotli: 40_102 } as const;
+// 2026-12-06 (a walk keeps its count when a member read compares):
+// measured 144_505 raw / 45_946 gzip / 39_940 brotli (+41 / +27 / −42); reserves unchanged.
+export const INLINE_BUDGET = { raw: 144_519, gzip: 45_965, brotli: 40_060 } as const;
 
 export { INLINE_FRAGMENT_BUDGET, INLINE_ROUTE_BUDGET } from './bundle-prelude-budgets';

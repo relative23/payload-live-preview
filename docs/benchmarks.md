@@ -290,12 +290,12 @@ size.
 | ---------------------------------------------------------------- | ------------ |
 | `escapeHtml` from `payload-live-preview`                         | 223 B        |
 | `lexicalToHtml` from `payload-live-preview`                      | 6,420 B      |
-| `initLivePreview` from `payload-live-preview`                    | 56,375 B     |
-| `generateInlineScript` from `payload-live-preview`               | 58,132 B     |
-| `initLivePreview` from `payload-live-preview/client`             | 56,381 B     |
+| `initLivePreview` from `payload-live-preview`                    | 56,395 B     |
+| `generateInlineScript` from `payload-live-preview`               | 58,160 B     |
+| `initLivePreview` from `payload-live-preview/client`             | 56,395 B     |
 | `lexicalToHtml` from `payload-live-preview/lexical`              | 6,420 B      |
 | `morphElement` from `payload-live-preview/client`                | 1,515 B      |
-| `createLivePreviewMiddleware` from `payload-live-preview/nextjs` | 64,431 B     |
+| `createLivePreviewMiddleware` from `payload-live-preview/nextjs` | 64,457 B     |
 | `useLivePreviewDocument` from `payload-live-preview/react`       | 6,383 B      |
 | `useLivePreviewDocument` from `payload-live-preview/vue`         | 6,270 B      |
 | `PluginManager` from `payload-live-preview/client`               | 3,299 B      |
@@ -316,7 +316,7 @@ chunk boundary around every module that defines a public name
 | `PluginManager`                                    | 10,240 B    |
 | `morphElement`                                     | 5,655 B     |
 | `createDocumentSession`                            | 19,700 B    |
-| `initLivePreview`                                  | 176,409 B   |
+| `initLivePreview`                                  | 176,448 B   |
 
 Before this gate existed, every row was 64 KB gzip: the root barrel
 did not tree-shake at all. Three causes, all fixed in the same change:

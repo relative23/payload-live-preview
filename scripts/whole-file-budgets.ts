@@ -70,7 +70,8 @@ export const WHOLE_FILE_ROWS: readonly WholeFileRow[] = [
     // 2026-12-06, a value too long for an identity is told changed without writing it: +102 B; reserve kept.
     // 2026-12-06, two members that are undefined are told alike: +56 B; reserve kept.
     // 2026-12-06, a value that throws when read is left to the identities: +11 B; reserve kept.
-    raw: 176_409,
+    // 2026-12-06, a walk keeps its count when a member read compares: +39 B; reserve kept.
+    raw: 176_448,
     why: 'the client with its renderers: what it needs, and not what the entry exports beside it',
   },
 ];

@@ -184,4 +184,26 @@ describe('what the walk knows of the text it does not write', () => {
       answer: false,
     });
   });
+
+  it('keeps its count when a member read compares in turn', () => {
+    // No message carries such a member; a value handed over in the page can read one through code.
+    const around = (first: unknown, last: Record<string, unknown>): Record<string, unknown> =>
+      Object.assign(
+        Object.defineProperty({ first }, 'between', {
+          enumerable: true,
+          get: () => changedAt({ a: 1 }, { a: 1 }),
+        }),
+        last,
+      );
+    // 66 KiB of text on either side of the member: no identity, and one text written to learn it.
+    const text = (): unknown => around('x'.repeat(60_000), { last: 'x'.repeat(6_000) });
+    expect(written(() => changedAt(text(), text()))).toEqual({ writes: 1, answer: true });
+    // 80 KiB of members: sure to be too long before the last is read, with nothing written.
+    const sure = (): unknown => around('x'.repeat(40_000), { last: 'x'.repeat(40_000), end: 1 });
+    expect(written(() => changedAt(sure(), sure()))).toEqual({ writes: 0, answer: true });
+    // More values than a walk may meet: left to the identities, which write both sides.
+    const blank = (): unknown[] => Array.from({ length: 40_000 }, () => undefined);
+    const many = (): unknown => [...blank(), around(1, {}), ...blank()];
+    expect(written(() => changedAt(many(), many()))).toEqual({ writes: 2, answer: true });
+  });
 });

@@ -115,7 +115,8 @@ const WALK_DEPTH_LIMIT = 64;
 
 /**
  * How far the walk in hand has come: the values it met, a length their JSON
- * text does not pass, and one the newer side's text is sure to reach.
+ * text does not pass, and one the newer side's text is sure to reach. A walk
+ * begun while another is in hand hands these back as it found them.
  */
 let walkedValues = 0;
 let walkedText = 0;
@@ -197,6 +198,11 @@ function sameValue(before: unknown, after: unknown): boolean {
   if (before === undefined) return after === undefined;
   // The neighbours of an edit are most of what is compared, and plain JSON:
   // a walk tells them alike, and the edit apart, without writing them out.
+  // A member read may run code that compares in turn: the walk in hand gets
+  // its count back.
+  const values = walkedValues;
+  const text = walkedText;
+  const least = walkedLeast;
   walkedValues = 0;
   walkedText = 0;
   walkedLeast = 0;
@@ -206,12 +212,14 @@ function sameValue(before: unknown, after: unknown): boolean {
   } catch {
     // A member that throws when it is read: the identities say, as they did.
   }
+  const long = walkedText > IDENTITY_SIZE_LIMIT;
+  walkedValues = values;
+  walkedText = text;
+  walkedLeast = least;
   if (told === false) return false;
   // Alike, member for member: the two texts are as long as each other, and
   // where that may be too long for an identity, one of them says.
-  if (told === true) {
-    return walkedText <= IDENTITY_SIZE_LIMIT || valueIdentity(after) !== undefined;
-  }
+  if (told === true) return !long || valueIdentity(after) !== undefined;
   const identity = valueIdentity(after);
   const previous = valueIdentity(before);
   if (identity !== undefined && identity === previous) return true;
