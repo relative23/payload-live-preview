@@ -131,7 +131,7 @@ describe('nightly mutation policy', () => {
       ],
       baseline: {
         total: 514,
-        mutationScoreMinimum: 95.91,
+        mutationScoreMinimum: 96.69,
         mutationScorePrecision: 2,
         // One timeout on a loaded runner moves the score by one mutant.
         mutationScoreDriftMutants: 2,

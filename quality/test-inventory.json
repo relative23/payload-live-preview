@@ -22,7 +22,7 @@
   "totals": {
     "files": 553,
     "suites": 1072,
-    "tests": 4889,
+    "tests": 4892,
     "benchmarks": 13
   },
   "groups": {
@@ -65,7 +65,7 @@
     "unit": {
       "files": 449,
       "suites": 960,
-      "tests": 4458,
+      "tests": 4461,
       "benchmarks": 0
     }
   },
@@ -1474,14 +1474,14 @@
       "path": "tests/unit/core/field-value-resolution.test.ts",
       "group": "unit",
       "suites": 2,
-      "tests": 10,
+      "tests": 11,
       "benchmarks": 0
     },
     {
       "path": "tests/unit/core/field-value.test.ts",
       "group": "unit",
       "suites": 2,
-      "tests": 6,
+      "tests": 8,
       "benchmarks": 0
     },
     {
