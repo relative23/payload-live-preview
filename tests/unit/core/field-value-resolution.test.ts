@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { resolveFieldValue } from '@core/session/lifecycle';
+import { pathSegments } from '@core/update/field-value';
 
 describe('resolveFieldValue', () => {
   it('reads top-level fields', () => {
@@ -34,5 +35,32 @@ describe('resolveFieldValue', () => {
 
   it('returns undefined when intermediate path segment is not an object', () => {
     expect(resolveFieldValue({ a: 'x' }, 'a.b', undefined)).toBeUndefined();
+  });
+});
+
+describe('pathSegments', () => {
+  it('splits a path once and hands the same segments out again', () => {
+    const first = pathSegments('layout.0.rows.3.title');
+    expect(first).toEqual(['layout', '0', 'rows', '3', 'title']);
+    expect(pathSegments('layout.0.rows.3.title')).toBe(first);
+  });
+
+  it('keeps 20,000 paths and lets the oldest go first, read since or not', () => {
+    const fill = (prefix: string, count: number): void => {
+      for (let index = 0; index < count; index += 1) pathSegments(`${prefix}.${String(index)}`);
+    };
+    // Whatever the cases above left is gone after as many paths as are kept.
+    fill('before', 20_000);
+    const oldest = pathSegments('oldest.path');
+    const second = pathSegments('second.path');
+    fill('after', 19_998);
+    expect(pathSegments('oldest.path')).toBe(oldest);
+
+    pathSegments('one.more');
+
+    expect(pathSegments('second.path')).toBe(second);
+    const again = pathSegments('oldest.path');
+    expect(again).not.toBe(oldest);
+    expect(again).toEqual(['oldest', 'path']);
   });
 });

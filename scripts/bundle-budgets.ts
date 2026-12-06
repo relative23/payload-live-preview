@@ -13,6 +13,10 @@
 // reserves 15 raw / 19 gzip / 121 brotli. See `quality/budget-history.md`.
 // 2026-12-05 (the page's coverage is kept between messages): measured 143_125 raw /
 // 45_470 gzip / 39_554 brotli (+350 / +139 / +124 vs the parent's build); reserves unchanged.
-export const INLINE_BUDGET = { raw: 143_140, gzip: 45_489, brotli: 39_675 } as const;
+// 2026-12-05 (the paths above a name are built on first use): measured 143_157 raw /
+// 45_492 gzip / 39_551 brotli (+32 / +22 / 0); reserves unchanged.
+// 2026-12-05 (a path's segments and a binding's format text are kept between messages):
+// measured 143_311 raw / 45_567 gzip / 39_607 brotli (+154 / +75 / +56); reserves unchanged.
+export const INLINE_BUDGET = { raw: 143_326, gzip: 45_586, brotli: 39_731 } as const;
 
 export { INLINE_FRAGMENT_BUDGET, INLINE_ROUTE_BUDGET } from './bundle-prelude-budgets';

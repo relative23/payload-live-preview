@@ -7,6 +7,7 @@
  */
 
 import { reportUnfaithfulPatch } from './fidelity';
+import { pathSegments } from './field-value';
 import type { RuntimeDeps, RuntimeState } from '../session/runtime-state';
 import type { CachedElement } from '../types';
 
@@ -14,7 +15,7 @@ import type { CachedElement } from '../types';
 function rowsOnPath(fields: Readonly<Record<string, unknown>>, path: string): string | undefined {
   let rows: string | undefined;
   let value: unknown = fields;
-  for (const segment of path.split('.')) {
+  for (const segment of pathSegments(path)) {
     if (typeof value !== 'object' || value === null) break;
     value = (value as Record<string, unknown>)[segment];
     const id = /^\d+$/.test(segment) ? (value as { id?: unknown } | null | undefined)?.id : null;

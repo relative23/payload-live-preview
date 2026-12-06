@@ -3,7 +3,7 @@
  * `bindingIdentity`: what makes two writes of one binding the same write.
  */
 
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { bindingIdentity, bindingValue } from '@core/update/field-value';
 import type { CachedElement } from '@core/types';
 
@@ -47,6 +47,14 @@ describe('bindingIdentity', () => {
   });
   const fields = { price: 12.34 };
 
+  it('writes a binding without a format or a locale alike before and after another pair', () => {
+    expect(bindingIdentity(binding(), 12.34, fields, undefined)).toBe('[null,null]n:12.34');
+    expect(bindingIdentity(binding({ format: 'number:2' }), 12.34, fields, 'de-DE')).toBe(
+      '["number:2","de-DE"]n:12.34',
+    );
+    expect(bindingIdentity(binding(), 12.34, fields, undefined)).toBe('[null,null]n:12.34');
+  });
+
   it.each([
     ['the format', { format: 'number:0' }, { format: 'number:2' }, undefined, undefined],
     ['the own locale', { locale: 'en-GB' }, { locale: 'de-DE' }, undefined, undefined],
@@ -57,6 +65,18 @@ describe('bindingIdentity', () => {
     expect(first).toBeDefined();
     expect(second).toBeDefined();
     expect(first).not.toBe(second);
+  });
+
+  it('serialises a format and a locale once for neighbours that share them', () => {
+    const stringify = vi.spyOn(JSON, 'stringify');
+    try {
+      bindingIdentity(binding({ format: 'number:1' }), 12.34, fields, 'it-IT');
+      expect(stringify).toHaveBeenCalledTimes(1);
+      bindingIdentity(binding({ format: 'number:1' }), 56.78, fields, 'it-IT');
+      expect(stringify).toHaveBeenCalledTimes(1);
+    } finally {
+      stringify.mockRestore();
+    }
   });
 
   it('ignores the message locale for a binding that names its own', () => {

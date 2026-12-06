@@ -192,17 +192,22 @@ function namePathCoverage(
   const covers = [...coverPaths];
   // Every path that has a name or a cover below it. The declared mode asks
   // for each group it walks into, and a pass over all names per question is
-  // the page's size times the document's.
-  const above = new Set<string>();
-  for (const candidate of [...names, ...covers]) {
-    for (let dot = candidate.indexOf('.'); dot !== -1; dot = candidate.indexOf('.', dot + 1)) {
-      above.add(candidate.slice(0, dot));
+  // the page's size times the document's. Built for the first question: a
+  // page that binds every field it is asked about whole never asks.
+  let above: Set<string> | undefined;
+  const pathsAbove = (): Set<string> => {
+    const paths = new Set<string>();
+    for (const candidate of [...names, ...covers]) {
+      for (let dot = candidate.indexOf('.'); dot !== -1; dot = candidate.indexOf('.', dot + 1)) {
+        paths.add(candidate.slice(0, dot));
+      }
     }
-  }
+    return paths;
+  };
   return {
     covers: (path) =>
       names.has(path) || covers.some((cover) => cover === path || path.startsWith(`${cover}.`)),
-    reachesBelow: (path) => above.has(path),
+    reachesBelow: (path) => (above ??= pathsAbove()).has(path),
   };
 }
 

@@ -130,8 +130,8 @@ describe('nightly mutation policy', () => {
         'src/runtime/security/url-validator.ts',
       ],
       baseline: {
-        total: 502,
-        mutationScoreMinimum: 95.82,
+        total: 514,
+        mutationScoreMinimum: 95.91,
         mutationScorePrecision: 2,
         // One timeout on a loaded runner moves the score by one mutant.
         mutationScoreDriftMutants: 2,

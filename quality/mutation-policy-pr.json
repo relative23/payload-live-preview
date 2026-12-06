@@ -24,8 +24,8 @@
     "src/runtime/security/url-validator.ts"
   ],
   "baseline": {
-    "total": 502,
-    "mutationScoreMinimum": 95.82,
+    "total": 514,
+    "mutationScoreMinimum": 95.91,
     "mutationScorePrecision": 2,
     "mutationScoreDriftMutants": 2,
     "noCoverageMaximum": 0,
