@@ -106,26 +106,41 @@ function isJsonContainer(value: unknown): value is Record<string, unknown> | rea
 const VALUE_TEXT = 32;
 /** No less than one character of a string or a key takes: `\u0000` is the longest escape. */
 const CHARACTER_TEXT = 6;
+/** No more than a member's text takes: a character of its own, and the comma or bracket before it. */
+const MEMBER_LEAST = 2;
+/** What a key takes beside its characters: its quotes and the colon. */
+const KEY_LEAST = 3;
 /** Deeper than a document nests; a value that holds itself gets no further. */
 const WALK_DEPTH_LIMIT = 64;
 
-/** How far the walk in hand has come: the values it met, and no less than the length of their JSON text. */
+/**
+ * How far the walk in hand has come: the values it met, a length their JSON
+ * text does not pass, and one the newer side's text is sure to reach.
+ */
 let walkedValues = 0;
 let walkedText = 0;
+let walkedLeast = 0;
 
 /**
  * What a walk over two values tells of the JSON a document is made of, without
  * writing either out: `false` where two leaves differ, `true` where every leaf
  * meets its equal, `undefined` where only the identities can say — a document
  * beside its id, a member on one side alone, anything JSON writes as something
- * else, more values than an identity has characters.
+ * else, more values than an identity has characters. A group or a list whose
+ * text is longer than an identity has none and counts as changed: `false` as
+ * soon as the members met make it that long.
  */
 function toldAlike(before: unknown, after: unknown, depth: number): boolean | undefined {
   walkedValues += 1;
   walkedText += VALUE_TEXT;
   if (depth > WALK_DEPTH_LIMIT) return undefined;
   if (isJsonLeaf(after)) {
-    if (typeof after === 'string') walkedText += after.length * CHARACTER_TEXT;
+    walkedLeast += MEMBER_LEAST;
+    if (typeof after === 'string') {
+      walkedText += after.length * CHARACTER_TEXT;
+      // Its characters and the second quote.
+      walkedLeast += after.length + 1;
+    }
     return isJsonLeaf(before) ? before === after : undefined;
   }
   if (!isJsonContainer(after) || !isJsonContainer(before)) return undefined;
@@ -136,6 +151,7 @@ function toldAlike(before: unknown, after: unknown, depth: number): boolean | un
     const was = before as readonly unknown[];
     if (was.length !== after.length) return undefined;
     for (let index = 0; index < after.length; index += 1) {
+      if (walkedLeast > IDENTITY_SIZE_LIMIT) return false;
       // It met the values a walk may meet: no further member is read.
       if (walkedValues >= IDENTITY_SIZE_LIMIT) return undefined;
       const told = toldAlike(was[index], after[index], depth + 1);
@@ -148,10 +164,13 @@ function toldAlike(before: unknown, after: unknown, depth: number): boolean | un
   const is = after as Record<string, unknown>;
   const keys = Object.keys(is);
   for (const key of keys) {
+    if (walkedLeast > IDENTITY_SIZE_LIMIT) return false;
     if (walkedValues >= IDENTITY_SIZE_LIMIT || !Object.hasOwn(was, key)) return undefined;
     walkedText += key.length * CHARACTER_TEXT;
     const told = toldAlike(was[key], is[key], depth + 1);
     if (told === false) return false;
+    // A member told alike is plain JSON, which writes it with its key.
+    if (told === true) walkedLeast += key.length + KEY_LEAST;
     alike &&= told;
   }
   // The older group is listed last, for a member it has beside these: an edit,
@@ -175,9 +194,14 @@ function sameValue(before: unknown, after: unknown): boolean {
   // a walk tells them alike, and the edit apart, without writing them out.
   walkedValues = 0;
   walkedText = 0;
+  walkedLeast = 0;
   const told = toldAlike(before, after, 0);
   if (told === false) return false;
-  if (told === true && walkedText <= IDENTITY_SIZE_LIMIT) return true;
+  // Alike, member for member: the two texts are as long as each other, and
+  // where that may be too long for an identity, one of them says.
+  if (told === true) {
+    return walkedText <= IDENTITY_SIZE_LIMIT || valueIdentity(after) !== undefined;
+  }
   const identity = valueIdentity(after);
   const previous = valueIdentity(before);
   if (identity !== undefined && identity === previous) return true;

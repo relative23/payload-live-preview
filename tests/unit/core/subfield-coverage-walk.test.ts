@@ -355,7 +355,7 @@ describe('what is told of two values without writing them out', () => {
     const pastLimit = (): unknown => ({ k: 'a'.repeat(10_912) });
     expect(written(() => changedAt(atLimit(), atLimit()))).toEqual({ writes: 0, answer: false });
     expect(written(() => changedAt(pastLimit(), pastLimit()))).toEqual({
-      writes: 2,
+      writes: 1,
       answer: false,
     });
     // The key counts as the string does: 32 + 6 × 10 911 + 32 is two characters short of it.
@@ -365,19 +365,107 @@ describe('what is told of two values without writing them out', () => {
       answer: false,
     });
     expect(written(() => changedAt(keyed(10_913), keyed(10_913)))).toEqual({
-      writes: 2,
+      writes: 1,
       answer: false,
     });
     // A list of 2 047 numbers: 2 048 values of 32 characters.
     const list = (length: number): unknown => Array.from({ length }, () => 1);
     expect(written(() => changedAt(list(2047), list(2047)))).toEqual({ writes: 0, answer: false });
-    expect(written(() => changedAt(list(2048), list(2048)))).toEqual({ writes: 2, answer: false });
+    expect(written(() => changedAt(list(2048), list(2048)))).toEqual({ writes: 1, answer: false });
+  });
+
+  it('writes one of two values it told alike, to learn whether an identity can be', () => {
+    // 32 767 numbers are 65 535 characters, one more is past an identity: a change.
+    const list = (length: number): unknown => Array.from({ length }, () => 1);
+    expect(written(() => changedAt(list(32_767), list(32_767)))).toEqual({
+      writes: 1,
+      answer: false,
+    });
+    expect(written(() => changedAt(list(32_768), list(32_768)))).toEqual({
+      writes: 1,
+      answer: true,
+    });
+    // An edit is told apart before either is written, however long they are.
+    const ending = (last: number): unknown => [...Array.from({ length: 30_000 }, () => 1), last];
+    expect(written(() => changedAt(ending(2), ending(3)))).toEqual({ writes: 0, answer: true });
+    // A string is its own identity up to the limit, and never written.
+    const long = (length: number): string => 'a'.repeat(length);
+    const most = IDENTITY_SIZE_LIMIT;
+    expect(written(() => changedAt(long(most), long(most)))).toEqual({ writes: 0, answer: false });
+    expect(written(() => changedAt(long(most + 1), long(most + 1)))).toEqual({
+      writes: 0,
+      answer: true,
+    });
+  });
+
+  it('tells a value changed, and writes none of it, once its members are longer than an identity', () => {
+    let listings = 0;
+    const listed = <Value extends object>(value: Value): Value =>
+      new Proxy(value, { ownKeys: (target) => ((listings += 1), Reflect.ownKeys(target)) });
+    const page = (): Record<string, unknown>[] =>
+      Array.from({ length: 400 }, (_, index) => block(`Heading ${String(index)}`, 'x'.repeat(200)));
+    // Equal, and too long to be one value: a change, as the identities say, with neither side written.
+    expect(written(() => changedAt(listed(page()), page()))).toEqual({ writes: 0, answer: true });
+    expect(listings).toBe(0);
+    expect(JSON.stringify(page()).length).toBeGreaterThan(IDENTITY_SIZE_LIMIT);
+    const numbers = (): number[] => Array.from({ length: 40_000 }, () => 7);
+    expect(written(() => changedAt(numbers(), numbers()))).toEqual({ writes: 0, answer: true });
+  });
+
+  it('counts two characters for a member, a string with its second quote, a key with its quotes and colon', () => {
+    // 32 768 numbers make 65 536 characters for sure, which an identity may have: the next member is read,
+    // and after it the list is at its end. A 32 770th is not read.
+    const list = (length: number): unknown => Array.from({ length }, () => 1);
+    expect(written(() => changedAt(list(32_769), list(32_769)))).toEqual({
+      writes: 1,
+      answer: true,
+    });
+    expect(written(() => changedAt(list(32_770), list(32_770)))).toEqual({
+      writes: 0,
+      answer: true,
+    });
+    // A string of 65 533 characters and its three: at the limit, and one more is past it.
+    const text = (length: number): unknown => ['a'.repeat(length), 1];
+    expect(written(() => changedAt(text(65_533), text(65_533)))).toEqual({
+      writes: 1,
+      answer: true,
+    });
+    expect(written(() => changedAt(text(65_534), text(65_534)))).toEqual({
+      writes: 0,
+      answer: true,
+    });
+    // A key of 65 531 characters, its three and its member's two: the same.
+    const keyed = (length: number): unknown => ({ ['k'.repeat(length)]: 1, z: 1 });
+    expect(written(() => changedAt(keyed(65_531), keyed(65_531)))).toEqual({
+      writes: 1,
+      answer: true,
+    });
+    expect(written(() => changedAt(keyed(65_532), keyed(65_532)))).toEqual({
+      writes: 0,
+      answer: true,
+    });
+  });
+
+  it('counts nothing for a member JSON may leave out, nor for its key', () => {
+    // JSON writes `{"a":1}` for both: one value, whatever the key of the member it leaves out.
+    const sparse = (): unknown => ({ ['k'.repeat(70_000)]: undefined, a: 1, b: 2 });
+    expect(changedAt(sparse(), sparse())).toBe(false);
+    // 40 000 members only an identity can tell, written as `0`: no text is sure before it is written.
+    const zeros = (): unknown => Array.from({ length: 20_000 }, () => -0);
+    expect(written(() => changedAt(zeros(), zeros()))).toEqual({ writes: 2, answer: false });
   });
 
   it('starts every walk at nothing', () => {
     const large = (): unknown => ({ k: 'a'.repeat(20_000) });
-    expect(written(() => changedAt(large(), large()))).toEqual({ writes: 2, answer: false });
+    expect(written(() => changedAt(large(), large()))).toEqual({ writes: 1, answer: false });
     expect(written(() => changedAt({ a: 1 }, { a: 1 }))).toEqual({ writes: 0, answer: false });
+    // Nor does a walk that met more text than an identity has leave any of it to the next.
+    const long = (): unknown => Array.from({ length: 40_000 }, () => 7);
+    expect(changedAt(long(), long())).toBe(true);
+    expect(written(() => changedAt({ a: [1, 2] }, { a: [1, 2] }))).toEqual({
+      writes: 0,
+      answer: false,
+    });
   });
 
   it('walks 64 levels down and no further', () => {
@@ -397,9 +485,10 @@ describe('what is told of two values without writing them out', () => {
   });
 
   it('meets as many values as an identity has characters and no more', () => {
-    // The list is the first value it meets, the edit the last.
+    // The list is the first value it meets, the edit the last. The members before it are ones
+    // only an identity can tell (JSON writes `-0` as `0`), so no text is sure and the count decides.
     const list = (length: number, last: number): unknown =>
-      Array.from({ length }, (_, index) => (index === length - 1 ? last : 0));
+      Array.from({ length }, (_, index) => (index === length - 1 ? last : -0));
     const within = IDENTITY_SIZE_LIMIT - 1;
     expect(written(() => changedAt(list(within, 1), list(within, 2)))).toEqual({
       writes: 0,
@@ -414,23 +503,24 @@ describe('what is told of two values without writing them out', () => {
   it('reads no member past the values it may meet', () => {
     // The list is the first value, so its last three members are the first
     // three a walk may not meet. They count their reads: the identity that
-    // answers in the walk's place reads each once, the walk none.
+    // answers in the walk's place reads each once, the walk none. Every
+    // member is one only an identity can tell, so no text is sure before.
     const length = IDENTITY_SIZE_LIMIT + 2;
     let reads = 0;
     const counted = {
       enumerable: true,
       get: (): number => {
         reads += 1;
-        return 0;
+        return -0;
       },
     };
-    const list = Array.from({ length }, () => 0);
+    const list = Array.from({ length }, () => -0);
     for (let index = length - 3; index < length; index += 1) {
       Object.defineProperty(list, index, counted);
     }
     expect(
       changedAt(
-        Array.from({ length }, () => 0),
+        Array.from({ length }, () => -0),
         list,
       ),
     ).toBe(true);
@@ -438,9 +528,9 @@ describe('what is told of two values without writing them out', () => {
 
     reads = 0;
     const keys = Array.from({ length }, (_, index) => `k${String(index)}`);
-    const group = Object.fromEntries(keys.map((key) => [key, 0]));
+    const group = Object.fromEntries(keys.map((key) => [key, -0]));
     for (const key of keys.slice(-3)) Object.defineProperty(group, key, counted);
-    expect(changedAt(Object.fromEntries(keys.map((key) => [key, 0])), group)).toBe(true);
+    expect(changedAt(Object.fromEntries(keys.map((key) => [key, -0])), group)).toBe(true);
     expect(reads).toBe(3);
   });
 
@@ -458,11 +548,11 @@ describe('what is told of two values without writing them out', () => {
     expect(changedAt(listed({ a: 1, b: 2 }), { a: 1, b: 2 })).toBe(false);
     expect(listings).toBe(1);
 
-    // A group wider than a walk may meet: once, by the identity that answers
-    // in the walk's place.
+    // A group wider than a walk may meet, of members only an identity can
+    // tell: once, by the identity that answers in the walk's place.
     listings = 0;
     const keys = Array.from({ length: IDENTITY_SIZE_LIMIT + 2 }, (_, index) => `k${String(index)}`);
-    const wide = (): Record<string, unknown> => Object.fromEntries(keys.map((key) => [key, 0]));
+    const wide = (): Record<string, unknown> => Object.fromEntries(keys.map((key) => [key, -0]));
     expect(changedAt(listed(wide()), wide())).toBe(true);
     expect(listings).toBe(1);
   });

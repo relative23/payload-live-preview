@@ -13,7 +13,10 @@ import type { FieldRenderer } from '@core/types';
  * field per binding. A nested one is what a page of blocks looks like: a few
  * top-level fields and a `layout` whose blocks hold rows, bound by path, with
  * one field per row the page does not show. There the diff names `layout`
- * for every edit inside it, and the runtime has to look into the group.
+ * for every edit inside it, and the runtime has to look into the group. The
+ * large page is measured a second time with the edit in a top-level field
+ * beside `layout`: a group too long for an identity counts as changed on every
+ * message, so the runtime looks into it then too.
  */
 
 class IO implements IntersectionObserver {
@@ -75,8 +78,12 @@ function flatPage(fields: number): Page {
   };
 }
 
-/** Per block a heading, a body and `ROWS` rows of a title and a text; a row's `href` is unbound. */
-function nestedPage(blocks: number): Page {
+/**
+ * Per block a heading, a body and `ROWS` rows of a title and a text; a row's
+ * `href` is unbound. The edit is the first block's heading, or the first
+ * top-level field beside the blocks.
+ */
+function nestedPage(blocks: number, edited: 'heading' | 'beside' = 'heading'): Page {
   const parts: string[] = [];
   for (let index = 0; index < TOP_LEVEL_FIELDS; index += 1) {
     parts.push(`<p data-payload-field="meta${String(index)}">meta</p>`);
@@ -97,7 +104,8 @@ function nestedPage(blocks: number): Page {
   const document = (edit: string): Record<string, unknown> => {
     const data: Record<string, unknown> = { id: 1, updatedAt: '2026-12-05T00:00:00.000Z' };
     for (let index = 0; index < TOP_LEVEL_FIELDS; index += 1) {
-      data[`meta${String(index)}`] = `meta ${String(index)}`;
+      data[`meta${String(index)}`] =
+        index === 0 && edited === 'beside' ? edit : `meta ${String(index)}`;
     }
     const layout: Record<string, unknown>[] = [];
     for (let block = 0; block < blocks; block += 1) {
@@ -113,7 +121,7 @@ function nestedPage(blocks: number): Page {
       layout.push({
         id: `block-${String(block)}`,
         blockType: 'list',
-        heading: block === 0 ? edit : `Heading ${String(block)}`,
+        heading: block === 0 && edited === 'heading' ? edit : `Heading ${String(block)}`,
         body: `The body of block ${String(block)}`,
         rows,
       });
@@ -164,6 +172,10 @@ describe.each([
   { page: 'a flat document: 5,000 fields, each bound', build: () => flatPage(5_000) },
   { page: 'a nested document: 6 blocks, 312 bindings', build: () => nestedPage(6) },
   { page: 'a nested document: 100 blocks, 5,012 bindings', build: () => nestedPage(100) },
+  {
+    page: 'a nested document: 100 blocks, 5,012 bindings, the edit beside the blocks',
+    build: () => nestedPage(100, 'beside'),
+  },
 ] as const satisfies readonly { page: string; build: () => Page }[])('$page', ({ build }) => {
   let runtime: LivePreviewRuntime;
   let page: Page;

@@ -5,7 +5,10 @@
  * Since 3.0 the package is one ESM module graph (ADR 0012): each row measures
  * an entry's closure (`entry-closure.ts`), while `ALL_JAVASCRIPT_BUDGET` counts
  * every file under `dist/` once. A row moves by its measured difference and
- * keeps its reserve (about 120 B on Brotli for commit-timestamp drift).
+ * keeps its reserve. The Brotli rows of the entries that name hashed chunks
+ * (the five adapter entries, `index.js` and the archive) move by up to 170 B
+ * with the commit's time at the same raw size: each is set 120 B over the
+ * largest of several builds at different times, not from one build.
  *
  * Full chronological history: `quality/budget-history.md`.
  */
@@ -27,27 +30,31 @@ import type { BundleBudget } from './bundle-measure';
 // `fragment.js`; `client.js` and `index.js` carry the walk as a module, `index.js` in the generator too).
 // 2026-12-06: the walk reads no member past the values it may meet (the same rows); the SvelteKit
 // entry's Brotli row is set to 120 B over the build (its reserve was 43 B, and the commit's time moves it).
+// 2026-12-06: a value too long for an identity is told changed without writing it (the same rows). The
+// seven Brotli rows that move with the commit's time are set 120 B over the largest of 17 builds at
+// different times, their gzip rows at least 8 B over: a pull request is built at its merge commit's time,
+// and the middleware entry's row, 103 B over one build, failed there by 10 B.
 // See `quality/budget-history.md`.
 export const ENTRY_BUDGETS: Readonly<Record<string, BundleBudget>> = {
-  'adapters/astro/index.js': { raw: 235_070, gzip: 74_306, brotli: 62_274 },
-  'adapters/astro/middleware-entry.js': { raw: 208_622, gzip: 65_669, brotli: 54_967 },
+  'adapters/astro/index.js': { raw: 235_193, gzip: 74_357, brotli: 62_344 },
+  'adapters/astro/middleware-entry.js': { raw: 208_745, gzip: 65_723, brotli: 55_215 },
   'adapters/nextjs/client.js': { raw: 2_426, gzip: 1_069, brotli: 1_045 },
-  'adapters/nextjs/index.js': { raw: 226_680, gzip: 71_868, brotli: 60_088 },
+  'adapters/nextjs/index.js': { raw: 226_803, gzip: 71_916, brotli: 60_112 },
   'adapters/nuxt/client.js': { raw: 1_867, gzip: 847, brotli: 856 },
-  'adapters/nuxt/index.js': { raw: 231_105, gzip: 73_283, brotli: 61_302 },
+  'adapters/nuxt/index.js': { raw: 231_228, gzip: 73_337, brotli: 61_294 },
   'adapters/nuxt/module.js': { raw: 5_515, gzip: 2_249, brotli: 2_132 },
   'adapters/react/index.js': { raw: 22_095, gzip: 7_420, brotli: 6_765 },
   'adapters/sveltekit/client.js': { raw: 1_678, gzip: 795, brotli: 803 },
-  'adapters/sveltekit/index.js': { raw: 229_755, gzip: 72_784, brotli: 60_895 },
+  'adapters/sveltekit/index.js': { raw: 229_878, gzip: 72_838, brotli: 60_859 },
   'adapters/vue/index.js': { raw: 20_640, gzip: 7_038, brotli: 6_395 },
   'annotate.js': { raw: 7_590, gzip: 3_400, brotli: 3_045 },
-  'client.js': { raw: 195_555, gzip: 62_410, brotli: 53_232 },
+  'client.js': { raw: 195_657, gzip: 62_450, brotli: 53_288 },
   'codegen-astro.js': { raw: 13_902, gzip: 4_840, brotli: 4_443 },
   'codegen-cli.js': { raw: 26_085, gzip: 9_135, brotli: 8_300 },
   'codegen.js': { raw: 12_390, gzip: 4_204, brotli: 3_881 },
   'doctor-cli.js': { raw: 82_938, gzip: 27_951, brotli: 24_578 },
   'fragment.js': { raw: 38_100, gzip: 13_461, brotli: 12_086 },
-  'index.js': { raw: 400_281, gzip: 126_078, brotli: 83_583 },
+  'index.js': { raw: 400_506, gzip: 126_170, brotli: 83_525 },
   'lexical.js': { raw: 21_940, gzip: 7_545, brotli: 6_890 },
   'plugin.js': { raw: 2_330, gzip: 1_081, brotli: 972 },
   'server.js': { raw: 19_334, gzip: 6_927, brotli: 6_294 },
@@ -55,7 +62,7 @@ export const ENTRY_BUDGETS: Readonly<Record<string, BundleBudget>> = {
 
 /** Every JavaScript file under `dist/` once, each measured by itself and the sizes added: what the archive carries. */
 export const ALL_JAVASCRIPT_BUDGET: BundleBudget = {
-  raw: 579_707,
-  gzip: 208_903,
-  brotli: 181_633,
+  raw: 579_932,
+  gzip: 208_979,
+  brotli: 181_602,
 };

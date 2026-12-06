@@ -84,7 +84,11 @@ are compared member by member without being written out, which is most of what
 a message compares: the blocks beside an edit. Whatever JSON writes as
 something else (a member that is `undefined`, `NaN`, `-0`, a `toJSON`, a value
 whose text may pass the identity's size) is left to the identities, so the
-answer is theirs in every case. A path that changed shape between scalar,
+answer is theirs in every case. A group or a list too long for an identity
+counts as changed, as it did: the walk says so as soon as the members it met
+are sure to make the text that long, with neither side written, and where it
+told two values alike whose text may be too long, it writes one of them to
+learn it. A path that changed shape between scalar,
 array and object, or went away, counts as changed as a whole, and so does a
 changed node with nothing inside to compare. Past depth 8 or 1 024 visited
 nodes per field the remaining subtree counts as one changed path: unbound
