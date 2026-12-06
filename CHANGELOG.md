@@ -1,5 +1,13 @@
 # payload-live-preview
 
+## 3.0.0-rc.11
+
+### Patch Changes
+
+- 40aeec6: The look into a group compares plain content without writing it out. Under `subfieldCoverage: 'declared'`, the default since 3.0, the runtime looks into a group the page binds in part on every message, and at each step it asks whether a value is the one of the message before. It answered by writing both values out as JSON and comparing the text: the changed group once whole, then every block beside the edit. Two values that are plain JSON on both sides (strings, finite numbers, booleans, `null`, lists and object literals) are now compared member by member, which tells the blocks beside an edit alike, and the edit apart, without writing either out. A member that is `undefined` on both sides is alike as well, because JSON leaves both out: an admin posts one, `blockName`, with every block that has no name. A group or a list longer than the 64 KiB an identity holds counts as changed on every message, as it did; it is now told so once the members met are that long, with neither side written. Whatever JSON writes as something else (a member that is `undefined` on one side only, `NaN`, `-0`, a `toJSON`) is still compared by its text, and two values told alike whose text may pass 64 KiB have one of them written to learn it, so no answer changes.
+
+  Measured in jsdom with one changed field per message, from the post to `afterUpdate` (`tests/benchmarks/one-message.bench.ts`), three runs each, every block with the `blockName` of a block without a name: a document of six blocks with 312 bindings 0.41 ms before and 0.37 to 0.39 ms now, one of 100 blocks with 5,012 bindings 5.6 to 5.7 ms and 4.9 to 5.1 ms, and the same document with the edit in a top-level field beside the blocks 5.5 to 5.7 ms and 5.0 to 5.1 ms; a flat document of 5,000 bound fields is unchanged. One case costs more than it did: a long value that is short enough for an identity and did not change, compared beside an edit, is walked and then written once, where it was written twice. The default inline script grows by 1,193 bytes (379 in gzip). `docs/benchmarks.md` has the figures beside those of 2.5.1.
+
 ## 3.0.0-rc.10
 
 ### Patch Changes
