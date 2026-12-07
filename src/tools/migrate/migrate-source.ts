@@ -34,13 +34,15 @@ export function importsThisPackage(source: string): boolean {
  * binding helpers, the CSP header helpers and the authorization guard, with their types.
  * `tests/unit/migrate/move-browser-entries.test.ts` holds the values against the two entries.
  */
-const CORE_NAMES_ON_THE_ROOT: readonly string[] = [
+const CORE_VALUES_ON_THE_ROOT: readonly string[] = [
   'bind',
   'bindByPath',
   'buildFrameAncestors',
   'createPreviewBindings',
   'generateCspNonce',
   'isAuthorizedPreviewContext',
+];
+const CORE_TYPES_ON_THE_ROOT: readonly string[] = [
   'AuthorizedPreviewContext',
   'AuthorizedPreviewDocument',
   'AuthorizedPreviewPayloadScope',
@@ -77,11 +79,11 @@ const movePayloadEntry = movedEntry({
 const moveCoreEntry = movedEntry({
   id: 'move-core-entry',
   summary:
-    '`payload-live-preview/core` → `payload-live-preview/client`, which exports its browser names; an import of only its binding, CSP and authorization names goes to the root',
+    '`payload-live-preview/core` → `payload-live-preview/client`, which exports its browser names; a place that takes only its binding, CSP and authorization names goes to the root',
   ledgerEntry: 46,
   from: 'core',
   to: 'client',
-  elsewhere: { names: CORE_NAMES_ON_THE_ROOT, to: '' },
+  elsewhere: { values: CORE_VALUES_ON_THE_ROOT, types: CORE_TYPES_ON_THE_ROOT, to: '' },
 });
 const movePluginsEntry = movedEntry({
   id: 'move-plugins-entry',

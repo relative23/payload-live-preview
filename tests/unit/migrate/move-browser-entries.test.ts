@@ -17,8 +17,8 @@ describe('the entries that moved into `/client` whole', () => {
   it.each([
     [
       'move-plugins-entry',
-      "import { PluginManager, type LivePreviewPlugin } from 'payload-live-preview/plugins';\nconst lazy = await import('payload-live-preview/plugins');\n",
-      "import { PluginManager, type LivePreviewPlugin } from 'payload-live-preview/client';\nconst lazy = await import('payload-live-preview/client');\n",
+      "import { PluginManager, type LivePreviewPlugin } from 'payload-live-preview/plugins';\nconst lazy = await import('payload-live-preview/plugins');\nexport * from 'payload-live-preview/plugins';\n",
+      "import { PluginManager, type LivePreviewPlugin } from 'payload-live-preview/client';\nconst lazy = await import('payload-live-preview/client');\nexport * from 'payload-live-preview/client';\n",
     ],
     [
       'move-structural-entry',
@@ -53,9 +53,34 @@ describe('move-core-entry: where a declaration goes', () => {
       "import { bind as attributes } from 'payload-live-preview';\nexport { sanitizeHtml as clean } from 'payload-live-preview/client';\n",
     ],
     [
-      'the module taken whole, to `/client`',
-      "import * as preview from 'payload-live-preview/core';\nexport * from 'payload-live-preview/core';\nconst a = await import('payload-live-preview/core');\nconst b = require('payload-live-preview/core');\n",
-      "import * as preview from 'payload-live-preview/client';\nexport * from 'payload-live-preview/client';\nconst a = await import('payload-live-preview/client');\nconst b = require('payload-live-preview/client');\n",
+      'the module held in a name nothing reads, to `/client`',
+      "import * as preview from 'payload-live-preview/core';\nconst a = await import('payload-live-preview/core');\nconst b = require('payload-live-preview/core');\nrequire('payload-live-preview/core');\n",
+      "import * as preview from 'payload-live-preview/client';\nconst a = await import('payload-live-preview/client');\nconst b = require('payload-live-preview/client');\nrequire('payload-live-preview/client');\n",
+    ],
+    [
+      'a destructured `require()`, by the names its pattern takes',
+      "const { bind, buildFrameAncestors: frame, 'bindByPath': byPath } = require('payload-live-preview/core');\nconst { initLivePreview, OriginDetector: Detector } = require('payload-live-preview/core');\n",
+      "const { bind, buildFrameAncestors: frame, 'bindByPath': byPath } = require('payload-live-preview');\nconst { initLivePreview, OriginDetector: Detector } = require('payload-live-preview/client');\n",
+    ],
+    [
+      'a destructured `import()` of a server name, to the root',
+      "const { generateCspNonce } = await import('payload-live-preview/core');\nexport const { bind } = await (import('payload-live-preview/core'));\n",
+      "const { generateCspNonce } = await import('payload-live-preview');\nexport const { bind } = await (import('payload-live-preview'));\n",
+    ],
+    [
+      'a name read off the call, by that name',
+      "const bind = require('payload-live-preview/core').bind;\nconst start = (await import('payload-live-preview/core')).initLivePreview;\n",
+      "const bind = require('payload-live-preview').bind;\nconst start = (await import('payload-live-preview/client')).initLivePreview;\n",
+    ],
+    [
+      'a name that holds the module, by the members read off it',
+      "import * as server from 'payload-live-preview/core';\nimport * as browser from 'payload-live-preview/core';\nconst held = require('payload-live-preview/core');\nexport const attrs = server.bind('title');\nexport type Name = server.FieldName;\nexport const session = browser.createDocumentSession;\nexport const nonce = held.generateCspNonce();\n",
+      "import * as server from 'payload-live-preview';\nimport * as browser from 'payload-live-preview/client';\nconst held = require('payload-live-preview');\nexport const attrs = server.bind('title');\nexport type Name = server.FieldName;\nexport const session = browser.createDocumentSession;\nexport const nonce = held.generateCspNonce();\n",
+    ],
+    [
+      'a name that holds the module, without what an inner name of the same spelling reads',
+      "import * as preview from 'payload-live-preview/core';\nexport const attrs = preview.bind('title');\nexport function inner(preview: { initLivePreview: () => void }) {\n  preview.initLivePreview();\n}\n",
+      "import * as preview from 'payload-live-preview';\nexport const attrs = preview.bind('title');\nexport function inner(preview: { initLivePreview: () => void }) {\n  preview.initLivePreview();\n}\n",
     ],
     [
       'a type that names the module, by the name it takes',
@@ -87,6 +112,80 @@ describe('move-core-entry: where a declaration goes', () => {
         line: 2,
       },
     ]);
+  });
+
+  it.each([
+    [
+      'a destructured `require()`',
+      "const { initLivePreview, bindByPath } = require('payload-live-preview/core');\n",
+      'take initLivePreview from `payload-live-preview/client` and bindByPath from `payload-live-preview`',
+    ],
+    [
+      'a destructured `import()`',
+      "const { OriginDetector, generateCspNonce: nonce } = await import('payload-live-preview/core');\n",
+      'take OriginDetector from `payload-live-preview/client` and generateCspNonce from `payload-live-preview`',
+    ],
+    [
+      'a name that holds the module',
+      "import * as preview from 'payload-live-preview/core';\nexport const both = [preview.initLivePreview, preview.bind, preview.bind('title')];\n",
+      'take initLivePreview from `payload-live-preview/client` and bind from `payload-live-preview`',
+    ],
+  ])('leaves %s that mixes both and says which name goes where', (_label, src, split) => {
+    const { output, conflicts } = migrateSource(src, CORE);
+
+    expect(output).toBe(src);
+    expect(conflicts).toEqual([
+      {
+        codemod: 'move-core-entry',
+        reason: `\`payload-live-preview/core\` is gone and its names are in two entries now: ${split}`,
+        line: 1,
+      },
+    ]);
+  });
+
+  it.each([
+    ['a re-export of everything', "export * from 'payload-live-preview/core';\n"],
+    [
+      'a pattern with a rest',
+      "const { initLivePreview, ...rest } = require('payload-live-preview/core');\n",
+    ],
+    [
+      'a pattern with a computed key',
+      "const { [process.env.NAME]: taken } = require('payload-live-preview/core');\n",
+    ],
+    [
+      'a name that is handed on',
+      "import * as preview from 'payload-live-preview/core';\nexport default preview;\n",
+    ],
+    [
+      'a name read by a computed key',
+      "const preview = require('payload-live-preview/core');\nexport const pick = (key: string) => preview[key];\n",
+    ],
+    ['a call whose value is handed on', "use(await import('payload-live-preview/core'));\n"],
+  ])('leaves %s, whose names cannot be read, and names both entries', (_label, src) => {
+    const { output, conflicts } = migrateSource(src, CORE);
+
+    expect(output).toBe(src);
+    expect(conflicts).toEqual([
+      {
+        codemod: 'move-core-entry',
+        reason:
+          '`payload-live-preview/core` is gone and its names are in two entries now: this takes the module whole, so name `payload-live-preview/client`, or `payload-live-preview` for bind, bindByPath, buildFrameAncestors, createPreviewBindings, generateCspNonce, isAuthorizedPreviewContext and their types',
+        line: 1,
+      },
+    ]);
+  });
+
+  it('reads a CommonJS file as it reads a module', () => {
+    const src =
+      "const { bind } = require('payload-live-preview/core');\nconst preview = require('payload-live-preview/core');\nmodule.exports = { bind, nonce: preview.generateCspNonce };\n";
+
+    const { output, conflicts } = migrateSource(src, { ...CORE, fileName: 'server.cjs' });
+
+    expect(conflicts).toEqual([]);
+    expect(output).toBe(
+      "const { bind } = require('payload-live-preview');\nconst preview = require('payload-live-preview');\nmodule.exports = { bind, nonce: preview.generateCspNonce };\n",
+    );
   });
 
   it.each([

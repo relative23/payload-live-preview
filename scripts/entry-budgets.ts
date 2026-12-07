@@ -40,6 +40,9 @@ import type { BundleBudget } from './bundle-measure';
 // again from 17 builds of that form).
 // 2026-12-06: a walk keeps its count when a member read compares in turn (the same rows; the seven set
 // again from 17 builds of that form).
+// 2026-12-08: `pll migrate` reads the names a `require()`, an `import()` and a namespace import take from
+// the core entry: `doctor-cli.js` and the archive by the measured difference; the archive's Brotli row is
+// set 120 B over the largest of nine builds at different times. No row of an entry a page loads moved.
 // See `quality/budget-history.md`.
 export const ENTRY_BUDGETS: Readonly<Record<string, BundleBudget>> = {
   'adapters/astro/index.js': { raw: 235_303, gzip: 74_401, brotli: 62_373 },
@@ -58,7 +61,7 @@ export const ENTRY_BUDGETS: Readonly<Record<string, BundleBudget>> = {
   'codegen-astro.js': { raw: 13_902, gzip: 4_840, brotli: 4_443 },
   'codegen-cli.js': { raw: 26_085, gzip: 9_135, brotli: 8_300 },
   'codegen.js': { raw: 12_390, gzip: 4_204, brotli: 3_881 },
-  'doctor-cli.js': { raw: 82_938, gzip: 27_951, brotli: 24_578 },
+  'doctor-cli.js': { raw: 84_443, gzip: 28_315, brotli: 24_897 },
   'fragment.js': { raw: 38_100, gzip: 13_461, brotli: 12_086 },
   'index.js': { raw: 400_722, gzip: 126_246, brotli: 83_582 },
   'lexical.js': { raw: 21_940, gzip: 7_545, brotli: 6_890 },
@@ -68,7 +71,7 @@ export const ENTRY_BUDGETS: Readonly<Record<string, BundleBudget>> = {
 
 /** Every JavaScript file under `dist/` once, each measured by itself and the sizes added: what the archive carries. */
 export const ALL_JAVASCRIPT_BUDGET: BundleBudget = {
-  raw: 580_148,
-  gzip: 209_074,
-  brotli: 181_678,
+  raw: 581_653,
+  gzip: 209_436,
+  brotli: 181_981,
 };
