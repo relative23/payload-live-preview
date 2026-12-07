@@ -233,7 +233,8 @@ Nothing is published from a laptop. From a merge to npm:
    Actions incident a run can stay `queued` without a single job (seen on
    2026-12-07); GitHub then refuses both to cancel it and to re-run it, and the
    Release workflow has no run to act on. The next push to the branch gets a
-   run of its own, and that one is certified.
+   run of its own, and the Release workflow acts on that one once it has
+   passed.
 
 Bump versions only with `npm run version`. It runs `changeset version` and then
 `scripts/sync-lockfile-metadata.ts`, which copies the new name and version into
