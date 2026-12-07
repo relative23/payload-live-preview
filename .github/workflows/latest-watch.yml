@@ -15,6 +15,7 @@ name: Latest Watch
 # `npm ls` as an artifact; the report job, which installs nothing, files the issues and closes
 # one once a later run shows that it no longer holds. A result also says how the step that
 # installs the release ended: an entry that stopped before it files no issue about that release.
+# An entry counts as having no channel only when the lookup itself succeeded and named none.
 #
 # A publish from main waits for this run: `scripts/release-gate.ts` refuses one unless the
 # newest run with a verdict on the release commit passed. Every push to main starts a run, so
@@ -75,7 +76,7 @@ jobs:
         run: |
           mkdir -p latest-watch
           npm ls --json --depth=0 react react-dom vue svelte > latest-watch/npm-ls.json || true
-          echo '{"integration":"hooks","lane":"${{ matrix.lane }}","channel":"${{ steps.react.outputs.tag }} ${{ steps.vue.outputs.tag }} ${{ steps.svelte.outputs.tag }}","outcome":"${{ (steps.react.outputs.tag == '' && steps.vue.outputs.tag == '' && steps.svelte.outputs.tag == '') && 'none' || job.status }}","install":"${{ steps.install.outcome }}"}' > latest-watch/result.json
+          echo '{"integration":"hooks","lane":"${{ matrix.lane }}","channel":"${{ steps.react.outputs.tag }} ${{ steps.vue.outputs.tag }} ${{ steps.svelte.outputs.tag }}","outcome":"${{ (steps.react.outcome == 'success' && steps.vue.outcome == 'success' && steps.svelte.outcome == 'success' && steps.react.outputs.tag == '' && steps.vue.outputs.tag == '' && steps.svelte.outputs.tag == '') && 'none' || job.status }}","install":"${{ steps.install.outcome }}"}' > latest-watch/result.json
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: always()
         with:
@@ -181,7 +182,7 @@ jobs:
         run: |
           mkdir -p latest-watch
           npm --prefix "examples/${{ matrix.fixture }}" ls --json --depth=0 > latest-watch/npm-ls.json || true
-          echo '{"integration":"${{ matrix.integration }}","lane":"${{ matrix.lane }}","channel":"${{ steps.channel.outputs.tag }}","outcome":"${{ steps.channel.outputs.tag == '' && 'none' || job.status }}","install":"${{ steps.install.outcome }}"}' > latest-watch/result.json
+          echo '{"integration":"${{ matrix.integration }}","lane":"${{ matrix.lane }}","channel":"${{ steps.channel.outputs.tag }}","outcome":"${{ (steps.channel.outcome == 'success' && steps.channel.outputs.tag == '') && 'none' || job.status }}","install":"${{ steps.install.outcome }}"}' > latest-watch/result.json
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: always()
         with:

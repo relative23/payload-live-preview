@@ -2,9 +2,10 @@
  * File what the latest watch saw fail: each integration on `latest` as an issue of its own, and
  * every pre-release entry in one pinned issue. An entry that stopped before it installed its
  * release says nothing about that release, so such entries share one issue about the run. An
- * issue is closed once a later run shows that it no longer holds. The watch jobs install
- * published code with read-only permissions and leave one result folder each; the report job
- * installs nothing, runs this file with plain `node`, and alone may write issues.
+ * issue is closed once a later run shows that it no longer holds; one that stands for more than
+ * one entry needs a run that left every result. The watch jobs install published code with
+ * read-only permissions and leave one result folder each; the report job installs nothing, runs
+ * this file with plain `node`, and alone may write issues.
  */
 
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
@@ -85,6 +86,16 @@ const stoppedEarly = (result: LatestResult): boolean =>
   failed(result) && result.install !== 'success' && result.install !== 'failure';
 
 const releaseFailed = (result: LatestResult): boolean => failed(result) && !stoppedEarly(result);
+
+/**
+ * The entries of a whole run: the hooks and the four integrations, each on `latest` and on its
+ * pre-release channel (the matrices of `latest-watch.yml`, which a unit case counts).
+ */
+export const WATCH_ENTRIES = 10;
+
+/** Every entry left its result, so the run can speak for a lane and for itself as a whole. */
+const whole = (results: readonly LatestResult[]): boolean =>
+  new Set(results.map((result) => `${result.integration} ${result.lane}`)).size >= WATCH_ENTRIES;
 
 export function issueTitle(integration: string): string {
   return `Latest watch: the latest ${integration} release fails against this package`;
@@ -206,7 +217,8 @@ export interface Closure {
 /**
  * What a run shows to no longer hold: the issue of an integration that passed on `latest`, the
  * pre-release issue when no entry of that lane failed, and the run's issue when every entry
- * reached its install.
+ * reached its install. The last two stand for more than one entry: a run that lacks a result, of
+ * a job that ended before it could leave one, cannot say they no longer hold.
  */
 export function closuresFor(results: readonly LatestResult[], run: string): Closure[] {
   const closures: Closure[] = results
@@ -216,8 +228,9 @@ export function closuresFor(results: readonly LatestResult[], run: string): Clos
       comment: `The latest \`${result.integration}\` release passes against this package again: ${run}`,
       unpin: false,
     }));
+  if (!whole(results)) return closures;
   const prerelease = results.filter((result) => result.lane === 'prerelease');
-  if (prerelease.length > 0 && !prerelease.some(failed)) {
+  if (!prerelease.some(failed)) {
     closures.push({
       label: 'prerelease-watch',
       comment: `No pre-release channel fails against this package any more: ${run}`,

@@ -59,6 +59,17 @@ export function fileIssue({ label, labelDescription, title, body, log, pin = fal
 }
 
 /**
+ * The newest Actions run a text links to, as its number; 0 when it links to none.
+ * @param {string} text
+ */
+function newestRunIn(text) {
+  return Math.max(
+    0,
+    ...Array.from(text.matchAll(/\/actions\/runs\/(\d+)/gu), (match) => Number(match[1])),
+  );
+}
+
+/**
  * Close the open issue with a label; the comment names the run that showed it no longer holds.
  * `unpin` takes an issue that stood for a whole lane off the top of the issue list again.
  * @param {{ label: string; comment: string; log: string; unpin?: boolean }} closure
@@ -67,7 +78,25 @@ export function fileIssue({ label, labelDescription, title, body, log, pin = fal
 export function closeIssue({ label, comment, log, unpin = false }) {
   const existing = openIssue(label);
   if (existing.length === 0) return;
-  gh(['issue', 'close', existing, '--comment', comment]);
+  // Runs can report out of order. One older than the run that last wrote to the issue says
+  // nothing about what that run found, so it leaves the issue to a run that is newer.
+  const own = newestRunIn(comment);
+  const written = gh([
+    'issue',
+    'view',
+    existing,
+    '--json',
+    'body,comments',
+    '--jq',
+    '[.body, .comments[].body] | join("\\n")',
+  ]);
+  if (own !== 0 && newestRunIn(written) > own) {
+    process.stdout.write(`[${log}] left issue #${existing} open: a newer run wrote to it\n`);
+    return;
+  }
+  // Unpinned first: a closed issue is no longer found by its label, so an unpin that failed
+  // after the close could not be tried again by the next run.
   if (unpin) gh(['issue', 'unpin', existing]);
+  gh(['issue', 'close', existing, '--comment', comment]);
   process.stdout.write(`[${log}] closed issue #${existing}\n`);
 }

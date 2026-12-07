@@ -453,8 +453,10 @@ What is proven about the Payload wire protocol, from the outside in:
    (`scripts/report-latest-watch.ts`). An entry that stopped before it
    installed its release, in the package's own install or build, says nothing
    about that release: such entries share one issue about the run. The report
-   job closes an issue once a run shows that it no longer holds. A publish
-   from `main` waits for it:
+   job closes an issue once a run shows that it no longer holds; the lane's
+   issue and the run's need a run that left all ten results, and a run older
+   than the one that last wrote to an issue leaves it open. A publish from
+   `main` waits for it:
    the release gate (`scripts/release-gate.ts`) refuses one unless the newest
    run with a verdict on the release commit passed, and the push to `main`
    starts that run while CI certifies the commit. A cancelled or skipped run

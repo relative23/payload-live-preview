@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import {
   PRERELEASE_TITLE,
   RUN_TITLE,
+  WATCH_ENTRIES,
   closuresFor,
   issueBody,
   issueTitle,
@@ -47,6 +48,26 @@ function result(partial: Partial<LatestResult> & { integration: string }): Lates
     versions: {},
     ...partial,
   };
+}
+
+/** The ten results of a run in which everything passed and no pre-release channel was found. */
+function wholeRun(): LatestResult[] {
+  return ['hooks', 'astro', 'next', 'sveltekit', 'nuxt'].flatMap((integration) => [
+    result({ integration, outcome: 'success' }),
+    result({ integration, lane: 'prerelease', channel: '', outcome: 'none', install: 'skipped' }),
+  ]);
+}
+
+/** A run's results with one entry replaced, or left out when no replacement is given. */
+function runWith(
+  integration: string,
+  lane: string,
+  replacement?: Partial<LatestResult>,
+): LatestResult[] {
+  return wholeRun().flatMap((entry) => {
+    if (entry.integration !== integration || entry.lane !== lane) return [entry];
+    return replacement === undefined ? [] : [{ ...entry, ...replacement }];
+  });
 }
 
 afterEach(() => {
@@ -237,26 +258,36 @@ describe('a run that stopped before it installed a release', () => {
 describe('which issues a run closes', () => {
   it('the issue of each integration that passed on latest, the pre-release one and the run one', () => {
     const closures = closuresFor(
-      [
-        result({ integration: 'astro', outcome: 'success' }),
-        result({ integration: 'next', outcome: 'success' }),
-        result({ integration: 'next', lane: 'prerelease', channel: 'canary', outcome: 'success' }),
-        result({ integration: 'astro', lane: 'prerelease', channel: '', outcome: 'none' }),
-      ],
+      runWith('next', 'prerelease', { channel: 'canary', outcome: 'success', install: 'success' }),
       'https://github.com/owner/repo/actions/runs/3',
     );
 
-    expect(closures).toEqual([
-      {
-        label: 'latest-watch-astro',
-        comment:
-          'The latest `astro` release passes against this package again: https://github.com/owner/repo/actions/runs/3',
-        unpin: false,
-      },
+    expect(closures.map((closure) => closure.label)).toEqual([
+      'latest-watch-hooks',
+      'latest-watch-astro',
+      'latest-watch-next',
+      'latest-watch-sveltekit',
+      'latest-watch-nuxt',
+      'prerelease-watch',
+      'latest-watch-run',
+    ]);
+    expect(closures.slice(2)).toEqual([
       {
         label: 'latest-watch-next',
         comment:
           'The latest `next` release passes against this package again: https://github.com/owner/repo/actions/runs/3',
+        unpin: false,
+      },
+      {
+        label: 'latest-watch-sveltekit',
+        comment:
+          'The latest `sveltekit` release passes against this package again: https://github.com/owner/repo/actions/runs/3',
+        unpin: false,
+      },
+      {
+        label: 'latest-watch-nuxt',
+        comment:
+          'The latest `nuxt` release passes against this package again: https://github.com/owner/repo/actions/runs/3',
         unpin: false,
       },
       {
@@ -290,14 +321,30 @@ describe('which issues a run closes', () => {
 
   it('not the pre-release issue while an entry of that lane stopped before its install', () => {
     const closures = closuresFor(
-      [
-        result({ integration: 'next', lane: 'prerelease', channel: 'canary', install: 'skipped' }),
-        result({ integration: 'hooks', lane: 'prerelease', channel: 'rc', outcome: 'success' }),
-      ],
+      runWith('next', 'prerelease', { channel: 'canary', outcome: 'failure', install: 'skipped' }),
       'run',
     );
 
-    expect(closures).toEqual([]);
+    expect(closures.map((closure) => closure.label)).toEqual([
+      'latest-watch-hooks',
+      'latest-watch-astro',
+      'latest-watch-next',
+      'latest-watch-sveltekit',
+      'latest-watch-nuxt',
+    ]);
+  });
+
+  it('neither the pre-release issue nor the run one from a run that lacks a result', () => {
+    // The job of `next` on its pre-release channel ended before it could leave its result.
+    const closures = closuresFor(runWith('next', 'prerelease'), 'run');
+
+    expect(closures.map((closure) => closure.label)).toEqual([
+      'latest-watch-hooks',
+      'latest-watch-astro',
+      'latest-watch-next',
+      'latest-watch-sveltekit',
+      'latest-watch-nuxt',
+    ]);
   });
 });
 
@@ -342,5 +389,43 @@ describe('the workflow that files it', () => {
       );
       expect(String(record?.['run']), name).toContain('"install":"${{ steps.install.outcome }}"');
     }
+  });
+
+  it('calls an entry channel-less only when the lookup itself succeeded', () => {
+    const workflow = parseWorkflow(
+      readFileSync(resolve(process.cwd(), '.github/workflows/latest-watch.yml'), 'utf8'),
+    );
+    const jobs = workflow['jobs'] as Record<string, { steps: Record<string, unknown>[] }>;
+    const recorded = (name: string): string =>
+      String(
+        (jobs[name]?.steps ?? []).find(
+          (step) => step['name'] === 'Record what was installed and how the job ended',
+        )?.['run'],
+      );
+
+    expect(recorded('frameworks')).toContain(
+      `"outcome":"\${{ (steps.channel.outcome == 'success' && steps.channel.outputs.tag == '') && 'none' || job.status }}"`,
+    );
+    expect(recorded('hooks')).toContain(
+      `"outcome":"\${{ (steps.react.outcome == 'success' && steps.vue.outcome == 'success' && steps.svelte.outcome == 'success' && steps.react.outputs.tag == '' && steps.vue.outputs.tag == '' && steps.svelte.outputs.tag == '') && 'none' || job.status }}"`,
+    );
+  });
+
+  it('runs as many entries as the report job takes for a whole run', () => {
+    const workflow = parseWorkflow(
+      readFileSync(resolve(process.cwd(), '.github/workflows/latest-watch.yml'), 'utf8'),
+    );
+    const jobs = workflow['jobs'] as Record<
+      string,
+      { strategy: { matrix: { lane: string[]; integration?: string[] } } }
+    >;
+    const entries = (name: string): number => {
+      const matrix = jobs[name]?.strategy.matrix;
+      return (matrix?.lane.length ?? 0) * (matrix?.integration?.length ?? 1);
+    };
+
+    expect(entries('hooks')).toBe(2);
+    expect(entries('frameworks')).toBe(8);
+    expect(WATCH_ENTRIES).toBe(10);
   });
 });

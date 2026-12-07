@@ -22,7 +22,7 @@
   "totals": {
     "files": 555,
     "suites": 1077,
-    "tests": 4925,
+    "tests": 4929,
     "benchmarks": 13
   },
   "groups": {
@@ -65,7 +65,7 @@
     "unit": {
       "files": 451,
       "suites": 965,
-      "tests": 4494,
+      "tests": 4498,
       "benchmarks": 0
     }
   },
@@ -2643,7 +2643,7 @@
       "path": "tests/unit/github-issue.test.ts",
       "group": "unit",
       "suites": 1,
-      "tests": 3,
+      "tests": 4,
       "benchmarks": 0
     },
     {
@@ -2692,7 +2692,7 @@
       "path": "tests/unit/latest-watch-report.test.ts",
       "group": "unit",
       "suites": 6,
-      "tests": 14,
+      "tests": 17,
       "benchmarks": 0
     },
     {
