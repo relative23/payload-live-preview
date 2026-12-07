@@ -450,7 +450,11 @@ What is proven about the Payload wire protocol, from the outside in:
    `--ignore-scripts`, keep no checkout credentials and may only read. Each
    leaves its result and `npm ls` as an artifact, and a report job that
    installs nothing files an issue per integration that failed
-   (`scripts/report-latest-watch.ts`). A publish from `main` waits for it:
+   (`scripts/report-latest-watch.ts`). An entry that stopped before it
+   installed its release, in the package's own install or build, says nothing
+   about that release: such entries share one issue about the run. The report
+   job closes an issue once a run shows that it no longer holds. A publish
+   from `main` waits for it:
    the release gate (`scripts/release-gate.ts`) refuses one unless the newest
    run with a verdict on the release commit passed, and the push to `main`
    starts that run while CI certifies the commit. A cancelled or skipped run

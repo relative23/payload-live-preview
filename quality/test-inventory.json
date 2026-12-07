@@ -20,9 +20,9 @@
     "vitest.stryker.config.ts"
   ],
   "totals": {
-    "files": 554,
-    "suites": 1074,
-    "tests": 4916,
+    "files": 555,
+    "suites": 1077,
+    "tests": 4925,
     "benchmarks": 13
   },
   "groups": {
@@ -63,9 +63,9 @@
       "benchmarks": 0
     },
     "unit": {
-      "files": 450,
-      "suites": 962,
-      "tests": 4485,
+      "files": 451,
+      "suites": 965,
+      "tests": 4494,
       "benchmarks": 0
     }
   },
@@ -2640,6 +2640,13 @@
       "benchmarks": 0
     },
     {
+      "path": "tests/unit/github-issue.test.ts",
+      "group": "unit",
+      "suites": 1,
+      "tests": 3,
+      "benchmarks": 0
+    },
+    {
       "path": "tests/unit/github-release.test.ts",
       "group": "unit",
       "suites": 3,
@@ -2684,8 +2691,8 @@
     {
       "path": "tests/unit/latest-watch-report.test.ts",
       "group": "unit",
-      "suites": 4,
-      "tests": 8,
+      "suites": 6,
+      "tests": 14,
       "benchmarks": 0
     },
     {

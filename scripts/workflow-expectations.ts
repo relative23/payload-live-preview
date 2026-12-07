@@ -431,7 +431,7 @@ const LATEST_WATCH: WorkflowSpec = {
           run: [
             'mkdir -p latest-watch',
             'npm ls --json --depth=0 react react-dom vue svelte > latest-watch/npm-ls.json || true',
-            `echo '{"integration":"hooks","lane":"\${{ matrix.lane }}","channel":"\${{ steps.react.outputs.tag }} \${{ steps.vue.outputs.tag }} \${{ steps.svelte.outputs.tag }}","outcome":"\${{ (steps.react.outputs.tag == '' && steps.vue.outputs.tag == '' && steps.svelte.outputs.tag == '') && 'none' || job.status }}"}' > latest-watch/result.json`,
+            `echo '{"integration":"hooks","lane":"\${{ matrix.lane }}","channel":"\${{ steps.react.outputs.tag }} \${{ steps.vue.outputs.tag }} \${{ steps.svelte.outputs.tag }}","outcome":"\${{ (steps.react.outputs.tag == '' && steps.vue.outputs.tag == '' && steps.svelte.outputs.tag == '') && 'none' || job.status }}","install":"\${{ steps.install.outcome }}"}' > latest-watch/result.json`,
           ].join('\n'),
           condition: 'always()',
           operators: true,
@@ -499,7 +499,7 @@ const LATEST_WATCH: WorkflowSpec = {
           run: [
             'mkdir -p latest-watch',
             'npm --prefix "examples/${{ matrix.fixture }}" ls --json --depth=0 > latest-watch/npm-ls.json || true',
-            `echo '{"integration":"\${{ matrix.integration }}","lane":"\${{ matrix.lane }}","channel":"\${{ steps.channel.outputs.tag }}","outcome":"\${{ steps.channel.outputs.tag == '' && 'none' || job.status }}"}' > latest-watch/result.json`,
+            `echo '{"integration":"\${{ matrix.integration }}","lane":"\${{ matrix.lane }}","channel":"\${{ steps.channel.outputs.tag }}","outcome":"\${{ steps.channel.outputs.tag == '' && 'none' || job.status }}","install":"\${{ steps.install.outcome }}"}' > latest-watch/result.json`,
           ].join('\n'),
           condition: 'always()',
           operators: true,
