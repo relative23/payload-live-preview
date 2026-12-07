@@ -10,3 +10,10 @@ export function fileIssue(issue: {
   readonly log: string;
   readonly pin?: boolean;
 }): void;
+
+export function closeIssue(closure: {
+  readonly label: string;
+  readonly comment: string;
+  readonly log: string;
+  readonly unpin?: boolean;
+}): void;

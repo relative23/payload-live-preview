@@ -12,7 +12,10 @@ name: Latest Watch
 #
 # The watch jobs run published install-time code, so they get read-only permissions, keep no
 # checkout credentials and install with `--ignore-scripts`. Each leaves a result and its
-# `npm ls` as an artifact; the report job, which installs nothing, files the issues.
+# `npm ls` as an artifact; the report job, which installs nothing, files the issues and closes
+# one once a later run shows that it no longer holds. A result also says how the step that
+# installs the release ended: an entry that stopped before it files no issue about that release.
+# An entry counts as having no channel only when the lookup itself succeeded and named none.
 #
 # A publish from main waits for this run: `scripts/release-gate.ts` refuses one unless the
 # newest run with a verdict on the release commit passed. Every push to main starts a run, so
@@ -62,6 +65,7 @@ jobs:
         run: npm run build:runtime
       # A package with no channel above latest stays on latest beside the one that has one.
       - name: Install the hooks' peers over the lockfile, without saving them
+        id: install
         if: steps.react.outputs.tag != '' || steps.vue.outputs.tag != '' || steps.svelte.outputs.tag != ''
         run: npm install --no-save --no-audit --no-fund --ignore-scripts "react@${{ steps.react.outputs.install }}" "react-dom@${{ steps.react.outputs.install }}" @types/react@latest @types/react-dom@latest "vue@${{ steps.vue.outputs.install }}" "svelte@${{ steps.svelte.outputs.install }}"
       - name: Run the hook, route-refresh and fragment suites
@@ -72,7 +76,7 @@ jobs:
         run: |
           mkdir -p latest-watch
           npm ls --json --depth=0 react react-dom vue svelte > latest-watch/npm-ls.json || true
-          echo '{"integration":"hooks","lane":"${{ matrix.lane }}","channel":"${{ steps.react.outputs.tag }} ${{ steps.vue.outputs.tag }} ${{ steps.svelte.outputs.tag }}","outcome":"${{ (steps.react.outputs.tag == '' && steps.vue.outputs.tag == '' && steps.svelte.outputs.tag == '') && 'none' || job.status }}"}' > latest-watch/result.json
+          echo '{"integration":"hooks","lane":"${{ matrix.lane }}","channel":"${{ steps.react.outputs.tag }} ${{ steps.vue.outputs.tag }} ${{ steps.svelte.outputs.tag }}","outcome":"${{ (steps.react.outcome == 'success' && steps.vue.outcome == 'success' && steps.svelte.outcome == 'success' && steps.react.outputs.tag == '' && steps.vue.outputs.tag == '' && steps.svelte.outputs.tag == '') && 'none' || job.status }}","install":"${{ steps.install.outcome }}"}' > latest-watch/result.json
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: always()
         with:
@@ -148,6 +152,7 @@ jobs:
       # `--no-package-lock`: the lock pins the whole tree, and a release whose peers moved
       # would be an ERESOLVE before a single assertion ran (as in protocol-watch.yml).
       - name: Install the integration's channel over the fixture
+        id: install
         if: steps.channel.outputs.tag != ''
         run: npm --prefix "examples/${{ matrix.fixture }}" install --no-audit --no-fund --no-package-lock --ignore-scripts "${{ matrix.main }}@${{ steps.channel.outputs.tag }}" ${{ matrix.peers }}
       - if: steps.channel.outputs.tag != ''
@@ -177,7 +182,7 @@ jobs:
         run: |
           mkdir -p latest-watch
           npm --prefix "examples/${{ matrix.fixture }}" ls --json --depth=0 > latest-watch/npm-ls.json || true
-          echo '{"integration":"${{ matrix.integration }}","lane":"${{ matrix.lane }}","channel":"${{ steps.channel.outputs.tag }}","outcome":"${{ steps.channel.outputs.tag == '' && 'none' || job.status }}"}' > latest-watch/result.json
+          echo '{"integration":"${{ matrix.integration }}","lane":"${{ matrix.lane }}","channel":"${{ steps.channel.outputs.tag }}","outcome":"${{ (steps.channel.outcome == 'success' && steps.channel.outputs.tag == '') && 'none' || job.status }}","install":"${{ steps.install.outcome }}"}' > latest-watch/result.json
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: always()
         with:
