@@ -8,9 +8,9 @@ this order:
 
 1. Bring the project to [what 3.0 runs on](#what-30-runs-on).
 2. Install 3.0, and `ts-morph` for the two tools below, which read the source
-   with it: `npm install payload-live-preview@3` (`@rc` while 3.0 is a release
-   candidate) and `npm install --save-dev ts-morph`. The codemods for 3.0 are in
-   the `pll` of 3.0: the one of 2.x has none of them and reports nothing to do.
+   with it: `npm install payload-live-preview@3` and
+   `npm install --save-dev ts-morph`. The codemods for 3.0 are in the `pll` of
+   3.0: the one of 2.x has none of them and reports nothing to do.
 3. List the places 3.0 changes: `npx pll doctor --v3 ./src`.
 4. Let the codemods rewrite what they can: `npx pll migrate ./src --write`.
 5. Go through what is left with [the table](#what-changed-and-what-to-write).
