@@ -71,7 +71,7 @@ function newestRunIn(text) {
 
 /**
  * A text on GitHub with whoever wrote it, as `gh` prints an issue and its comments.
- * @typedef {{ author?: { login?: string } | null; body: string }} Written
+ * @typedef {{ author?: { login?: string } | null; body: string; viewerDidAuthor?: boolean }} Written
  */
 
 /**
@@ -94,15 +94,17 @@ function closeOpenIssue({ label, comment, log, unpin }) {
   if (own !== 0) {
     // Runs can report out of order. One older than the run that last wrote to the issue says
     // nothing about what that run found, so it leaves the issue to a run that is newer. Only
-    // what the issue's own filer wrote counts: anyone can comment on an issue, and a link in a
-    // visitor's comment is no report.
+    // what the issue's own filer and this job's own login wrote counts: anyone can comment on
+    // an issue, and a link in a visitor's comment is no report.
     /** @type {Written & { comments: Written[] }} */
     // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment -- the shape is `gh`'s own for the fields asked for
     const issue = JSON.parse(gh(['issue', 'view', existing, '--json', 'author,body,comments']));
     const filer = writerOf(issue);
     const written = [
       issue.body,
-      ...issue.comments.filter((entry) => writerOf(entry) === filer).map((entry) => entry.body),
+      ...issue.comments
+        .filter((entry) => entry.viewerDidAuthor === true || writerOf(entry) === filer)
+        .map((entry) => entry.body),
     ].join('\n');
     if (newestRunIn(written) > own) {
       process.stdout.write(`[${log}] left issue #${existing} open: a newer run wrote to it\n`);

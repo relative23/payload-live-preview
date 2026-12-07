@@ -118,6 +118,28 @@ describe('what the report job reads', () => {
     ]);
   });
 
+  it('refuses a result that names another entry than the folder it came in', () => {
+    // The folder is the artifact's name, which the workflow sets from the matrix entry. A passing
+    // result closes its integration's issue, so the file inside may speak for that entry only.
+    const integration = artifacts({
+      'latest-watch-astro-latest': {
+        result: { integration: 'next', lane: 'latest', outcome: 'success', install: 'success' },
+      },
+    });
+    const lane = artifacts({
+      'latest-watch-next-prerelease': {
+        result: { integration: 'next', lane: 'latest', outcome: 'success', install: 'success' },
+      },
+    });
+
+    expect(() => readResults(integration)).toThrow(
+      'latest-watch: the result in latest-watch-astro-latest names another entry (next on latest)',
+    );
+    expect(() => readResults(lane)).toThrow(
+      'latest-watch: the result in latest-watch-next-prerelease names another entry (next on latest)',
+    );
+  });
+
   it('names no version when npm wrote nothing it can read', () => {
     const root = artifacts({
       'latest-watch-next-latest': { result: { integration: 'next', outcome: 'failure' }, ls: '' },

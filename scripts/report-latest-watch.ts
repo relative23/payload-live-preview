@@ -9,7 +9,7 @@
  */
 
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
-import { join, resolve } from 'node:path';
+import { basename, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { closeIssue, fileIssue } from './github-issue.mjs';
 
@@ -34,7 +34,17 @@ export interface LatestResult {
   readonly versions: Readonly<Record<string, string>>;
 }
 
-/** One folder per downloaded artifact, each with `result.json` and, when npm got that far, `npm-ls.json`. */
+/**
+ * An artifact's name. The workflow sets it from the matrix entry, outside the job's own steps,
+ * so it says which entry a folder is from whatever the file inside says.
+ */
+const ENTRY = /^latest-watch-(?<integration>.+)-(?<lane>latest|prerelease)$/u;
+
+/**
+ * One folder per downloaded artifact, each with `result.json` and, when npm got that far,
+ * `npm-ls.json`. A result speaks for the entry that left it and for no other, since a passing
+ * one closes that entry's issue: one that names another entry than its folder is refused.
+ */
 export function readResults(directory: string): LatestResult[] {
   return readdirSync(directory, { withFileTypes: true })
     .filter((entry) => entry.isDirectory())
@@ -49,9 +59,16 @@ export function readResults(directory: string): LatestResult[] {
         outcome: string;
         install?: string;
       };
+      const lane = result.lane ?? 'latest';
+      const named = ENTRY.exec(basename(folder))?.groups ?? {};
+      if (named['integration'] !== result.integration || named['lane'] !== lane) {
+        throw new Error(
+          `latest-watch: the result in ${basename(folder)} names another entry (${result.integration} on ${lane})`,
+        );
+      }
       return {
         integration: result.integration,
-        lane: result.lane ?? 'latest',
+        lane,
         channel: result.channel?.trim() ?? '',
         outcome: result.outcome,
         install: result.install ?? '',
