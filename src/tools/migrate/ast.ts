@@ -192,7 +192,7 @@ export interface BindingReference {
 /** Every use of the binding outside its own declaration, resolved by symbol so shadowing is respected. */
 export function referencesTo(
   script: SourceFile,
-  binding: PackageBinding,
+  binding: Pick<PackageBinding, 'local' | 'symbol' | 'declaration'>,
 ): readonly BindingReference[] {
   const { Node, SyntaxKind } = loadTsMorph();
   const target = binding.symbol?.compilerSymbol;

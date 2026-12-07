@@ -287,8 +287,14 @@ merged in 3.0 `move-payload-entry`, `move-core-entry`, `move-plugins-entry` and
 `payload-live-preview/client`. The core entry also exported `bind()`,
 `bindByPath()`, `createPreviewBindings()`, `buildFrameAncestors()`,
 `generateCspNonce()` and `isAuthorizedPreviewContext()` with their types, which
-a browser entry does not carry: an import of only those goes to the root, and
-one that mixes them with browser names is listed for you to split.
+a browser entry does not carry: a place that takes only those goes to the root,
+and one that mixes them with browser names is listed for you to split.
+`move-core-entry` reads the names off an `import { … }`, off the pattern a
+`require()` or an `import()` is destructured into, and off the members a file
+reads from a namespace import or from a name that holds the module
+(`core.bind`). A place where it cannot read them is listed too and left as it
+stands: `export *`, a default import, a pattern with a rest, a module that is
+handed on as a value or read by a computed key.
 
 `pll doctor --v2` reads the served inline configuration and reports each
 runtime row still at its `'v1'` value as `LP0709`. A script names the defaults

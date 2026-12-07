@@ -3,12 +3,13 @@
  * a script names it as a module (`import … from`, `export … from`, `import()`,
  * `require()`, an `import('…')` type) names the entry that took its exports.
  * Only the specifier changes, inside the quotes the file uses. Where the taking
- * entry lacks some of the names, a declaration that lists only those goes to
- * the entry that has them, and one that mixes both is reported and left.
+ * entry lacks some of the names, a place that takes only those goes to the
+ * entry that has them, and one that mixes both, or whose names cannot be read,
+ * is reported and left.
  */
-import { PACKAGE_NAME, loadTsMorph } from '../ast';
+import { PACKAGE_NAME, loadTsMorph, referencesTo } from '../ast';
 import type { CodemodConflict, CodemodImplementation, TextEdit } from '../types';
-import type { SourceFile, StringLiteral } from 'ts-morph';
+import type { CallExpression, Identifier, Node, SourceFile, StringLiteral } from 'ts-morph';
 
 export interface MovedEntry {
   readonly id: string;
@@ -18,8 +19,12 @@ export interface MovedEntry {
   readonly from: string;
   /** The entry that exports its names now; `''` for the root. */
   readonly to: string;
-  /** The names `to` does not export, and the entry that does. */
-  readonly elsewhere?: { readonly names: readonly string[]; readonly to: string };
+  /** The names `to` does not export, what a script calls apart from the types, and the entry that has them. */
+  readonly elsewhere?: {
+    readonly values: readonly string[];
+    readonly types: readonly string[];
+    readonly to: string;
+  };
 }
 
 const specifierOf = (entry: string): string =>
@@ -44,16 +49,80 @@ function namesModule(literal: StringLiteral): boolean {
 }
 
 /**
- * The exported names a declaration takes from the module it names. `undefined` where it takes
- * the module whole (`import *`, `export *`, `import()`, `require()`), so no name decides.
+ * The members a script reads off the one name that holds the module: `core.bind`, the type
+ * `core.FieldName`. `undefined` where the name is used in any other way, handed on or read by
+ * a computed key. Uses are told by symbol, so an inner name of the same spelling does not count.
+ */
+function namesReadOff(holder: Identifier, declaration: Node): readonly string[] | undefined {
+  const { Node: N } = loadTsMorph();
+  const symbol = holder.getSymbol();
+  if (symbol === undefined) return undefined;
+  const names = new Set<string>();
+  const uses = referencesTo(holder.getSourceFile(), {
+    local: holder.getText(),
+    symbol,
+    declaration,
+  });
+  for (const { node, kind } of uses) {
+    const parent = node.getParent();
+    if (kind !== 'reference') return undefined;
+    if (N.isPropertyAccessExpression(parent) && parent.getExpression() === node) {
+      names.add(parent.getName());
+    } else if (N.isQualifiedName(parent) && parent.getLeft() === node) {
+      names.add(parent.getRight().getText());
+    } else {
+      return undefined;
+    }
+  }
+  return [...names];
+}
+
+/**
+ * The names a script takes from a module it loads by a call: the keys of the pattern the value
+ * is destructured into, the member read off the call, or the members read off the name that
+ * holds the value. A call that stands as a statement takes none.
+ */
+function namesOfLoaded(call: CallExpression): readonly string[] | undefined {
+  const { Node: N } = loadTsMorph();
+  let value: Node = call;
+  for (
+    let outer = value.getParent();
+    outer !== undefined && (N.isAwaitExpression(outer) || N.isParenthesizedExpression(outer));
+    outer = value.getParent()
+  ) {
+    value = outer;
+  }
+  const taker = value.getParent();
+  if (N.isExpressionStatement(taker)) return [];
+  if (N.isPropertyAccessExpression(taker) && taker.getExpression() === value) {
+    return [taker.getName()];
+  }
+  if (!N.isVariableDeclaration(taker) || taker.getInitializer() !== value) return undefined;
+  const bound = taker.getNameNode();
+  if (N.isIdentifier(bound)) return namesReadOff(bound, taker);
+  if (!N.isObjectBindingPattern(bound)) return undefined;
+  const names: string[] = [];
+  for (const element of bound.getElements()) {
+    const key = element.getPropertyNameNode() ?? element.getNameNode();
+    if (element.getDotDotDotToken() !== undefined) return undefined;
+    if (N.isIdentifier(key)) names.push(key.getText());
+    else if (N.isStringLiteral(key)) names.push(key.getLiteralText());
+    else return undefined;
+  }
+  return names;
+}
+
+/**
+ * The exported names a place takes from the module it names. `undefined` where they cannot be
+ * read: `export *`, a default import, a value that is handed on, a pattern with a rest.
  */
 function namesTaken(literal: StringLiteral): readonly string[] | undefined {
   const { Node: N } = loadTsMorph();
   const parent = literal.getParent();
   if (N.isImportDeclaration(parent)) {
-    if (parent.getNamespaceImport() !== undefined || parent.getDefaultImport() !== undefined) {
-      return undefined;
-    }
+    if (parent.getDefaultImport() !== undefined) return undefined;
+    const namespace = parent.getNamespaceImport();
+    if (namespace !== undefined) return namesReadOff(namespace, parent);
     return parent.getNamedImports().map((specifier) => specifier.getName());
   }
   if (N.isExportDeclaration(parent)) {
@@ -66,13 +135,15 @@ function namesTaken(literal: StringLiteral): readonly string[] | undefined {
     // `import('…').Outer.Inner` takes `Outer` from the module.
     return qualifier === undefined ? undefined : [qualifier.getText().split('.')[0] ?? ''];
   }
-  return undefined;
+  return N.isCallExpression(parent) ? namesOfLoaded(parent) : undefined;
 }
 
 export function movedEntry(entry: MovedEntry): CodemodImplementation {
   const from = specifierOf(entry.from);
   const to = specifierOf(entry.to);
-  const elsewhere = new Set(entry.elsewhere?.names);
+  const values = entry.elsewhere?.values ?? [];
+  const types = entry.elsewhere?.types ?? [];
+  const elsewhere = new Set([...values, ...types]);
   const other = specifierOf(entry.elsewhere?.to ?? entry.to);
   return {
     id: entry.id,
@@ -84,7 +155,16 @@ export function movedEntry(entry: MovedEntry): CodemodImplementation {
       const conflicts: CodemodConflict[] = [];
       for (const literal of script.getDescendantsOfKind(SyntaxKind.StringLiteral)) {
         if (literal.getLiteralValue() !== from || !namesModule(literal)) continue;
-        const names = namesTaken(literal) ?? [];
+        const taken = namesTaken(literal);
+        if (taken === undefined && elsewhere.size > 0) {
+          conflicts.push({
+            codemod: entry.id,
+            reason: `\`${from}\` is gone and its names are in two entries now: this takes the module whole, so name \`${to}\`, or \`${other}\` for ${values.join(', ')} and their types`,
+            line: literal.getStartLineNumber(),
+          });
+          continue;
+        }
+        const names = taken ?? [];
         const away = names.filter((name) => elsewhere.has(name));
         if (away.length > 0 && away.length < names.length) {
           const stay = names.filter((name) => !elsewhere.has(name));
