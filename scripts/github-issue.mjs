@@ -70,33 +70,67 @@ function newestRunIn(text) {
 }
 
 /**
- * Close the open issue with a label; the comment names the run that showed it no longer holds.
- * `unpin` takes an issue that stood for a whole lane off the top of the issue list again.
- * @param {{ label: string; comment: string; log: string; unpin?: boolean }} closure
+ * A text on GitHub with whoever wrote it, as `gh` prints an issue and its comments.
+ * @typedef {{ author?: { login?: string } | null; body: string }} Written
+ */
+
+/**
+ * Who wrote an issue or a comment. `gh` names an app `app/<login>` as an issue's author and by
+ * its bare login as a comment's.
+ * @param {Written} entry
+ */
+function writerOf(entry) {
+  return (entry.author?.login ?? '').replace(/^app\//u, '');
+}
+
+/**
+ * @param {{ label: string; comment: string; log: string; unpin: boolean }} closure
  * @returns {void}
  */
-export function closeIssue({ label, comment, log, unpin = false }) {
+function closeOpenIssue({ label, comment, log, unpin }) {
   const existing = openIssue(label);
   if (existing.length === 0) return;
-  // Runs can report out of order. One older than the run that last wrote to the issue says
-  // nothing about what that run found, so it leaves the issue to a run that is newer.
   const own = newestRunIn(comment);
-  const written = gh([
-    'issue',
-    'view',
-    existing,
-    '--json',
-    'body,comments',
-    '--jq',
-    '[.body, .comments[].body] | join("\\n")',
-  ]);
-  if (own !== 0 && newestRunIn(written) > own) {
-    process.stdout.write(`[${log}] left issue #${existing} open: a newer run wrote to it\n`);
-    return;
+  if (own !== 0) {
+    // Runs can report out of order. One older than the run that last wrote to the issue says
+    // nothing about what that run found, so it leaves the issue to a run that is newer. Only
+    // what the issue's own filer wrote counts: anyone can comment on an issue, and a link in a
+    // visitor's comment is no report.
+    /** @type {Written & { comments: Written[] }} */
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment -- the shape is `gh`'s own for the fields asked for
+    const issue = JSON.parse(gh(['issue', 'view', existing, '--json', 'author,body,comments']));
+    const filer = writerOf(issue);
+    const written = [
+      issue.body,
+      ...issue.comments.filter((entry) => writerOf(entry) === filer).map((entry) => entry.body),
+    ].join('\n');
+    if (newestRunIn(written) > own) {
+      process.stdout.write(`[${log}] left issue #${existing} open: a newer run wrote to it\n`);
+      return;
+    }
   }
   // Unpinned first: a closed issue is no longer found by its label, so an unpin that failed
   // after the close could not be tried again by the next run.
   if (unpin) gh(['issue', 'unpin', existing]);
   gh(['issue', 'close', existing, '--comment', comment]);
   process.stdout.write(`[${log}] closed issue #${existing}\n`);
+}
+
+/**
+ * Close the open issue with a label; the comment names the run that showed it no longer holds.
+ * `unpin` takes an issue that stood for a whole lane off the top of the issue list again.
+ * Closing is housekeeping: a call that fails is a warning in the job's log and the issue stays
+ * for the next run, so the job ends as its caller's findings make it end.
+ * @param {{ label: string; comment: string; log: string; unpin?: boolean }} closure
+ * @returns {void}
+ */
+export function closeIssue({ label, comment, log, unpin = false }) {
+  try {
+    closeOpenIssue({ label, comment, log, unpin });
+  } catch (error) {
+    const [reason] = (error instanceof Error ? error.message : String(error)).split('\n', 1);
+    process.stdout.write(
+      `::warning title=${log}::the issue labelled ${label} was not closed: ${reason}\n`,
+    );
+  }
 }
