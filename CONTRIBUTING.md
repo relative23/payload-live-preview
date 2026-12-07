@@ -229,6 +229,12 @@ Nothing is published from a laptop. From a merge to npm:
    `legacy`, and its GitHub Release is not marked Latest.
 5. A run whose release was skipped — a newer push landed while its CI was
    still running — is re-entered by hand: `gh workflow run release.yml -f run_id=<CI run id>`.
+6. A push whose CI run GitHub never starts certifies nothing. During an
+   Actions incident a run can stay `queued` without a single job (seen on
+   2026-12-07); GitHub then refuses both to cancel it and to re-run it, and the
+   Release workflow has no run to act on. The next push to the branch gets a
+   run of its own, and the Release workflow acts on that one once it has
+   passed.
 
 Bump versions only with `npm run version`. It runs `changeset version` and then
 `scripts/sync-lockfile-metadata.ts`, which copies the new name and version into
