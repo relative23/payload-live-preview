@@ -1,5 +1,0 @@
----
-'payload-live-preview': patch
----
-
-A page that loads in the middle of an editing session is brought up to the draft by the next save. A preview frame that loads again while the editor works (a reload of the frame or of its window, a full-page navigation inside it, a router that falls back to one after a failed refresh) hears nothing from Payload's admin until the next edit, and the runtime took that edit, its first message, for what the page already showed. Where it changed a field the page does not bind, nothing asked for the route: the page kept the older value through the save, until the next such change. The runtime does not know which save its page was rendered from. So where a route strategy is set and the page has a field it does not bind, the first save Payload reports after a load now renders the route once, and so does one reported while the frame was still loading. That is one render per load, also where the page was current; a page that binds every field asks for none. After a navigation inside the preview, every later save rendered the route again until the next edit; it now renders once.
