@@ -261,19 +261,6 @@ const CODSPEED: WorkflowSpec = {
         },
       ],
     },
-    memory: {
-      if: "github.event_name != 'pull_request'",
-      steps: [
-        ...SETUP,
-        BUILD_RUNTIME,
-        {
-          uses: 'CodSpeedHQ/action',
-          name: 'Record allocation trends',
-          with: { mode: 'memory', run: 'npm run test:bench:codspeed' },
-          continueOnError: CODSPEED_UPLOAD_POLICY,
-        },
-      ],
-    },
   },
 };
 
