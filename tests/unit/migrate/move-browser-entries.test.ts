@@ -53,9 +53,9 @@ describe('move-core-entry: where a declaration goes', () => {
       "import { bind as attributes } from 'payload-live-preview';\nexport { sanitizeHtml as clean } from 'payload-live-preview/client';\n",
     ],
     [
-      'the module held in a name nothing reads, to `/client`',
-      "import * as preview from 'payload-live-preview/core';\nconst a = await import('payload-live-preview/core');\nconst b = require('payload-live-preview/core');\nrequire('payload-live-preview/core');\n",
-      "import * as preview from 'payload-live-preview/client';\nconst a = await import('payload-live-preview/client');\nconst b = require('payload-live-preview/client');\nrequire('payload-live-preview/client');\n",
+      'what takes no name at all, to `/client`',
+      "import 'payload-live-preview/core';\nrequire('payload-live-preview/core');\nawait import('payload-live-preview/core');\nimport('payload-live-preview/core');\n",
+      "import 'payload-live-preview/client';\nrequire('payload-live-preview/client');\nawait import('payload-live-preview/client');\nimport('payload-live-preview/client');\n",
     ],
     [
       'a destructured `require()`, by the names its pattern takes',
@@ -154,6 +154,22 @@ describe('move-core-entry: where a declaration goes', () => {
       "const { [process.env.NAME]: taken } = require('payload-live-preview/core');\n",
     ],
     [
+      'a name nothing in the script reads',
+      "import * as preview from 'payload-live-preview/core';\n",
+    ],
+    [
+      'a name that holds the module and is exported',
+      "export const core = require('payload-live-preview/core');\nexport const start = core.initLivePreview;\n",
+    ],
+    [
+      'an `import()` that is not awaited',
+      "import('payload-live-preview/core').then((core) => core.bind('title'));\n",
+    ],
+    [
+      'an `import()` that is not awaited and held in a name',
+      "const task = import('payload-live-preview/core');\nexport const ready = task.then((core) => core.initLivePreview);\n",
+    ],
+    [
       'a name that is handed on',
       "import * as preview from 'payload-live-preview/core';\nexport default preview;\n",
     ],
@@ -172,6 +188,28 @@ describe('move-core-entry: where a declaration goes', () => {
         reason:
           '`payload-live-preview/core` is gone and its names are in two entries now: this takes the module whole, so name `payload-live-preview/client`, or `payload-live-preview` for bind, bindByPath, buildFrameAncestors, createPreviewBindings, generateCspNonce, isAuthorizedPreviewContext and their types',
         line: 1,
+      },
+    ]);
+  });
+
+  it('lists a name that holds the module in a component file, whose template reads it too', () => {
+    const src =
+      "---\nimport { bind } from 'payload-live-preview/core';\nimport * as preview from 'payload-live-preview/core';\nconst session = preview.createDocumentSession;\n---\n<h1 {...preview.bind('title')}>Title</h1>\n";
+
+    const { output, conflicts } = migrateSource(src, {
+      ...CORE,
+      fileName: 'src/pages/index.astro',
+    });
+
+    expect(output).toBe(
+      "---\nimport { bind } from 'payload-live-preview';\nimport * as preview from 'payload-live-preview/core';\nconst session = preview.createDocumentSession;\n---\n<h1 {...preview.bind('title')}>Title</h1>\n",
+    );
+    expect(conflicts).toEqual([
+      {
+        codemod: 'move-core-entry',
+        reason:
+          '`payload-live-preview/core` is gone and its names are in two entries now: this takes the module whole, so name `payload-live-preview/client`, or `payload-live-preview` for bind, bindByPath, buildFrameAncestors, createPreviewBindings, generateCspNonce, isAuthorizedPreviewContext and their types',
+        line: 3,
       },
     ]);
   });

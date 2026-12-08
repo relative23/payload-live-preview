@@ -43,6 +43,9 @@ import type { BundleBudget } from './bundle-measure';
 // 2026-12-08: `pll migrate` reads the names a `require()`, an `import()` and a namespace import take from
 // the core entry: `doctor-cli.js` and the archive by the measured difference; the archive's Brotli row is
 // set 120 B over the largest of nine builds at different times. No row of an entry a page loads moved.
+// 2026-12-08: it lists an `import()` that is not awaited and a module held in a name that is exported, that
+// the script reads no member of, or that stands in the script of a component file (the same two rows, the
+// archive's Brotli row again from nine builds).
 // See `quality/budget-history.md`.
 export const ENTRY_BUDGETS: Readonly<Record<string, BundleBudget>> = {
   'adapters/astro/index.js': { raw: 235_303, gzip: 74_401, brotli: 62_373 },
@@ -61,7 +64,7 @@ export const ENTRY_BUDGETS: Readonly<Record<string, BundleBudget>> = {
   'codegen-astro.js': { raw: 13_902, gzip: 4_840, brotli: 4_443 },
   'codegen-cli.js': { raw: 26_085, gzip: 9_135, brotli: 8_300 },
   'codegen.js': { raw: 12_390, gzip: 4_204, brotli: 3_881 },
-  'doctor-cli.js': { raw: 84_443, gzip: 28_315, brotli: 24_897 },
+  'doctor-cli.js': { raw: 84_621, gzip: 28_394, brotli: 24_987 },
   'fragment.js': { raw: 38_100, gzip: 13_461, brotli: 12_086 },
   'index.js': { raw: 400_722, gzip: 126_246, brotli: 83_582 },
   'lexical.js': { raw: 21_940, gzip: 7_545, brotli: 6_890 },
@@ -71,7 +74,7 @@ export const ENTRY_BUDGETS: Readonly<Record<string, BundleBudget>> = {
 
 /** Every JavaScript file under `dist/` once, each measured by itself and the sizes added: what the archive carries. */
 export const ALL_JAVASCRIPT_BUDGET: BundleBudget = {
-  raw: 581_653,
-  gzip: 209_436,
-  brotli: 181_981,
+  raw: 581_831,
+  gzip: 209_517,
+  brotli: 182_050,
 };
