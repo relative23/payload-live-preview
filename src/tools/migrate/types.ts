@@ -44,8 +44,11 @@ export interface Codemod {
 
 /** A codemod with its implementation; internal, so `ts-morph` stays off the public surface. */
 export interface CodemodImplementation extends Codemod {
-  /** Plan the rewrite of one parsed script; the driver applies the edits. */
-  readonly apply: (script: SourceFile) => CodemodPlan;
+  /**
+   * Plan the rewrite of one parsed script; the driver applies the edits. `template` says that the
+   * script is a block of a component file, whose template uses its names too.
+   */
+  readonly apply: (script: SourceFile, template: boolean) => CodemodPlan;
 }
 
 /** One changed line, before and after. */

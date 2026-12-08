@@ -201,8 +201,10 @@ export function migrateSource(
     output += source.slice(cursor, block.start);
     const firstLine = lineNumberAt(source, block.start);
     let text = source.slice(block.start, block.end);
+    // A block shorter than its file is the script of a component.
+    const template = block.end - block.start < source.length;
     for (const codemod of chosen) {
-      const plan = codemod.apply(parseScript(text, block.kind));
+      const plan = codemod.apply(parseScript(text, block.kind), template);
       for (const item of plan.conflicts) {
         conflicts.push(
           item.line === undefined ? item : { ...item, line: item.line + firstLine - 1 },

@@ -290,11 +290,14 @@ merged in 3.0 `move-payload-entry`, `move-core-entry`, `move-plugins-entry` and
 a browser entry does not carry: a place that takes only those goes to the root,
 and one that mixes them with browser names is listed for you to split.
 `move-core-entry` reads the names off an `import { … }`, off the pattern a
-`require()` or an `import()` is destructured into, and off the members a file
-reads from a namespace import or from a name that holds the module
+`require()` or an awaited `import()` is destructured into, and off the members
+a script reads from a namespace import or from a name that holds the module
 (`core.bind`). A place where it cannot read them is listed too and left as it
-stands: `export *`, a default import, a pattern with a rest, a module that is
-handed on as a value or read by a computed key.
+stands: `export *`, a default import, a pattern with a rest, an `import()` that
+is not awaited, and a module that is handed on as a value, exported, read by a
+computed key, or held in a name the script reads no member of. In an `.astro`,
+`.vue` or `.svelte` file a name that holds the module is always listed: the
+template reads it too, and the codemod reads the script.
 
 `pll doctor --v2` reads the served inline configuration and reports each
 runtime row still at its `'v1'` value as `LP0709`. A script names the defaults

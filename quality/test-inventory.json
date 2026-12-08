@@ -22,7 +22,7 @@
   "totals": {
     "files": 555,
     "suites": 1077,
-    "tests": 4937,
+    "tests": 4938,
     "benchmarks": 13
   },
   "groups": {
@@ -65,7 +65,7 @@
     "unit": {
       "files": 451,
       "suites": 965,
-      "tests": 4506,
+      "tests": 4507,
       "benchmarks": 0
     }
   },
@@ -2797,7 +2797,7 @@
       "path": "tests/unit/migrate/move-browser-entries.test.ts",
       "group": "unit",
       "suites": 3,
-      "tests": 8,
+      "tests": 9,
       "benchmarks": 0
     },
     {

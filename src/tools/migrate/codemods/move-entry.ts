@@ -51,12 +51,18 @@ function namesModule(literal: StringLiteral): boolean {
 /**
  * The members a script reads off the one name that holds the module: `core.bind`, the type
  * `core.FieldName`. `undefined` where the name is used in any other way, handed on or read by
- * a computed key. Uses are told by symbol, so an inner name of the same spelling does not count.
+ * a computed key, where the script reads no member off it, and in the script of a component
+ * file, whose template reads the name too. Uses are told by symbol, so an inner name of the
+ * same spelling does not count.
  */
-function namesReadOff(holder: Identifier, declaration: Node): readonly string[] | undefined {
+function namesReadOff(
+  holder: Identifier,
+  declaration: Node,
+  template: boolean,
+): readonly string[] | undefined {
   const { Node: N } = loadTsMorph();
   const symbol = holder.getSymbol();
-  if (symbol === undefined) return undefined;
+  if (template || symbol === undefined) return undefined;
   const names = new Set<string>();
   const uses = referencesTo(holder.getSourceFile(), {
     local: holder.getText(),
@@ -74,32 +80,39 @@ function namesReadOff(holder: Identifier, declaration: Node): readonly string[] 
       return undefined;
     }
   }
-  return [...names];
+  return names.size === 0 ? undefined : [...names];
 }
 
 /**
  * The names a script takes from a module it loads by a call: the keys of the pattern the value
  * is destructured into, the member read off the call, or the members read off the name that
- * holds the value. A call that stands as a statement takes none.
+ * holds the value. A call that stands as a statement takes none. `undefined` for an `import()`
+ * that is not awaited, whose value is a promise, and for a name the script exports.
  */
-function namesOfLoaded(call: CallExpression): readonly string[] | undefined {
+function namesOfLoaded(call: CallExpression, template: boolean): readonly string[] | undefined {
   const { Node: N } = loadTsMorph();
   let value: Node = call;
+  let loaded = !N.isImportExpression(call.getExpression());
   for (
     let outer = value.getParent();
     outer !== undefined && (N.isAwaitExpression(outer) || N.isParenthesizedExpression(outer));
     outer = value.getParent()
   ) {
+    loaded ||= N.isAwaitExpression(outer);
     value = outer;
   }
   const taker = value.getParent();
   if (N.isExpressionStatement(taker)) return [];
+  if (!loaded) return undefined;
   if (N.isPropertyAccessExpression(taker) && taker.getExpression() === value) {
     return [taker.getName()];
   }
   if (!N.isVariableDeclaration(taker) || taker.getInitializer() !== value) return undefined;
   const bound = taker.getNameNode();
-  if (N.isIdentifier(bound)) return namesReadOff(bound, taker);
+  // An exported name hands the module on to files this one does not see.
+  if (N.isIdentifier(bound)) {
+    return taker.isExported() ? undefined : namesReadOff(bound, taker, template);
+  }
   if (!N.isObjectBindingPattern(bound)) return undefined;
   const names: string[] = [];
   for (const element of bound.getElements()) {
@@ -114,15 +127,16 @@ function namesOfLoaded(call: CallExpression): readonly string[] | undefined {
 
 /**
  * The exported names a place takes from the module it names. `undefined` where they cannot be
- * read: `export *`, a default import, a value that is handed on, a pattern with a rest.
+ * read: `export *`, a default import, a value that is handed on, a pattern with a rest, a name
+ * nothing reads.
  */
-function namesTaken(literal: StringLiteral): readonly string[] | undefined {
+function namesTaken(literal: StringLiteral, template: boolean): readonly string[] | undefined {
   const { Node: N } = loadTsMorph();
   const parent = literal.getParent();
   if (N.isImportDeclaration(parent)) {
     if (parent.getDefaultImport() !== undefined) return undefined;
     const namespace = parent.getNamespaceImport();
-    if (namespace !== undefined) return namesReadOff(namespace, parent);
+    if (namespace !== undefined) return namesReadOff(namespace, parent, template);
     return parent.getNamedImports().map((specifier) => specifier.getName());
   }
   if (N.isExportDeclaration(parent)) {
@@ -135,7 +149,7 @@ function namesTaken(literal: StringLiteral): readonly string[] | undefined {
     // `import('…').Outer.Inner` takes `Outer` from the module.
     return qualifier === undefined ? undefined : [qualifier.getText().split('.')[0] ?? ''];
   }
-  return N.isCallExpression(parent) ? namesOfLoaded(parent) : undefined;
+  return N.isCallExpression(parent) ? namesOfLoaded(parent, template) : undefined;
 }
 
 export function movedEntry(entry: MovedEntry): CodemodImplementation {
@@ -149,13 +163,13 @@ export function movedEntry(entry: MovedEntry): CodemodImplementation {
     id: entry.id,
     summary: entry.summary,
     ledgerEntry: entry.ledgerEntry,
-    apply: (script: SourceFile) => {
+    apply: (script: SourceFile, template: boolean) => {
       const { SyntaxKind } = loadTsMorph();
       const edits: TextEdit[] = [];
       const conflicts: CodemodConflict[] = [];
       for (const literal of script.getDescendantsOfKind(SyntaxKind.StringLiteral)) {
         if (literal.getLiteralValue() !== from || !namesModule(literal)) continue;
-        const taken = namesTaken(literal);
+        const taken = namesTaken(literal, template);
         if (taken === undefined && elsewhere.size > 0) {
           conflicts.push({
             codemod: entry.id,
