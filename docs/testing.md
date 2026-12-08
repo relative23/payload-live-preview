@@ -36,7 +36,7 @@ The common maintainer commands are:
 | `npm run test:e2e:real-payload` | Real Payload admin-to-preview protocol                                                                    |
 | `npm run test:leak`             | 10,000 awaited updates, forced-GC heap, and exact resource ownership                                      |
 | `npm run test:soak`             | Built-runtime Chromium update/heap soak                                                                   |
-| `npm run test:bench:codspeed`   | Versioned CPU/allocation trend inputs                                                                     |
+| `npm run test:bench:codspeed`   | Versioned CPU trend inputs                                                                                |
 
 ### The nightly mutation scope
 

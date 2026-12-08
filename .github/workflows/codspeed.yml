@@ -39,6 +39,11 @@ jobs:
       - name: Validate deterministic CPU benchmark harness
         run: npm run test:bench:codspeed
         shell: bash
+      # Only deterministic CPU simulation runs in CodSpeed: eBPF memory
+      # tracking runs each bench once and picks up V8 background-thread and
+      # runner-SKU allocator jitter (~12-30 KB microbenches swing +-20-30% on
+      # identical commits). Heap growth and leaks are gated by `test:leak` and
+      # `test:soak`.
       - name: Record deterministic CPU trends
         # Keep the benchmark itself required before CodSpeed repository onboarding.
         # Once the GitHub App is installed, set CODSPEED_REQUIRED=true so action
@@ -47,27 +52,4 @@ jobs:
         uses: CodSpeedHQ/action@ca909ca8b60401c041f627a1d9117aa90dce9524 # v5.8.1
         with:
           mode: simulation
-          run: npm run test:bench:codspeed
-
-  memory:
-    name: CodSpeed Allocations
-    if: github.event_name != 'pull_request'
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
-        with:
-          node-version: 24.22.3
-          cache: npm
-      - name: Use repository npm version
-        run: npm install --global "$(node -p "require('./package.json').packageManager")"
-      - run: npm ci
-      - run: npm run build:runtime
-      - name: Record allocation trends
-        continue-on-error: ${{ vars.CODSPEED_REQUIRED != 'true' }}
-        uses: CodSpeedHQ/action@ca909ca8b60401c041f627a1d9117aa90dce9524 # v5.8.1
-        with:
-          mode: memory
           run: npm run test:bench:codspeed
