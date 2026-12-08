@@ -278,7 +278,10 @@ that reports a conflict can still have been changed by the others. Exit codes: `
 nothing needs a human, `1` usage error or missing `ts-morph`, `3` at least one
 file needs manual attention. `.astro`, `.vue` and `.svelte` files are rewritten
 in their script blocks only; a conflict in one block does not hold back
-another. The codemods are `rename-is-preview-request`,
+another. The codemods and `pll doctor --v3` read a module that a string names:
+one named by a template literal, as in ``require(`payload-live-preview`)``, is
+neither rewritten nor listed, and an entry that is gone fails there when it is
+loaded. The codemods are `rename-is-preview-request`,
 `rename-admin-origins-option`, `rename-bindings-authorized-option`,
 `move-fetch-preview-helpers`, `rename-on-unbound-change`,
 `rename-disable-switches` and `expand-defaults-v1`, and for the entries that
@@ -293,11 +296,14 @@ and one that mixes them with browser names is listed for you to split.
 `require()` or an awaited `import()` is destructured into, and off the members
 a script reads from a namespace import or from a name that holds the module
 (`core.bind`). A place where it cannot read them is listed too and left as it
-stands: `export *`, a default import, a pattern with a rest, an `import()` that
-is not awaited, and a module that is handed on as a value, exported, read by a
-computed key, or held in a name the script reads no member of. In an `.astro`,
-`.vue` or `.svelte` file a name that holds the module is always listed: the
-template reads it too, and the codemod reads the script.
+stands: `export *`, a default import, a pattern with a rest, an `import()`
+whose value is used without an `await`, and a module that is handed on as a
+value, exported, read by a computed key, or held in a name the script reads no
+member of. In an `.astro`, `.vue` or `.svelte` file a name that holds the
+module is always listed: the template reads it too, and the codemod reads the
+script. An import or a call that takes no name at all (`import '…'`, a
+`require()` or an `import()` that stands as a statement) goes to
+`payload-live-preview/client`.
 
 `pll doctor --v2` reads the served inline configuration and reports each
 runtime row still at its `'v1'` value as `LP0709`. A script names the defaults
