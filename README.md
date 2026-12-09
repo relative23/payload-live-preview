@@ -16,6 +16,10 @@ One runtime serves every framework. The Astro, Next.js, SvelteKit and Nuxt adapt
 
 **New here?** Configure Payload, then add your framework's adapter under [Quick start](#quick-start). The [documentation index](docs/README.md) has the reading path.
 
+## Walkthrough
+
+Two-minute walkthrough of `payload-live-preview` 3.0.0 running against a real Payload admin across Next.js App Router, Astro 7, SvelteKit 3, Nuxt 4, React, Vue 3 and plain HTML: install and Payload config, in-place field patches, server-rendered fragments, arrays, Lexical rich text, relationships and `pll doctor`.
+
 ## Highlights
 
 - **One runtime, every frontend.** One TypeScript runtime compiled to a self-contained inline script of about 44 KB gzip, 47 to 48 KB once the route or fragment prelude is appended ([docs/options.md](docs/options.md)). The adapters for Astro, Next.js, SvelteKit and Nuxt deliver it; where they decide per request they also authorize the request, merge `frame-ancestors` into your CSP and mark the changed response `private, no-store`. They provide the fragment endpoint and, outside Astro, the route that serves the runtime asset.
