@@ -13,6 +13,11 @@ import { propertyParameters } from './fast-check';
  * differ by text while nothing but a coming or a going happens (§11).
  */
 
+// `toEqual` takes two nodes with the same markup for equal; here a node equals only itself.
+expect.addEqualityTesters([
+  (a, b) => (a instanceof Node && b instanceof Node ? a === b : undefined),
+]);
+
 const KEY = 'data-payload-key';
 const options = { keyAttributes: [KEY] };
 

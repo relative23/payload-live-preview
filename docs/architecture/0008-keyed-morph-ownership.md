@@ -329,15 +329,17 @@ that came or went costs no other its pair:
 - **Then the same tag.** What is left between them pairs with a sibling of the
   same tag, as many as their order allows. Ids and classes that are new in every
   render therefore cost nothing: no sibling is alike, and they pair as before.
-- **The same text** where that leaves a choice, as it does among the items of a
-  list, or between a `card` and the `card notice` before it: a class more can be
-  another element's as well as a script's. A save leaves the text of most siblings
-  as it was, so the one that went is the one whose text is gone.
-- **The earlier live one** where the text does not tell them apart either, which
-  is the pairing by position from before.
+- **The same attribute values and the same text** where that leaves a choice, as
+  it does among the items of a list, between two inputs that differ in their
+  `name` alone, or between a `card` and the `card notice` before it: a class more
+  can be another element's as well as a script's. A save leaves most siblings as
+  they were, so the one that went is the one whose values and text are gone.
+- **The earlier live one** where these do not tell them apart either, which is the
+  pairing by position from before.
 
 Only a key is certain (§5). Siblings that look the same pair by position where one
-went and another came in the same save, or where the text changed as well. A
+went and another came in the same save, or where what tells them apart changed as
+well; of two that nothing tells apart the earlier stays, whichever was meant. A
 sibling that changes its place among the others has no pair on one side of the
 move, so a reorder needs keys too.
 
@@ -347,12 +349,13 @@ it were moved, keyed items included, and a move reloads a frame, restarts an
 animation and runs a custom element's callbacks.
 
 The comparison is bounded. Where nothing came or went, each sibling is alike at
-its index and no text is read; otherwise those that did not change pair at once at
-both ends, and where more than 10,000 pairs are left to compare, the rest pairs by
-index. Measured in Chromium against the engine before it (median of 25): 300
-cards with the first removed 5.4 ms and 5.6 ms, an article of 400 sections with
-1 MB of text and nothing changed 16.7 ms and 14.4 ms, 1,000 keyed items reversed
-6.2 ms and 7.5 ms, and 100 siblings against 100 others with nothing alike, the
-most it compares, 8.5 ms and 0.5 ms. `tests/unit/core/morph-siblings.test.ts`
-holds the cases and `tests/unit/property/morph-keyed.property.test.ts` the promise
-for any list.
+its index and no text is read; otherwise the first ones that did not change pair at
+once, and the rest is compared. Where that would be more than 10,000 pairs, the
+last ones pair at once as well, and if it is still more, the rest pairs by index.
+Measured in Chromium against the engine before it (median of 25): 30 cards with
+the first removed 1.1 ms and 0.4 ms, 300 cards 13.0 ms and 4.6 ms, an article of
+400 sections with 1 MB of text and nothing changed 14.9 ms and 13.4 ms, 1,000
+keyed items reversed 5.3 ms and 5.8 ms, and 100 siblings against 100 others with
+nothing alike, the most it compares, 8.1 ms and 0.4 ms.
+`tests/unit/core/morph-siblings.test.ts` holds the cases and
+`tests/unit/property/morph-keyed.property.test.ts` the promise for any list.

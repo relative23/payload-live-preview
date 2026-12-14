@@ -32,8 +32,8 @@
 // 2026-12-06 (a walk keeps its count when a member read compares):
 // measured 158_623 raw / 50_460 gzip / 43_729 brotli (+41 / +30 / +44); reserves unchanged.
 // 2026-12-14 (siblings without a key pair in order):
-// measured 159_935 raw / 51_016 gzip / 44_164 brotli (+1318 / +564 / +436); reserves unchanged.
-export const INLINE_FRAGMENT_BUDGET = { raw: 159_977, gzip: 51_054, brotli: 44_373 } as const;
+// measured 160_089 raw / 51_073 gzip / 44_200 brotli (+1472 / +621 / +472); reserves unchanged.
+export const INLINE_FRAGMENT_BUDGET = { raw: 160_131, gzip: 51_111, brotli: 44_409 } as const;
 
 /**
  * The inline script with the route prelude and no fragment endpoint: the
@@ -64,5 +64,5 @@ export const INLINE_FRAGMENT_BUDGET = { raw: 159_977, gzip: 51_054, brotli: 44_3
 // 2026-12-06 (a walk keeps its count when a member read compares):
 // measured 153_053 raw / 48_594 gzip / 42_140 brotli (+41 / +34 / +52); reserves unchanged.
 // 2026-12-14 (siblings without a key pair in order):
-// measured 154_363 raw / 49_128 gzip / 42_490 brotli (+1316 / +542 / +358); reserves unchanged.
-export const INLINE_ROUTE_BUDGET = { raw: 154_390, gzip: 49_153, brotli: 42_618 } as const;
+// measured 154_517 raw / 49_205 gzip / 42_664 brotli (+1470 / +619 / +532); reserves unchanged.
+export const INLINE_ROUTE_BUDGET = { raw: 154_544, gzip: 49_230, brotli: 42_792 } as const;

@@ -8,6 +8,11 @@ import { morphElement, type MorphOptions } from '@core/bindings/morph';
  * `morph-keyed.property.test.ts` the same promise for any list.
  */
 
+// `toEqual` takes two nodes with the same markup for equal; here a node equals only itself.
+expect.addEqualityTesters([
+  (a, b) => (a instanceof Node && b instanceof Node ? a === b : undefined),
+]);
+
 const options: MorphOptions = { keyAttributes: ['data-payload-key'] };
 
 function el(html: string): Element {
@@ -187,6 +192,46 @@ describe('§11 an element that comes or goes costs no other its pair', () => {
     expect(Array.from(live.children).slice(1)).toEqual([b, c]);
   });
 
+  it.each([
+    ['id', '<p id="a">one</p>', '<p id="b">two</p>', '<p id="b">one</p>'],
+    [
+      'classes',
+      '<p class="a">one</p>',
+      '<p class="b" title="1">two</p>',
+      '<p class="b" title="2">one</p>',
+    ],
+  ])('goes by the %s before the text', (_by, first, second, rendered) => {
+    const live = mount(`<main>${first}${second}</main>`);
+    const [gone, kept] = Array.from(live.children);
+    expect(detached(live, `<main>${rendered}</main>`)).toEqual([gone]);
+    expect(Array.from(live.children)).toEqual([kept]);
+  });
+
+  it('tells siblings without a text apart by the values of their attributes', () => {
+    const field = (name: string): string => `<input name="${name}" type="text">`;
+    const live = mount(`<form>${field('optional')}${field('search')}${field('mail')}</form>`);
+    const [optional, search, mail] = Array.from(live.children) as HTMLInputElement[];
+    search!.value = 'rye';
+    search!.classList.add('is-dirty');
+    expect(detached(live, `<form>${field('search')}${field('mail')}</form>`)).toEqual([optional]);
+    expect(Array.from(live.children)).toEqual([search, mail]);
+    expect(search!.value).toBe('rye');
+    expect(
+      detached(live, `<form>${field('optional')}${field('search')}${field('mail')}</form>`),
+    ).toEqual([]);
+    expect(Array.from(live.children).slice(1)).toEqual([search, mail]);
+  });
+
+  it('keeps the earlier of two siblings that nothing tells apart, wherever they stand', () => {
+    for (const before of ['', '<h1>gone</h1>']) {
+      const live = mount(`<main>${before}<input><input></main>`);
+      const inputs = Array.from(live.querySelectorAll('input'));
+      inputs[0]!.value = 'rye';
+      morphElement(live, el('<main><input></main>'), options);
+      expect(Array.from(live.children)).toEqual([inputs[0]]);
+    }
+  });
+
   it('keeps every sibling where the server marks another one than the script', () => {
     const live = mount('<nav><a class="tab active">One</a><a class="tab">Two</a></nav>');
     const tabs = Array.from(live.children);
@@ -224,9 +269,9 @@ describe('§11 an element that comes or goes costs no other its pair', () => {
   });
 
   it('reads no text where nothing came or went', () => {
-    const live = mount('<ul><li class="card in">a</li><li class="card in">b</li></ul>');
+    const live = mount('<ul><li class="card in" title="a">a</li><li class="card in">b</li></ul>');
     const before = Array.from(live.children);
-    const rendered = el('<ul><li class="card">A</li><li class="card">B</li></ul>');
+    const rendered = el('<ul><li class="card" title="A">A</li><li class="card">B</li></ul>');
     const read = vi.spyOn(Node.prototype, 'textContent', 'get');
     morphElement(live, rendered, options);
     const reads = read.mock.calls.length;
@@ -247,6 +292,16 @@ describe('§11 an element that comes or goes costs no other its pair', () => {
       gone,
     );
     expect(Array.from(live.children)).toEqual(before.filter((item) => !gone.includes(item)));
+  });
+
+  it('keeps the items of a list too long to compare where a script changed each of them', () => {
+    const items = (from: number): string =>
+      `<ul>${Array.from({ length: 300 - from }, (_, i) => `<li data-state="out">${String(from + i)}</li>`).join('')}</ul>`;
+    const live = mount(items(0));
+    const before = Array.from(live.children);
+    for (const item of before) item.setAttribute('data-state', 'in');
+    expect(detached(live, items(1))).toEqual([before[0]]);
+    expect(Array.from(live.children)).toEqual(before.slice(1));
   });
 
   it('compares up to 10,000 pairs of siblings and pairs the rest of a longer list by index', () => {

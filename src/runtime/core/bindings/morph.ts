@@ -27,6 +27,7 @@ const MAX_COMPARED_PAIRS = 10_000;
 const UNLIKE = 0;
 const SAME_TAG = 1;
 const ALIKE = 2;
+const SAME = 3;
 
 /** @beta */
 export interface MorphOptions {
@@ -230,8 +231,8 @@ function keyOf(
 /**
  * Pair two lists of siblings without changing their order: as many as possible
  * with one that is alike, then as many as possible with one of the same tag.
- * Where that leaves a choice, the one with the same text, then the earlier live
- * one. Consumes both lists.
+ * Where that leaves a choice, the one with the same attribute values and the
+ * same text, then the earlier live one. Consumes both lists.
  */
 function alignSiblings(
   live: Element[],
@@ -244,20 +245,23 @@ function alignSiblings(
     live.length === rendered.length &&
     live.every((candidate, index) => {
       const next = rendered[index];
-      return next !== undefined && likeness(candidate, next, boundary) === ALIKE;
+      return next !== undefined && likeness(candidate, next, boundary) >= ALIKE;
     });
+  const tooMany = (): boolean => live.length * rendered.length > MAX_COMPARED_PAIRS;
   if (!inStep) {
-    // Otherwise those that did not change pair at once at both ends.
-    while (takeEnd(live, rendered, 0, boundary, pairs)) {
+    // Otherwise the first ones that did not change pair at once. The last ones do
+    // only in a list too long to compare: from the end, the later of two that
+    // nothing tells apart would stay.
+    while (takeEnd(live, rendered, 0, SAME, boundary, pairs)) {
       live.shift();
       rendered.shift();
     }
-    while (takeEnd(live, rendered, -1, boundary, pairs)) {
+    while (tooMany() && takeEnd(live, rendered, -1, ALIKE, boundary, pairs)) {
       live.pop();
       rendered.pop();
     }
   }
-  if (inStep || live.length * rendered.length > MAX_COMPARED_PAIRS) {
+  if (inStep || tooMany()) {
     for (const [index, next] of rendered.entries()) {
       const candidate = live[index];
       if (candidate !== undefined) pairs.set(next, candidate);
@@ -270,8 +274,8 @@ function alignSiblings(
   const none: Alignment = { weight: 0 };
   const columns = rendered.reverse().map((next) => ({ next, text: next.textContent, best: none }));
   // One alike pair outweighs every pair of the same tag together, and one of
-  // those outweighs the same text in every pair.
-  const unit = columns.length + 1;
+  // those outweighs the same values and the same text in every pair.
+  const unit = 2 * columns.length + 1;
   for (const candidate of live.reverse()) {
     const text = candidate.textContent;
     let right = none;
@@ -280,7 +284,10 @@ function alignSiblings(
       const below = column.best;
       const found = likeness(candidate, column.next, boundary);
       const weight =
-        diagonal.weight + (found === ALIKE ? unit * unit : unit) + (text === column.text ? 1 : 0);
+        diagonal.weight +
+        (found >= ALIKE ? unit * unit : unit) +
+        (found === SAME ? 1 : 0) +
+        (text === column.text ? 1 : 0);
       let best = below.weight > right.weight ? below : right;
       if (found !== UNLIKE && weight >= best.weight) {
         best = { weight, pair: [column.next, candidate], rest: diagonal };
@@ -297,18 +304,19 @@ function alignSiblings(
   }
 }
 
-/** Pair the first (`0`) or last (`-1`) siblings of both lists when they are alike, text included. */
+/** Pair the first (`0`) or last (`-1`) siblings of both lists when they are `least` alike and have the same text. */
 function takeEnd(
   live: readonly Element[],
   rendered: readonly Element[],
   end: 0 | -1,
+  least: typeof ALIKE | typeof SAME,
   boundary: Boundary,
   pairs: ChildPairs,
 ): boolean {
   const candidate = live.at(end);
   const next = rendered.at(end);
   if (candidate === undefined || next === undefined) return false;
-  if (likeness(candidate, next, boundary) !== ALIKE) return false;
+  if (likeness(candidate, next, boundary) < least) return false;
   if (candidate.textContent !== next.textContent) return false;
   pairs.set(next, candidate);
   return true;
@@ -317,15 +325,19 @@ function takeEnd(
 /**
  * How well a live sibling fits a rendered one. Alike is one that still has the
  * rendered one's id, classes and attribute names: a script may have added to
- * them, and the values are what an update changes.
+ * them, and the values are what an update changes. The same is one whose values
+ * did not change either.
  */
-function likeness(live: Element, rendered: Element, boundary: Boundary): 0 | 1 | 2 {
+function likeness(live: Element, rendered: Element, boundary: Boundary): 0 | 1 | 2 | 3 {
   if (!isSameTag(live, rendered) || boundary(live) !== boundary(rendered)) return UNLIKE;
+  const names = rendered.getAttributeNames();
+  const hasValue = (name: string): boolean =>
+    live.getAttribute(name) === rendered.getAttribute(name);
   const alike =
-    rendered.getAttributeNames().every((name) => live.hasAttribute(name)) &&
-    (!rendered.hasAttribute('id') || live.getAttribute('id') === rendered.getAttribute('id')) &&
+    names.every((name) => (name === 'id' ? hasValue(name) : live.hasAttribute(name))) &&
     Array.from(rendered.classList).every((token) => live.classList.contains(token));
-  return alike ? ALIKE : SAME_TAG;
+  if (!alike) return SAME_TAG;
+  return names.every((name) => name === 'class' || hasValue(name)) ? SAME : ALIKE;
 }
 
 function isSameTag(a: Element, b: Element): boolean {
