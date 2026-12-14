@@ -10,7 +10,7 @@
  * unless both of its sides carry `data-payload-morph` (§10).
  */
 
-import { isMorphBoundary } from './islands';
+import { isMorphBoundary, OWNED_ATTRIBUTE } from './islands';
 
 /** Attributes the CMS controls only when the template names them (ADR 0008 §3). */
 const STATE_ATTRIBUTES: ReadonlySet<string> = new Set(['open', 'value', 'checked', 'selected']);
@@ -28,6 +28,9 @@ const UNLIKE = 0;
 const SAME_TAG = 1;
 const ALIKE = 2;
 const SAME = 3;
+
+/** Elements whose text the visitor or the site writes: it does not say which one the server means. */
+const FOREIGN_TEXT = `[contenteditable], [${OWNED_ATTRIBUTE}]`;
 
 /** @beta */
 export interface MorphOptions {
@@ -240,12 +243,17 @@ function alignSiblings(
   boundary: Boundary,
   pairs: ChildPairs,
 ): void {
-  // In most updates nothing came or went, and each sibling is alike at its index.
+  // In most updates nothing came or went: each sibling is alike at its index, or
+  // an update changed its classes and not its text.
   const inStep =
     live.length === rendered.length &&
     live.every((candidate, index) => {
       const next = rendered[index];
-      return next !== undefined && likeness(candidate, next, boundary) >= ALIKE;
+      if (next === undefined) return false;
+      const found = likeness(candidate, next, boundary);
+      if (found !== SAME_TAG) return found !== UNLIKE;
+      const text = next.textContent;
+      return text.trim() !== '' && text === candidate.textContent;
     });
   const tooMany = (): boolean => live.length * rendered.length > MAX_COMPARED_PAIRS;
   if (!inStep) {
@@ -277,7 +285,7 @@ function alignSiblings(
   // those outweighs the same values and the same text in every pair.
   const unit = 2 * columns.length + 1;
   for (const candidate of live.reverse()) {
-    const text = candidate.textContent;
+    const text = candidate.matches(FOREIGN_TEXT) ? undefined : candidate.textContent;
     let right = none;
     let diagonal = none;
     for (const column of columns) {

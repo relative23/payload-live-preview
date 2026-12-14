@@ -147,12 +147,11 @@ function commitStructuralPlan(
                 : {}),
             }) === live
           : false;
-      if (!retained) {
-        for (const [liveSlot, renderedSlot] of nestedSlots) {
-          if (liveSlot === null) continue;
-          synchronizeAttributes(liveSlot, renderedSlot);
-          renderedSlot.replaceWith(liveSlot);
-        }
+      for (const [liveSlot, renderedSlot] of nestedSlots) {
+        // The morph keeps a slot, unless it replaced an element around it.
+        if (liveSlot === null || (retained && live?.contains(liveSlot) === true)) continue;
+        synchronizeAttributes(liveSlot, renderedSlot);
+        renderedSlot.replaceWith(liveSlot);
       }
       for (const [, , children] of nestedSlots) {
         if (children !== undefined) commitStructuralPlan(children, store, options);

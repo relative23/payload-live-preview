@@ -140,6 +140,29 @@ describe('§11 an element that comes or goes costs no other its pair', () => {
     expect(swapped.lastElementChild).toBe(heading);
   });
 
+  it.each([
+    ['an editor the visitor typed into', 'contenteditable=""'],
+    ['a container a script filled', 'data-payload-owned'],
+  ])('keeps %s when the one after it, whose text is still the same, goes', (_what, marker) => {
+    const box = (more = ''): string => `<div class="note${more}" ${marker}>Note</div>`;
+    const live = mount(`<main>${box()}${box(' wide')}</main>`);
+    const [written, other] = Array.from(live.children);
+    written!.textContent = 'not from the server';
+    expect(detached(live, `<main>${box()}</main>`)).toEqual([other]);
+    expect(Array.from(live.children)).toEqual([written]);
+    expect(live.textContent).toBe('not from the server');
+  });
+
+  it('keeps the item a script marked where no text tells which one went', () => {
+    const slides = (count: number): string =>
+      `<ul>${'<li class="slide"><img alt=""></li>'.repeat(count)}</ul>`;
+    const live = mount(slides(3));
+    const [active, second, third] = Array.from(live.children);
+    active!.classList.add('is-active');
+    expect(detached(live, slides(2))).toEqual([third]);
+    expect(Array.from(live.children)).toEqual([active, second]);
+  });
+
   it('pairs like siblings in order, also where a script added a class, an id or an attribute', () => {
     const live = mount(
       '<ul><li class="card">a</li><li class="card">b</li><li class="card">c</li></ul>',
@@ -240,6 +263,30 @@ describe('§11 an element that comes or goes costs no other its pair', () => {
     ).toEqual([]);
     expect(Array.from(live.children)).toEqual(tabs);
     expect(live.innerHTML).toBe('<a class="tab">One</a><a class="tab active">Two</a>');
+  });
+
+  it('keeps both siblings where one takes the class the other had and their texts stay', () => {
+    const live = mount('<main><div class="left">a</div><div class="right">b</div></main>');
+    const before = Array.from(live.children);
+    expect(
+      detached(live, '<main><div class="right">a</div><div class="wide">b</div></main>'),
+    ).toEqual([]);
+    expect(Array.from(live.children)).toEqual(before);
+    // With another text as well, the class says that the first one went and one came at the end.
+    expect(
+      detached(live, '<main><div class="wide">b</div><div class="left">c</div></main>'),
+    ).toEqual([before[0]]);
+    expect(live.firstElementChild).toBe(before[1]);
+  });
+
+  it('goes by the classes where one of two siblings without a text goes and another comes', () => {
+    const search = '<div class="search">\n<input>\n</div>';
+    const live = mount(`<main><div class="banner">\n\n</div>${search}</main>`);
+    const [banner, kept] = Array.from(live.children);
+    expect(detached(live, `<main>${search}<div class="footer">\n\n</div></main>`)).toEqual([
+      banner,
+    ]);
+    expect(live.firstElementChild).toBe(kept);
   });
 
   it('changes one tag in a repeating sequence without shifting the pairs after it', () => {

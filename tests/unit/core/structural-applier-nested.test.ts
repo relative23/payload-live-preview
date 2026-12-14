@@ -112,6 +112,42 @@ describe('applyStructuralPatches — recursive nested slots', () => {
     // above proves the update landed.
     expect(nextCta).toBe(previousCta);
   });
+  it('keeps the nested items where the element around their slot is replaced inside the item', () => {
+    // The first wrapper takes the class the second had, so the morph pairs those two.
+    const template =
+      '<li><div class="{{first}}">{{title}}</div><div class="{{second}}"><ul data-payload-nested-key="ctas" data-payload-nested-template="&lt;a&gt;{{label}}&lt;/a&gt;"></ul></div></li>';
+    const ctas = [{ id: 'cta-1', label: 'Buy' }];
+    const prev = [{ id: 1, title: 'Card', first: 'left', second: 'right', ctas }];
+    const ul = document.createElement('ul');
+    const apply = (before: readonly unknown[], nextItems: readonly unknown[]): void => {
+      const patches = diffArray(before, nextItems);
+      applyStructuralPatches({ store, template, container: ul, patches, nextItems });
+    };
+    apply([], prev);
+    const card = ul.firstElementChild!;
+    const slot = card.querySelector('ul')!;
+    const buy = slot.firstElementChild!;
+    const next = [{ id: 1, title: 'Card', first: 'right', second: 'wide', ctas }];
+    apply(prev, next);
+    expect(ul.firstElementChild).toBe(card);
+    expect(Array.from(card.children, (child) => child.className)).toEqual(['right', 'wide']);
+    expect(ctaLabels(card)).toEqual(['Buy']);
+    expect(card.querySelector('ul')).toBe(slot);
+    expect(slot.firstElementChild).toBe(buy);
+
+    const more = [
+      {
+        ...next[0],
+        first: 'wide',
+        second: 'left',
+        ctas: [...ctas, { id: 'cta-2', label: 'Demo' }],
+      },
+    ];
+    apply(next, more);
+    expect(ctaLabels(card)).toEqual(['Buy', 'Demo']);
+    expect(card.querySelector('ul')).toBe(slot);
+  });
+
   it('uses sanitized static slot content when a nested template is removed', () => {
     const previousTemplate =
       '<section><ul data-payload-nested-key="ctas" ' +
