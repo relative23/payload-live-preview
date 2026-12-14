@@ -112,6 +112,103 @@ describe('applyStructuralPatches — recursive nested slots', () => {
     // above proves the update landed.
     expect(nextCta).toBe(previousCta);
   });
+  it.each([
+    ['another tag', '<ul', '<ol', 'ul', 'ol'],
+    ['the opt-in of a custom element', '<x-list', '<x-list data-payload-morph', 'x-list', 'x-list'],
+  ])('moves the nested items into the new slot where %s replaces it', (_, from, to, was, is) => {
+    const template = (open: string, tag: string): string =>
+      `<li>{{title}}${open} data-payload-nested-key="ctas" data-payload-nested-template="&lt;a&gt;{{label}}&lt;/a&gt;"></${tag}></li>`;
+    const items = [{ id: 1, title: 'Card', ctas: [{ id: 'cta-1', label: 'Buy' }] }];
+    const ul = document.createElement('ul');
+    applyStructuralPatches({
+      store,
+      template: template(from, was),
+      container: ul,
+      patches: diffArray([], items),
+      nextItems: items,
+    });
+    const card = ul.firstElementChild!;
+    const slot = card.querySelector('[data-payload-nested-key]')!;
+    const buy = slot.firstElementChild;
+    const apply = (before: readonly unknown[], nextItems: readonly unknown[]): void => {
+      applyStructuralPatches({
+        store,
+        template: template(to, is),
+        container: ul,
+        patches: diffArray(before, nextItems),
+        nextItems,
+        forceRender: true,
+      });
+    };
+    apply(items, items);
+    const replaced = card.querySelector('[data-payload-nested-key]');
+    expect(ul.firstElementChild).toBe(card);
+    expect(replaced === slot).toBe(false);
+    expect(replaced?.localName).toBe(is);
+    expect(ctaLabels(card)).toEqual(['Buy']);
+    expect(replaced?.firstElementChild).toBe(buy);
+
+    const more = [{ ...items[0], ctas: [...items[0]!.ctas, { id: 'cta-2', label: 'Demo' }] }];
+    apply(items, more);
+    expect(ctaLabels(card)).toEqual(['Buy', 'Demo']);
+  });
+  it('updates the slot that stayed where the element around it keeps its old one', () => {
+    // The custom element owns its subtree, so the morph keeps it whole, the old list included.
+    const template = (tag: string): string =>
+      `<li><x-card><${tag} data-payload-nested-key="ctas" data-payload-nested-template="&lt;a&gt;{{label}}&lt;/a&gt;"></${tag}></x-card></li>`;
+    const prev = [{ id: 1, ctas: [{ id: 'cta-1', label: 'Buy' }] }];
+    const next = [{ id: 1, ctas: [...prev[0]!.ctas, { id: 'cta-2', label: 'Demo' }] }];
+    const ul = document.createElement('ul');
+    const apply = (
+      tag: string,
+      before: readonly unknown[],
+      nextItems: readonly unknown[],
+    ): void => {
+      const patches = diffArray(before, nextItems);
+      applyStructuralPatches({ store, template: template(tag), container: ul, patches, nextItems });
+    };
+    apply('ul', [], prev);
+    const slot = ul.querySelector('x-card > ul');
+    apply('ol', prev, next);
+    expect(ul.querySelector('[data-payload-nested-key]')).toBe(slot);
+    expect(ctaLabels(ul.firstElementChild!)).toEqual(['Buy', 'Demo']);
+  });
+  it('keeps the nested items where the element around their slot is replaced inside the item', () => {
+    // The first wrapper takes the class the second had, so the morph pairs those two.
+    const template =
+      '<li><div class="{{first}}">{{title}}</div><div class="{{second}}"><ul data-payload-nested-key="ctas" data-payload-nested-template="&lt;a&gt;{{label}}&lt;/a&gt;"></ul></div></li>';
+    const ctas = [{ id: 'cta-1', label: 'Buy' }];
+    const prev = [{ id: 1, title: 'Card', first: 'left', second: 'right', ctas }];
+    const ul = document.createElement('ul');
+    const apply = (before: readonly unknown[], nextItems: readonly unknown[]): void => {
+      const patches = diffArray(before, nextItems);
+      applyStructuralPatches({ store, template, container: ul, patches, nextItems });
+    };
+    apply([], prev);
+    const card = ul.firstElementChild!;
+    const slot = card.querySelector('ul')!;
+    const buy = slot.firstElementChild!;
+    const next = [{ id: 1, title: 'Card', first: 'right', second: 'wide', ctas }];
+    apply(prev, next);
+    expect(ul.firstElementChild).toBe(card);
+    expect(Array.from(card.children, (child) => child.className)).toEqual(['right', 'wide']);
+    expect(ctaLabels(card)).toEqual(['Buy']);
+    expect(card.querySelector('ul')).toBe(slot);
+    expect(slot.firstElementChild).toBe(buy);
+
+    const more = [
+      {
+        ...next[0],
+        first: 'wide',
+        second: 'left',
+        ctas: [...ctas, { id: 'cta-2', label: 'Demo' }],
+      },
+    ];
+    apply(next, more);
+    expect(ctaLabels(card)).toEqual(['Buy', 'Demo']);
+    expect(card.querySelector('ul')).toBe(slot);
+  });
+
   it('uses sanitized static slot content when a nested template is removed', () => {
     const previousTemplate =
       '<section><ul data-payload-nested-key="ctas" ' +

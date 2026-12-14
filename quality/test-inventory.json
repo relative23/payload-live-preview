@@ -20,9 +20,9 @@
     "vitest.stryker.config.ts"
   ],
   "totals": {
-    "files": 556,
-    "suites": 1077,
-    "tests": 4941,
+    "files": 557,
+    "suites": 1078,
+    "tests": 4975,
     "benchmarks": 13
   },
   "groups": {
@@ -63,9 +63,9 @@
       "benchmarks": 0
     },
     "unit": {
-      "files": 451,
-      "suites": 965,
-      "tests": 4508,
+      "files": 452,
+      "suites": 966,
+      "tests": 4542,
       "benchmarks": 0
     }
   },
@@ -1908,7 +1908,14 @@
       "path": "tests/unit/core/morph-contract.test.ts",
       "group": "unit",
       "suites": 5,
-      "tests": 23,
+      "tests": 25,
+      "benchmarks": 0
+    },
+    {
+      "path": "tests/unit/core/morph-siblings.test.ts",
+      "group": "unit",
+      "suites": 1,
+      "tests": 27,
       "benchmarks": 0
     },
     {
@@ -2202,7 +2209,7 @@
       "path": "tests/unit/core/structural-applier-nested.test.ts",
       "group": "unit",
       "suites": 1,
-      "tests": 9,
+      "tests": 12,
       "benchmarks": 0
     },
     {
@@ -3042,7 +3049,7 @@
       "path": "tests/unit/property/morph-keyed.property.test.ts",
       "group": "unit",
       "suites": 1,
-      "tests": 4,
+      "tests": 6,
       "benchmarks": 0
     },
     {

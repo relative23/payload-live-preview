@@ -18,7 +18,7 @@ import {
 import { safeStringify } from '@field-types/utils';
 import { diffArray, type ArrayPatch } from '@schema/diff';
 import { isMorphBoundary, retainIslandBoundary } from './islands';
-import { captureFocus, restoreFocus, morphElement } from './morph';
+import { captureFocus, isSameKind, restoreFocus, morphElement } from './morph';
 import { templateSanitizeOptions } from './template-sanitize';
 
 /** @internal */
@@ -147,15 +147,22 @@ function commitStructuralPlan(
                 : {}),
             }) === live
           : false;
-      if (!retained) {
-        for (const [liveSlot, renderedSlot] of nestedSlots) {
-          if (liveSlot === null) continue;
-          synchronizeAttributes(liveSlot, renderedSlot);
-          renderedSlot.replaceWith(liveSlot);
+      for (const [liveSlot, renderedSlot, children] of nestedSlots) {
+        let slot = liveSlot ?? renderedSlot;
+        // The morph keeps a slot, unless it replaced the slot or an element around it.
+        if (liveSlot !== null && !(retained && live?.contains(liveSlot) === true)) {
+          if (isSameKind(liveSlot, renderedSlot)) {
+            synchronizeAttributes(liveSlot, renderedSlot);
+            renderedSlot.replaceWith(liveSlot);
+          } else {
+            slot = renderedSlot;
+            slot.replaceChildren(...liveSlot.childNodes);
+            store.set(slot, getMemory(liveSlot, store));
+          }
         }
-      }
-      for (const [, , children] of nestedSlots) {
-        if (children !== undefined) commitStructuralPlan(children, store, options);
+        if (children !== undefined) {
+          commitStructuralPlan([slot, children[1], children[2]], store, options);
+        }
       }
       if (retained) {
         mutated = true;

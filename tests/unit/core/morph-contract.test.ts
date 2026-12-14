@@ -16,6 +16,11 @@ import { morphElement, type MorphOptions } from '@core/bindings/morph';
  * browser suite's (`tests/e2e/specs/structural-morph.spec.ts`).
  */
 
+// `toEqual` takes two nodes with the same markup for equal; here a node equals only itself.
+expect.addEqualityTesters([
+  (a, b) => (a instanceof Node && b instanceof Node ? a === b : undefined),
+]);
+
 const KEY = 'data-payload-key';
 const options: MorphOptions = { keyAttributes: [KEY] };
 const SVG = 'http://www.w3.org/2000/svg';
@@ -122,6 +127,21 @@ describe('§1 what a retained node keeps', () => {
     const kept = selection.getRangeAt(0);
     expect(kept.startContainer).toBe(text);
     expect([kept.startOffset, kept.endOffset]).toEqual([0, 0]);
+  });
+
+  it('writes nothing where the rendered markup is what is there', () => {
+    const html = '<div class="a"><!-- c --><p title="t">one</p> two <input value="x"></div>';
+    const live = el(html);
+    const observer = new MutationObserver(() => undefined);
+    observer.observe(live, {
+      attributes: true,
+      characterData: true,
+      childList: true,
+      subtree: true,
+    });
+    morphElement(live, el(html), options);
+    expect(observer.takeRecords()).toEqual([]);
+    observer.disconnect();
   });
 
   it('keeps a listener and an expando on a retained element', () => {
@@ -313,6 +333,14 @@ describe('§2 pairing across namespaces and hydration markers', () => {
     );
     expect(Array.from(live.children)).toEqual([one, two]);
     expect(live.innerHTML).toBe('<span>uno</span><span>dos</span>');
+  });
+
+  it('pairs duplicates the same way for a caller that does not ask about them', () => {
+    const live = mount(`<ul><li ${KEY}="a">first</li><li ${KEY}="a">second</li></ul>`);
+    const before = Array.from(live.children);
+    morphElement(live, el(`<ul><li ${KEY}="a">1</li><li ${KEY}="a">2</li></ul>`), options);
+    expect(Array.from(live.children)).toEqual(before);
+    expect(live.textContent).toBe('12');
   });
 
   it('keeps every keyed item across a reorder with inserts and removals, in the rendered order', () => {

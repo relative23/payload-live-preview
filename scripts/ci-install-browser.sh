@@ -13,6 +13,11 @@ deadline=${PLP_BROWSER_INSTALL_DEADLINE:-180}
 printf 'Acquire::Retries "5";\nAcquire::http::Timeout "30";\nAcquire::https::Timeout "30";\n' |
   sudo tee /etc/apt/apt.conf.d/80-plp-ci-retries > /dev/null
 
+# The hosted runners also list packages.microsoft.com, which none of the three browsers needs. It answered single runners with 403
+# in all three attempts (2026-12-14, one job in each of two runs), and apt gives up on the whole update over one source it cannot
+# read: the source goes before the first attempt.
+sudo grep -rlZsF packages.microsoft.com /etc/apt/sources.list.d | sudo xargs -0r rm -fv --
+
 # The hosted runners read the Ubuntu archive through `mirror+file:/etc/apt/apt-mirrors.txt`, and apt spreads one download over every
 # mirror in it: kept as a fallback, the slow first entry still trickled a 7.4 MB package while the others were done (PR 154). A retry
 # therefore drops the runner's own mirror (the first entry) and leads with another; the rest of the list stays behind it. Without

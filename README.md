@@ -424,7 +424,7 @@ A region whose output depends on several fields, such as a conditional section o
 
 That attribute needs a renderer behind it: a route exporting `createFragmentEndpoint()` from your adapter's entry, with `authorizePreview` or `authorize`, served at request time, and its path in the adapter options as `fragments: { endpoint: '/payload/fragment' }` ([docs/hybrid.md](docs/hybrid.md)). Without `fragments` the bindings inside the boundary are patched instead (`LP0806`), and a boundary with none inside does not update before the save. Set `routeStrategy: 'after-save'` beside `fragments`: the adapters' default applies only without an endpoint, and the page is then also refreshed before a save.
 
-A direct patch retains the target element. A fragment render, and the page refresh on Astro, retain it as well when type, key and position stay compatible, and may replace it when they do not; a replaced element loses its focus and what was typed into it.
+A direct patch retains the target element. A fragment render, and the page refresh on Astro, retain it as well when its tag and key stay compatible and its siblings keep their order, and may replace it when they do not; a replaced element loses its focus and what was typed into it.
 
 Which to reach for, and what each costs: [docs/bindings.md](docs/bindings.md#how-much-markup-this-actually-needs). `pll-codegen annotate` adds the unambiguous bindings and names each one it refuses, with the reason; without `--write` it only reports, and exits with `3` when it found work and with `2` when the config yields no collection or global.
 
