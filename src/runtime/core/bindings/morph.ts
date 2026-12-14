@@ -2,13 +2,12 @@
  * Keyed DOM morph, the engine: edits a live element toward a freshly rendered
  * one while retaining compatible, paired live nodes. Those nodes keep their
  * live properties; an incompatible or unpaired node is replaced and loses
- * them. It pairs children by key or position, synchronises attributes with the
- * state exception and keeps focus across a retained move; which subtrees it
- * never enters is the coordinator's rule, handed in as
- * `MorphOptions.boundary` and defaulting to the package's (`isMorphBoundary`
- * in islands.ts). See ADR 0008, §9 for the line between the two. A custom
- * element is such a boundary unless both of its sides carry
- * `data-payload-morph` (§10).
+ * them. Children pair by key, and the rest in order (ADR 0008 §11). The engine
+ * synchronises attributes with the state exception and keeps focus across a
+ * retained move; which subtrees it never enters is the coordinator's rule,
+ * handed in as `MorphOptions.boundary` and defaulting to the package's
+ * (`isMorphBoundary` in islands.ts, §9). A custom element is such a boundary
+ * unless both of its sides carry `data-payload-morph` (§10).
  */
 
 import { isMorphBoundary } from './islands';
@@ -19,11 +18,21 @@ const STATE_ATTRIBUTES: ReadonlySet<string> = new Set(['open', 'value', 'checked
 /** Maximum element nesting depth reconciled in place; deeper subtrees replace directly. */
 const MAX_MORPH_DEPTH = 256;
 
+/**
+ * Above this many live × rendered siblings left to compare, the rest pairs by
+ * index: 100 on each side with nothing alike take about 10 ms.
+ */
+const MAX_COMPARED_PAIRS = 10_000;
+
+const UNLIKE = 0;
+const SAME_TAG = 1;
+const ALIKE = 2;
+
 /** @beta */
 export interface MorphOptions {
-  /** Attributes that key child elements for pairing, tried in order; unkeyed children pair by position. */
+  /** Attributes that key child elements for pairing, tried in order; unkeyed children pair in their order. */
   readonly keyAttributes: readonly string[];
-  /** Called once per parent when two children share a key; the later ones pair by position. */
+  /** Called once per parent when two children share a key; the later ones count as unkeyed. */
   readonly onDuplicateKey?: (parent: Element, key: string) => void;
   /** Elements whose attributes are synchronised but whose children are left alone (nested structural slots). */
   readonly retainChildrenOf?: (live: Element, rendered: Element) => boolean;
@@ -47,27 +56,13 @@ export interface MorphOptions {
   readonly retainBoundary?: (live: Element, rendered: Element) => boolean;
 }
 
-/** Empty attribute values (boolean markers such as `data-payload-island`) are not keys. */
-function keyOf(element: Element, options: MorphOptions): string | undefined {
-  for (const attribute of options.keyAttributes) {
-    const value = element.getAttribute(attribute);
-    if (value !== null && value.length > 0) return `${attribute}=${value}`;
-  }
-  return undefined;
-}
-
 /** Whether `live` can be edited toward `rendered` instead of being replaced by it, under `boundary` (the package's rule by default). @internal */
 export function isMorphCompatible(
   live: Element,
   rendered: Element,
   boundary: (element: Element) => boolean = isMorphBoundary,
 ): boolean {
-  return (
-    live.tagName === rendered.tagName &&
-    live.namespaceURI === rendered.namespaceURI &&
-    !boundary(live) &&
-    !boundary(rendered)
-  );
+  return isSameTag(live, rendered) && !boundary(live) && !boundary(rendered);
 }
 
 /**
@@ -90,7 +85,7 @@ function morphElementNode(
   options: MorphOptions,
   depth: number,
 ): Element {
-  if (!sameKind(live, rendered)) return rendered;
+  if (!isSameTag(live, rendered)) return rendered;
   const boundary = options.boundary ?? isMorphBoundary;
   const liveBoundary = boundary(live);
   const renderedBoundary = boundary(rendered);
@@ -127,121 +122,214 @@ function morphChildren(
   options: MorphOptions,
   depth: number,
 ): void {
-  const liveKeyed = indexKeyed(live, options);
-  const keyedElements = new Set<Node>(liveKeyed.values());
-  const liveUnkeyed = Array.from(live.childNodes).filter((node) => !keyedElements.has(node));
-  const claimed = new Set<Node>();
-  const usedKeys = new Set<string>();
-  const renderedNodes = Array.from(rendered.childNodes);
-  let cursor: Node | null = live.firstChild;
-  let unkeyedIndex = 0;
+  const pairs = pairChildren(live, rendered, options);
+  // What has no pair goes first: a retained element then stays where it is. A DOM
+  // move is a remove-and-insert, which blurs a focused input.
+  const retained = new Set(pairs.values());
+  for (const child of Array.from(live.children)) {
+    if (!retained.has(child)) child.remove();
+  }
 
-  const detachReplaced = (candidate: Node): void => {
-    if (candidate === cursor) cursor = candidate.nextSibling;
-    live.removeChild(candidate);
+  // Everything before the cursor is placed; what is left there at the end is surplus.
+  let cursor: ChildNode | null = live.firstChild;
+  const drop = (surplus: ChildNode): void => {
+    if (surplus === cursor) cursor = surplus.nextSibling;
+    surplus.remove();
   };
-
-  for (let i = 0; i < renderedNodes.length; i += 1) {
-    const next = renderedNodes[i] as Node;
-    let kept: Node | null = null;
-    let key = next instanceof Element ? keyOf(next, options) : undefined;
-    // A repeated key on the rendered side pairs positionally like a live duplicate.
-    if (key !== undefined && usedKeys.has(key)) key = undefined;
-    if (key !== undefined) {
-      usedKeys.add(key);
-      const candidate = liveKeyed.get(key);
-      if (candidate !== undefined && !claimed.has(candidate)) {
-        kept = reconcile(candidate, next, options, depth) === candidate ? candidate : null;
-        // Detach an incompatible match and let the loop below place `next` at
-        // `cursor`: replacing in place leaves a reordered key at its old slot.
-        if (kept === null) detachReplaced(candidate);
+  for (const next of Array.from(rendered.childNodes)) {
+    let node: ChildNode = next;
+    if (next instanceof Element) {
+      const candidate = pairs.get(next);
+      if (candidate !== undefined) {
+        // Text and comments in front of it that the template does not have there.
+        while (cursor !== null && !(cursor instanceof Element)) drop(cursor);
+        if (morphElementNode(candidate, next, options, depth) === candidate) node = candidate;
+        else drop(candidate);
       }
-    } else {
-      while (unkeyedIndex < liveUnkeyed.length) {
-        const candidate = liveUnkeyed[unkeyedIndex] as Node;
-        unkeyedIndex += 1;
-        if (claimed.has(candidate)) continue;
-        if (sameKind(candidate, next)) {
-          kept = reconcile(candidate, next, options, depth) === candidate ? candidate : null;
-          if (kept === null) detachReplaced(candidate);
-          break;
-        }
-        if (candidate instanceof Element) {
-          // `next` is a text/comment, or an element whose kind the following
-          // rendered node matches: an insertion, so the live element stays for it.
-          const following = renderedNodes[i + 1];
-          if (
-            !(next instanceof Element) ||
-            (following !== undefined && sameKind(candidate, following))
-          ) {
-            unkeyedIndex -= 1;
-            break;
-          }
-          detachReplaced(candidate);
-          break;
-        }
-        if (!(next instanceof Element)) {
-          // Text vs comment: replace rather than rewrite one node type's value into the other.
-          detachReplaced(candidate);
-          break;
-        }
-        // A surplus live text/comment before the element `next` needs; removed below.
-      }
-    }
-
-    const node: Node = kept ?? next;
-    claimed.add(node);
-    // Whitespace-only text the template did not render is surplus. Stepping the
-    // cursor over it keeps a retained element where it is: `insertBefore` on a
-    // node already in the tree is a remove-and-insert, which blurs a focused input.
-    while (cursor !== null && cursor !== node && !claimed.has(cursor) && isBlankText(cursor)) {
-      cursor = cursor.nextSibling;
+    } else if (cursor?.nodeType === next.nodeType) {
+      node = cursor;
+      if (node.nodeValue !== next.nodeValue) node.nodeValue = next.nodeValue;
     }
     if (node !== cursor) live.insertBefore(node, cursor);
     cursor = node.nextSibling;
   }
+  while (cursor !== null) drop(cursor);
+}
 
-  for (const child of Array.from(live.childNodes)) {
-    if (!claimed.has(child)) child.remove();
+type Boundary = (element: Element) => boolean;
+/** Rendered child → the live child it is edited into. */
+type ChildPairs = Map<Element, Element>;
+
+/** The pairs from one place in both lists to their ends, and what they weigh together. */
+interface Alignment {
+  readonly weight: number;
+  readonly pair?: readonly [rendered: Element, live: Element];
+  readonly rest?: Alignment;
+}
+
+/**
+ * Which live child is edited into which rendered one: children with a key pair
+ * by key and the rest in order, so that an element that came or went costs no
+ * other its pair (ADR 0008 §2, §5 and §11).
+ */
+function pairChildren(live: Element, rendered: Element, options: MorphOptions): ChildPairs {
+  const pairs: ChildPairs = new Map();
+  const liveChildren = indexChildren(live, options.keyAttributes);
+  // Only the live side reports: the page is what the author can look at.
+  if (liveChildren.duplicate !== undefined) options.onDuplicateKey?.(live, liveChildren.duplicate);
+  const renderedChildren = indexChildren(rendered, options.keyAttributes);
+  for (const [key, next] of renderedChildren.keyed) {
+    const candidate = liveChildren.keyed.get(key);
+    if (candidate !== undefined) pairs.set(next, candidate);
+  }
+  alignSiblings(
+    liveChildren.unkeyed,
+    renderedChildren.unkeyed,
+    options.boundary ?? isMorphBoundary,
+    pairs,
+  );
+  return pairs;
+}
+
+interface IndexedChildren {
+  readonly keyed: ReadonlyMap<string, Element>;
+  readonly unkeyed: Element[];
+  /** The first key a later child repeats. */
+  readonly duplicate: string | undefined;
+}
+
+/** First element per key; a later duplicate keeps its attributes and counts as unkeyed. */
+function indexChildren(parent: Element, keyAttributes: readonly string[]): IndexedChildren {
+  const keyed = new Map<string, Element>();
+  const unkeyed: Element[] = [];
+  let duplicate: string | undefined;
+  for (const child of Array.from(parent.children)) {
+    const key = keyOf(child, keyAttributes);
+    if (key !== undefined && !keyed.has(key.name)) {
+      keyed.set(key.name, child);
+    } else {
+      unkeyed.push(child);
+      duplicate ??= key?.value;
+    }
+  }
+  return { keyed, unkeyed, duplicate };
+}
+
+/** Empty attribute values (boolean markers such as `data-payload-island`) are not keys. */
+function keyOf(
+  element: Element,
+  keyAttributes: readonly string[],
+): { readonly name: string; readonly value: string } | undefined {
+  for (const attribute of keyAttributes) {
+    const value = element.getAttribute(attribute);
+    if (value !== null && value.length > 0) return { name: `${attribute}=${value}`, value };
+  }
+  return undefined;
+}
+
+/**
+ * Pair two lists of siblings without changing their order: as many as possible
+ * with one that is alike, then as many as possible with one of the same tag.
+ * Where that leaves a choice, the one with the same text, then the earlier live
+ * one. Consumes both lists.
+ */
+function alignSiblings(
+  live: Element[],
+  rendered: Element[],
+  boundary: Boundary,
+  pairs: ChildPairs,
+): void {
+  // In most updates nothing came or went, and each sibling is alike at its index.
+  const inStep =
+    live.length === rendered.length &&
+    live.every((candidate, index) => {
+      const next = rendered[index];
+      return next !== undefined && likeness(candidate, next, boundary) === ALIKE;
+    });
+  if (!inStep) {
+    // Otherwise those that did not change pair at once at both ends.
+    while (takeEnd(live, rendered, 0, boundary, pairs)) {
+      live.shift();
+      rendered.shift();
+    }
+    while (takeEnd(live, rendered, -1, boundary, pairs)) {
+      live.pop();
+      rendered.pop();
+    }
+  }
+  if (inStep || live.length * rendered.length > MAX_COMPARED_PAIRS) {
+    for (const [index, next] of rendered.entries()) {
+      const candidate = live[index];
+      if (candidate !== undefined) pairs.set(next, candidate);
+    }
+    return;
+  }
+
+  // Both lists are walked from their ends; a column holds the best alignment of
+  // the live siblings seen so far with its rendered sibling and those after it.
+  const none: Alignment = { weight: 0 };
+  const columns = rendered.reverse().map((next) => ({ next, text: next.textContent, best: none }));
+  // One alike pair outweighs every pair of the same tag together, and one of
+  // those outweighs the same text in every pair.
+  const unit = columns.length + 1;
+  for (const candidate of live.reverse()) {
+    const text = candidate.textContent;
+    let right = none;
+    let diagonal = none;
+    for (const column of columns) {
+      const below = column.best;
+      const found = likeness(candidate, column.next, boundary);
+      const weight =
+        diagonal.weight + (found === ALIKE ? unit * unit : unit) + (text === column.text ? 1 : 0);
+      let best = below.weight > right.weight ? below : right;
+      if (found !== UNLIKE && weight >= best.weight) {
+        best = { weight, pair: [column.next, candidate], rest: diagonal };
+      }
+      column.best = best;
+      right = best;
+      diagonal = below;
+    }
+  }
+  let place = columns.at(-1)?.best;
+  while (place?.pair !== undefined) {
+    pairs.set(...place.pair);
+    place = place.rest;
   }
 }
 
-/** Retain `candidate` when it can be edited toward `next`; otherwise report `next`. */
-function reconcile(candidate: Node, next: Node, options: MorphOptions, depth: number): Node {
-  if (candidate instanceof Element && next instanceof Element) {
-    return morphElementNode(candidate, next, options, depth);
-  }
-  if (candidate.nodeValue !== next.nodeValue) candidate.nodeValue = next.nodeValue;
-  return candidate;
-}
-
-function isBlankText(node: Node): boolean {
-  return node.nodeType === Node.TEXT_NODE && (node.nodeValue ?? '').trim().length === 0;
-}
-
-function sameKind(a: Node, b: Node): boolean {
-  if (a.nodeType !== b.nodeType) return false;
-  if (a instanceof Element && b instanceof Element) {
-    return a.tagName === b.tagName && a.namespaceURI === b.namespaceURI;
-  }
+/** Pair the first (`0`) or last (`-1`) siblings of both lists when they are alike, text included. */
+function takeEnd(
+  live: readonly Element[],
+  rendered: readonly Element[],
+  end: 0 | -1,
+  boundary: Boundary,
+  pairs: ChildPairs,
+): boolean {
+  const candidate = live.at(end);
+  const next = rendered.at(end);
+  if (candidate === undefined || next === undefined) return false;
+  if (likeness(candidate, next, boundary) !== ALIKE) return false;
+  if (candidate.textContent !== next.textContent) return false;
+  pairs.set(next, candidate);
   return true;
 }
 
-/** First element per key; later duplicates are left as they are and pair positionally. */
-function indexKeyed(parent: Element, options: MorphOptions): Map<string, Element> {
-  const keyed = new Map<string, Element>();
-  let duplicate: string | undefined;
-  for (const child of Array.from(parent.children)) {
-    const key = keyOf(child, options);
-    if (key === undefined) continue;
-    if (keyed.has(key)) {
-      duplicate ??= key.slice(key.indexOf('=') + 1);
-      continue;
-    }
-    keyed.set(key, child);
-  }
-  if (duplicate !== undefined) options.onDuplicateKey?.(parent, duplicate);
-  return keyed;
+/**
+ * How well a live sibling fits a rendered one. Alike is one that still has the
+ * rendered one's id, classes and attribute names: a script may have added to
+ * them, and the values are what an update changes.
+ */
+function likeness(live: Element, rendered: Element, boundary: Boundary): 0 | 1 | 2 {
+  if (!isSameTag(live, rendered) || boundary(live) !== boundary(rendered)) return UNLIKE;
+  const alike =
+    rendered.getAttributeNames().every((name) => live.hasAttribute(name)) &&
+    (!rendered.hasAttribute('id') || live.getAttribute('id') === rendered.getAttribute('id')) &&
+    Array.from(rendered.classList).every((token) => live.classList.contains(token));
+  return alike ? ALIKE : SAME_TAG;
+}
+
+function isSameTag(a: Element, b: Element): boolean {
+  return a.tagName === b.tagName && a.namespaceURI === b.namespaceURI;
 }
 
 /** @internal */

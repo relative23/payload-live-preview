@@ -7,9 +7,10 @@ import { propertyParameters } from './fast-check';
  * ADR 0008 §2 as a property: for any keyed list and any rendered list of the
  * same kind of items, the morph leaves the live container equal to the
  * rendered markup, keeps the element of every key that survives, and
- * changes nothing when asked again with the same markup. Unkeyed lists get
- * the first and the last promise, not identity: positional pairing keeps
- * whatever lines up.
+ * changes nothing when asked again with the same markup. Unkeyed items that
+ * look alike get the first and the last promise, not identity; siblings that
+ * differ by class keep theirs while the order stays, and look-alikes that
+ * differ by text while nothing but a coming or a going happens (§11).
  */
 
 const KEY = 'data-payload-key';
@@ -158,6 +159,64 @@ describe('the keyed morph, for any list', () => {
         return prior?.tag === entry.tag && prior.owned && entry.owned;
       });
       if (!hasSurvivingOwned) expect(live.innerHTML).toBe(wanted);
+    },
+  );
+
+  // One order for both lists: each sibling is in the live one, the rendered one, both or none.
+  const sibling = fc.record({
+    tag: fc.constantFrom('p', 'div', 'section'),
+    id: key,
+    more: fc.subarray(['a', 'b', 'c']),
+    before: fc.boolean(),
+    after: fc.boolean(),
+  });
+  const siblings = fc.uniqueArray(sibling, { selector: (entry) => entry.id, maxLength: 12 });
+
+  /** Morph one list into the other: the elements of `both` stay, in order, and none of them moves. */
+  function expectKept(before: string, after: string, both: readonly boolean[]): void {
+    const live = list(before);
+    const kept = Array.from(live.children).filter((_child, index) => both[index]);
+    const observer = new MutationObserver(() => undefined);
+    observer.observe(live, { childList: true });
+    morphElement(live, list(after), options);
+    const removed = observer.takeRecords().flatMap((record) => Array.from(record.removedNodes));
+    observer.disconnect();
+    expect(live.innerHTML).toBe(after);
+    expect(Array.from(live.children).filter((child) => kept.includes(child))).toEqual(kept);
+    expect(removed.filter((node) => kept.includes(node as Element))).toEqual([]);
+  }
+
+  it.prop([siblings], propertyParameters(20261214))(
+    'keeps every sibling without a key that both lists hold, and moves none of them',
+    (drawn) => {
+      const html = (side: 'before' | 'after'): string =>
+        drawn
+          .filter((entry) => entry[side])
+          .map((entry) => `<${entry.tag} class="${entry.id}">${side}</${entry.tag}>`)
+          .join('');
+      const both = drawn.filter((entry) => entry.before).map((entry) => entry.after);
+      expectKept(html('before'), html('after'), both);
+    },
+  );
+
+  it.prop([siblings], propertyParameters(20261214))(
+    'keeps the siblings whose text stayed where others that look like them only went, or only came',
+    (drawn) => {
+      const html = (entries: typeof drawn): string =>
+        entries
+          .map((entry) => `<p class="${['x', ...entry.more].join(' ')}">${entry.id}</p>`)
+          .join('');
+      const fewer = drawn.filter((entry) => entry.after);
+      expectKept(
+        html(drawn),
+        html(fewer),
+        drawn.map((entry) => entry.after),
+      );
+      expectKept(
+        html(fewer),
+        html(drawn),
+        fewer.map(() => true),
+      );
     },
   );
 });

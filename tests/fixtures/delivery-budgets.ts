@@ -340,6 +340,10 @@ export const DELIVERY_BUDGETS: readonly DeliveryBudget[] = [
  * `FRAGMENT_SOURCE` carries `morph.ts`, which gained the `MAX_MORPH_DEPTH = 256`
  * recursion ceiling honoring ownership boundaries and `retainChildrenOf` slots
  * (14 098 B vs 14 046 B in rc.6, +52 B exact).
+ *
+ * 2026-12-14 (siblings without a key pair in order): 16 597 → 17 259, measured in
+ * Chromium. `FRAGMENT_SOURCE` carries `morph.ts`: the paired inline profiles put the
+ * fragment prelude at +662 bytes (fragment profile +1 318, runtime +656).
  */
 export const AUTHORIZED_NEXT_DELIVERY: DeliveryBudget = {
   name: 'Next.js, script in the root layout, authorized editor',
@@ -348,7 +352,7 @@ export const AUTHORIZED_NEXT_DELIVERY: DeliveryBudget = {
   carries: 'runtime',
   bindings: true,
   scriptElements: 2,
-  overheadBytes: 16_597,
+  overheadBytes: 17_259,
   why: 'the same layout still hands an authorized editor the whole runtime — the zero above is a decision, not a broken adapter',
 };
 

@@ -40,8 +40,9 @@ place, the common case, never reaches that path.
 Two elements are compatible when they have the same tag name and namespace
 and neither is a boundary (§4). Keys decide the pairing of children:
 `data-payload-key` on item roots and `data-payload-nested-key` on nested
-slots; unkeyed children pair positionally within their parent. A keyed child
-never pairs with an unkeyed one.
+slots; unkeyed children pair positionally within their parent, since
+2026-12-14 in the way [section 11](#11-siblings-without-a-key-pair-in-order-2026-12-14)
+describes. A keyed child never pairs with an unkeyed one.
 
 An attribute counts as a key only when it carries a **non-empty value**. A
 boolean marker such as `data-payload-island` is present on every sibling with
@@ -230,7 +231,7 @@ The 2.1 plan asked for the line between the morph and the rules it obeys to
 be drawn, not for a second engine. It runs here:
 
 - **The engine** (`src/runtime/core/bindings/morph.ts`) pairs children by key or by position
-  and kind (§2), synchronises attributes with the state exception (§3) and
+  and kind (§2, §11), synchronises attributes with the state exception (§3) and
   keeps focus across a move (§1). It does not know what an island, a custom
   element or a `contenteditable` region is: the subtrees it never enters come
   in as `MorphOptions.boundary`, a predicate.
@@ -307,3 +308,51 @@ rerun merely because children change; keyed moves can still disconnect and
 reconnect retained hosts through DOM movement. Consumers may emit the marker
 only in preview mode on initial and subsequent renders; preview detection
 belongs to the consumer, not the package.
+
+### 11. Siblings without a key pair in order (2026-12-14)
+
+Pairing by position looked one element ahead, and only for one that had come.
+When a conditional element went away, the sibling after it met the wrong
+partner: of another tag it was replaced, and every sibling after it as well; of
+the same tag it was rewritten into its neighbour, and the last one was removed.
+A text typed into a search field was lost that way on a page that refreshes
+after a save, and so was what a script had put into a `data-payload-owned`
+container. Two elements that came together had the same effect.
+
+Siblings without a key now pair as two lists in one order, so that an element
+that came or went costs no other its pair:
+
+- **Alike first.** A live sibling is alike when it still has the rendered one's
+  tag, `id`, classes and attribute names, and both or neither are a boundary
+  (§4). A script may have added to them. As many alike siblings pair as their
+  order allows.
+- **Then the same tag.** What is left between them pairs with a sibling of the
+  same tag, as many as their order allows. Ids and classes that are new in every
+  render therefore cost nothing: no sibling is alike, and they pair as before.
+- **The same text** where that leaves a choice, as it does among the items of a
+  list, or between a `card` and the `card notice` before it: a class more can be
+  another element's as well as a script's. A save leaves the text of most siblings
+  as it was, so the one that went is the one whose text is gone.
+- **The earlier live one** where the text does not tell them apart either, which
+  is the pairing by position from before.
+
+Only a key is certain (§5). Siblings that look the same pair by position where one
+went and another came in the same save, or where the text changed as well. A
+sibling that changes its place among the others has no pair on one side of the
+move, so a reorder needs keys too.
+
+What has no pair is removed before anything is placed. A retained element then
+stays where it is in the tree when one before it goes. Until now the ones after
+it were moved, keyed items included, and a move reloads a frame, restarts an
+animation and runs a custom element's callbacks.
+
+The comparison is bounded. Where nothing came or went, each sibling is alike at
+its index and no text is read; otherwise those that did not change pair at once at
+both ends, and where more than 10,000 pairs are left to compare, the rest pairs by
+index. Measured in Chromium against the engine before it (median of 25): 300
+cards with the first removed 5.4 ms and 5.6 ms, an article of 400 sections with
+1 MB of text and nothing changed 16.7 ms and 14.4 ms, 1,000 keyed items reversed
+6.2 ms and 7.5 ms, and 100 siblings against 100 others with nothing alike, the
+most it compares, 8.5 ms and 0.5 ms. `tests/unit/core/morph-siblings.test.ts`
+holds the cases and `tests/unit/property/morph-keyed.property.test.ts` the promise
+for any list.
