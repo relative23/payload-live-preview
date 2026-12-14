@@ -1,7 +1,8 @@
 /**
  * The files a quickstart of the README asks a project to write, word for word.
  * Every code block under "## Quick start" opens with a comment that names its
- * file (`// app/layout.tsx`), so the page itself is the source of a replay: a
+ * file (`// app/layout.tsx`, `<!-- src/routes/+layout.svelte -->`, or the first
+ * line of an Astro frontmatter), so the page itself is the source of a replay: a
  * snippet that stops working fails where it is read, not in a copy of it.
  */
 
@@ -14,8 +15,16 @@ export interface QuickstartFile {
 
 const SECTION = '## Quick start';
 const FENCE = /^```(\w*)\n([\s\S]*?)\n```$/gmu;
-/** `// path`, optionally followed by a dash and a remark. */
-const NAMED = /^\/\/ ([\w./[\]()+-]+\.\w+)(?: — .*)?$/u;
+/** `// path`, optionally followed by a dash and a remark; `---` may precede it. */
+const NAMED = /^(?:---\n)?\/\/ ([\w./[\]()+-]+\.\w+)(?: — .*)?$/u;
+const NAMED_IN_HTML = /^<!-- ([\w./[\]()+-]+\.\w+) -->$/u;
+
+/** The path the opening comment of a block names. */
+function namedPath(content: string): string | undefined {
+  const lines = content.split('\n', 2);
+  const opening = lines[0] === '---' ? lines.join('\n') : (lines[0] ?? '');
+  return (NAMED.exec(opening) ?? NAMED_IN_HTML.exec(opening))?.[1];
+}
 
 /** The text of one `### heading` inside the quick start, up to the next heading. */
 function subsection(readme: string, heading: string): string {
@@ -39,13 +48,13 @@ function subsection(readme: string, heading: string): string {
 export function quickstartFiles(readme: string, heading: string): readonly QuickstartFile[] {
   const files: QuickstartFile[] = [];
   for (const [, , content = ''] of subsection(readme, heading).matchAll(FENCE)) {
-    const named = NAMED.exec(content.split('\n', 1)[0] ?? '');
-    if (named?.[1] === undefined) {
+    const path = namedPath(content);
+    if (path === undefined) {
       throw new Error(
         `a code block under "### ${heading}" does not open with a comment naming its file`,
       );
     }
-    files.push({ path: named[1], content: `${content}\n` });
+    files.push({ path, content: `${content}\n` });
   }
   if (files.length === 0) throw new Error(`"### ${heading}" has no code block`);
   return files;

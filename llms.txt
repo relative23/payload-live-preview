@@ -16,7 +16,9 @@ does not exist, and an adapter refuses at startup what 3.0 removed.
 2. Payload: add `livePreview()` from `payload-live-preview/plugin` to `plugins` in `payload.config.ts`, with the
    site's origin as `baseUrl` and one path per previewed collection and global (README, "Configure Payload").
 3. The site, by framework (README, "Quick start"):
-   - Astro: the integration `livePreview()` from `payload-live-preview/astro` in `astro.config.mjs`.
+   - Astro, rendered on request: the integration `livePreview()` from `payload-live-preview/astro` in
+     `astro.config.mjs` with `mode: 'middleware'`, `routeStrategy: 'after-save'` and `authorizePreviewModule`.
+   - Astro, static build: the same integration without those three options.
    - Next.js: `await LivePreviewScript({ request, ...options })` from `payload-live-preview/nextjs` in the root
      layout, its result rendered in `<head>`, and `<LivePreviewNavigation />` from
      `payload-live-preview/nextjs/client` in a layout that stays mounted.
@@ -26,13 +28,17 @@ does not exist, and an adapter refuses at startup what 3.0 removed.
    - Nuxt: `modules: ['payload-live-preview/nuxt-module']` and a `livePreview` block in `nuxt.config.ts`.
    - Plain HTML: `generateInlineScript()` and `wrapWithScriptTag()` from `payload-live-preview` at build time, the
      tag in `<head>`.
-4. Authorize: a preview response is served only for a request `authorizePreview` accepts. Next.js, SvelteKit and
-   Nuxt need the hook, built with `authorizePreviewRequest()` from `payload-live-preview/server`
+4. Authorize: a preview response is served only for a request `authorizePreview` accepts. Next.js, SvelteKit,
+   Nuxt and Astro's `mode: 'middleware'` need the hook, built with `authorizePreviewRequest()` from `payload-live-preview/server`
    ([docs/authorization.md](docs/authorization.md)). Give every adapter the admin's origin as `allowedOrigins`.
-5. Mark what updates: `data-payload-field="<field path>"` on the element that shows the field, or a
-   `data-payload-fragment` boundary around a region the server renders (README, "Mark what should update";
+5. On a server-rendered page, read the draft for an authorized preview with `definePreview()` from
+   `payload-live-preview/server`, and give the collection `versions: { drafts: { autosave: { interval: 375 } } }`.
+   The page then follows every save without any attribute in the templates.
+6. Mark only what should change while the editor types, and on a static page every field the preview should show:
+   `data-payload-field="<field path>"` on the element that shows the field, or a `data-payload-fragment` boundary
+   around a region the server renders (README, "Mark what should change while typing";
    [docs/bindings.md](docs/bindings.md)).
-6. Verify against the running site: `npx pll doctor <preview URL> --admin <admin origin> --json`. It exits `0`
+7. Verify against the running site: `npx pll doctor <preview URL> --admin <admin origin> --json`. It exits `0`
    with no error-level finding, `1` when the URL could not be fetched and `2` with an error-level finding. Every
    finding has a code, `LP` and four digits, with its remedy in [docs/troubleshooting.md](docs/troubleshooting.md).
 

@@ -12,15 +12,24 @@ const paths = (heading: string): readonly string[] =>
 
 describe('the quickstarts of the README', () => {
   it('name the files a project writes, per framework', () => {
-    expect(paths('Astro')).toEqual(['astro.config.mjs']);
+    expect(paths('Astro')).toEqual([
+      'astro.config.mjs',
+      'src/live-preview.ts',
+      'src/pages/blog/[slug].astro',
+    ]);
+    expect(paths('Astro, static build')).toEqual(['astro.config.mjs']);
     expect(paths('Next.js (App Router)')).toEqual(['app/layout.tsx']);
-    expect(paths('SvelteKit')).toEqual(['src/env.ts', 'src/hooks.server.ts']);
+    expect(paths('SvelteKit')).toEqual([
+      'src/env.ts',
+      'src/hooks.server.ts',
+      'src/routes/+layout.svelte',
+    ]);
     expect(paths('Nuxt')).toEqual(['nuxt.config.ts', 'server/utils/live-preview-auth.ts']);
     expect(paths('Plain HTML')).toEqual(['build.ts']);
   });
 
   it('hands each block over as the page has it', () => {
-    const [config] = quickstartFiles(readme, 'Astro');
+    const [config] = quickstartFiles(readme, 'Astro, static build');
     expect(config?.content.startsWith('// astro.config.mjs\nimport { defineConfig }')).toBe(true);
     expect(config?.content.endsWith('});\n')).toBe(true);
   });
@@ -35,6 +44,22 @@ describe('reading a quickstart', () => {
       '### A\n\n```ts\n// build.ts — runs at build time\nconst a = 1;\n```\n\n### B\n\n```ts\n// b.ts\n```\n';
     expect(quickstartFiles(page(body), 'A')).toEqual([
       { path: 'build.ts', content: '// build.ts — runs at build time\nconst a = 1;\n' },
+    ]);
+  });
+
+  it('takes the path from an HTML comment, and from the first line of a frontmatter', () => {
+    const body =
+      '### A\n\n```svelte\n<!-- src/routes/+layout.svelte -->\n<p></p>\n```\n\n' +
+      '```astro\n---\n// src/pages/[slug].astro\nconst a = 1;\n---\n<p></p>\n```\n';
+    expect(quickstartFiles(page(body), 'A')).toEqual([
+      {
+        path: 'src/routes/+layout.svelte',
+        content: '<!-- src/routes/+layout.svelte -->\n<p></p>\n',
+      },
+      {
+        path: 'src/pages/[slug].astro',
+        content: '---\n// src/pages/[slug].astro\nconst a = 1;\n---\n<p></p>\n',
+      },
     ]);
   });
 
