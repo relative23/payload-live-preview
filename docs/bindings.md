@@ -8,13 +8,23 @@ attribute, which locale, which document.
 ## How much markup this actually needs
 
 Start here, because the honest answer is "less than the rest of this page
-suggests". Three routes, and the first one is usually the right one:
+suggests", and on a server-rendered page it is none to begin with:
 
-| Your page is                                       | Start with                 | Markup for a component |
-| -------------------------------------------------- | -------------------------- | ---------------------- |
-| server-rendered (Astro SSR, Next, SvelteKit, Nuxt) | one boundary per component | **one attribute**      |
-| static, no server at request time                  | field bindings             | one per field          |
-| client-rendered React or Vue                       | the hook or composable     | none                   |
+| Your page is                                       | An edit shows   | Start with                 | Markup for a component |
+| -------------------------------------------------- | --------------- | -------------------------- | ---------------------- |
+| server-rendered (Astro SSR, Next, SvelteKit, Nuxt) | after the save  | the route refresh          | **none**               |
+| the same, for a component                          | before the save | one boundary per component | **one attribute**      |
+| the same, for a field an editor watches            | while typing    | field bindings             | one per field          |
+| static, no server at request time                  | while typing    | field bindings             | one per field          |
+| client-rendered React or Vue                       | while typing    | the hook or composable     | none                   |
+
+The **route refresh** asks your server for the page again once Payload reports a
+save, the autosave included, and applies the result without a reload. The
+Next.js, SvelteKit and Nuxt adapters do it by default through the framework's
+own refresh; on Astro it is `routeStrategy: 'after-save'`, and on every framework
+once `fragments` is set
+([options.md](options.md), [astro.md](astro.md)). The page has to read the draft
+for an authorized preview, which every framework guide shows.
 
 A **boundary** marks a region your server can render again from the unsaved
 form state. One attribute, and everything inside it is as correct as a full
@@ -292,7 +302,7 @@ import RichText from 'payload-live-preview/astro/RichText.astro';
 
 Props: `value`, `field` (without it no binding is written), `as` (default
 `div`), `class`, and `document` / `requireDocument` for the sanitizer on a
-server without a global DOM ([astro.md](astro.md#3-mark-what-should-update)).
+server without a global DOM ([astro.md](astro.md#rich-text)).
 Where the Astro middleware decides with `authorizePreview`, a response it did
 not authorize keeps both elements and carries none of their `data-payload-*`
 attributes, as the gated helpers do. A prerendered page, or a page outside the

@@ -281,7 +281,9 @@ export default async function Page({ params }: { params: Promise<{ slug: string 
     where: { slug: { equals: slug } },
     authorization: decision.context, // a verified context reads the draft, null the published document
   });
-  if (!result.ok || result.data === null) notFound();
+  // The read failed, which does not mean that the page is gone.
+  if (!result.ok) throw new Error(`Payload could not be read: ${result.reason}`);
+  if (result.data === null) notFound();
   // The same decision gates the binding attributes: a public response carries none.
   const bindings = createPreviewBindings({ authorization: decision.context });
   return <h1 {...bindings.bind<PageDocument>('title')}>{result.data.title}</h1>;

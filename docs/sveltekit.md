@@ -104,7 +104,8 @@ export const load: PageServerLoad = async ({ locals, params, request }) => {
     authorization, // a verified context reads the draft, null the published document
     signal: request.signal,
   });
-  if (!result.ok || result.data === null) error(404);
+  if (!result.ok) error(503); // the read failed, which does not mean that the page is gone
+  if (result.data === null) error(404);
   const bindings = createPreviewBindings({
     authorization,
     owner: `collection:pages:${result.data.id}`,

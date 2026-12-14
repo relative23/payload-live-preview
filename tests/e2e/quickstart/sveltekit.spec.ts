@@ -19,9 +19,9 @@ import {
 
 /**
  * The README's SvelteKit quickstart, rebuilt word for word: a fresh project
- * with SvelteKit and the packed archive, the `src/env.ts` and the
- * `src/hooks.server.ts` of the page, and the files every SvelteKit project has. It is built and started
- * as a Node server, and Payload is a mock that knows one editor.
+ * with SvelteKit and the packed archive, the `src/env.ts`, the
+ * `src/hooks.server.ts` and the root layout of the page, and the files every
+ * SvelteKit project has. It is built and started as a Node server, and Payload is a mock that knows one editor.
  */
 
 let fixture: QuickstartProject | undefined;
@@ -38,6 +38,7 @@ test.beforeAll(async () => {
   expect(await writeQuickstart(project, 'SvelteKit')).toEqual([
     'src/env.ts',
     'src/hooks.server.ts',
+    'src/routes/+layout.svelte',
   ]);
   await writeProjectFiles(project, {
     'vite.config.ts':

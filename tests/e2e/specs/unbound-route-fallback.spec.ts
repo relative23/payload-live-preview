@@ -1,5 +1,5 @@
 import { expect, test, type Frame, type Page } from '@playwright/test';
-import { post, waitForPreviewFrame, waitForStarted } from '../helpers/preview';
+import { post, saved, waitForPreviewFrame, waitForStarted } from '../helpers/preview';
 
 /**
  * `onUnfaithfulPatch: 'escalate'` in a browser (`examples/astro-hybrid`, route
@@ -43,15 +43,6 @@ async function route(frame: Frame): Promise<RouteStats> {
  * changed and the page was just rendered from them — so it is sent here before
  * anything is measured, exactly as the admin sends it on connect.
  */
-/** Payload's word that the document was saved, posted the way the admin posts it after every save. */
-async function saved(page: Page): Promise<void> {
-  await page.evaluate(() => {
-    const iframe = document.querySelector<HTMLIFrameElement>('[data-testid="preview-frame"]');
-    if (iframe?.contentWindow == null) throw new Error('preview frame is unavailable');
-    iframe.contentWindow.postMessage({ type: 'payload-document-event' }, window.location.origin);
-  });
-}
-
 async function connect(page: Page, frame: Frame): Promise<void> {
   await post(page, { title: 'Hybrid preview', tagline: 'Nothing binds this line' }, OWNER);
   await expect.poll(async () => (await route(frame)).handler).toBe(true);

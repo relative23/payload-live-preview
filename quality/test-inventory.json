@@ -20,9 +20,9 @@
     "vitest.stryker.config.ts"
   ],
   "totals": {
-    "files": 555,
+    "files": 556,
     "suites": 1077,
-    "tests": 4938,
+    "tests": 4941,
     "benchmarks": 13
   },
   "groups": {
@@ -39,9 +39,9 @@
       "benchmarks": 0
     },
     "e2e": {
-      "files": 64,
+      "files": 65,
       "suites": 62,
-      "tests": 273,
+      "tests": 275,
       "benchmarks": 0
     },
     "integration": {
@@ -65,7 +65,7 @@
     "unit": {
       "files": 451,
       "suites": 965,
-      "tests": 4507,
+      "tests": 4508,
       "benchmarks": 0
     }
   },
@@ -222,6 +222,13 @@
       "group": "e2e",
       "suites": 1,
       "tests": 1,
+      "benchmarks": 0
+    },
+    {
+      "path": "tests/e2e/quickstart/astro-server.spec.ts",
+      "group": "e2e",
+      "suites": 0,
+      "tests": 2,
       "benchmarks": 0
     },
     {
@@ -3490,7 +3497,7 @@
       "path": "tests/unit/quality/quickstart-blocks.test.ts",
       "group": "unit",
       "suites": 2,
-      "tests": 4,
+      "tests": 5,
       "benchmarks": 0
     },
     {

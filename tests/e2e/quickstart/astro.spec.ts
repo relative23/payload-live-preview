@@ -14,10 +14,10 @@ import {
 } from '../helpers/quickstart';
 
 /**
- * The README's Astro quickstart, rebuilt word for word: a fresh project with
- * Astro and the packed archive, the `astro.config.mjs` of the page, and one
- * page of its own with one bound field. The site is built and served as
- * static files.
+ * The README's quickstart for a static Astro build, rebuilt word for word: a
+ * fresh project with Astro and the packed archive, the `astro.config.mjs` of
+ * the page, and one page of its own with one bound field. The site is built and
+ * served as static files.
  */
 
 let fixture: QuickstartProject | undefined;
@@ -28,7 +28,7 @@ test.beforeAll(async () => {
   test.setTimeout(600_000);
   fixture = await quickstartProject('astro', 'astro-payload');
   const { project, environment } = fixture;
-  expect(await writeQuickstart(project, 'Astro')).toEqual(['astro.config.mjs']);
+  expect(await writeQuickstart(project, 'Astro, static build')).toEqual(['astro.config.mjs']);
   await writeProjectFiles(project, {
     'src/pages/index.astro':
       '---\n---\n<html lang="en">\n  <head>\n    <meta charset="utf-8" />\n    <title>Quickstart</title>\n  </head>\n' +

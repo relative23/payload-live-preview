@@ -10,11 +10,11 @@
 
 > **Live preview for Payload CMS on server-rendered and static sites** — Astro, Next.js, SvelteKit, Nuxt and plain HTML.
 
-Payload publishes the framework-independent `@payloadcms/live-preview` client and the official `@payloadcms/live-preview-react` and `@payloadcms/live-preview-vue` wrappers. Those hooks feed a hydrated component tree; they do not own server markup outside that tree. This package covers that markup. Mark one boundary per server-rendered component, or individual fields on a static page, and edits reach the iframe as the editor types. Scalar patches and successful fragment renders need neither a rebuild nor a full-page reload; a route-level change uses the configured route refresh. Client-rendered apps can instead use this package's React or Vue entry. Its sanitizer is strict by default, and an adapter that decides per request does not start without `authorizePreview`; static delivery has no request to authorize. The package has no direct dependencies; framework entries use optional peers.
+Payload publishes the framework-independent `@payloadcms/live-preview` client and the official `@payloadcms/live-preview-react` and `@payloadcms/live-preview-vue` wrappers. Those hooks feed a hydrated component tree; they do not own server markup outside that tree. This package covers that markup. On a page your server renders it needs no attribute in your templates: after every save in the admin, the autosave included, the page is rendered again from the draft and the changes are applied without a full-page reload. Mark a field and it changes as the editor types; mark a region and your server renders it from the unsaved form. A static page has no server to render the draft, so there you mark its fields. Client-rendered apps can instead use this package's React or Vue entry. Its sanitizer is strict by default, and an adapter that decides per request does not start without `authorizePreview`; static delivery has no request to authorize. The package has no direct dependencies; framework entries use optional peers.
 
 One runtime serves every framework. The Astro, Next.js, SvelteKit and Nuxt adapters authorize a preview request, merge `frame-ancestors` into your CSP and render fragment boundaries on your server, and each adapter's example app runs end to end against a real Payload admin in Chromium, Firefox and WebKit on every push to `main` and on pull requests. Where the adapters differ, the difference comes from the framework: [Frameworks](#frameworks) lists it.
 
-**New here?** Configure Payload, then add your framework's adapter under [Quick start](#quick-start). The [documentation index](docs/README.md) has the reading path.
+**New here?** Configure Payload, add your framework's adapter under [Quick start](#quick-start), and mark fields once the preview works. The [documentation index](docs/README.md) has the reading path.
 
 ## Walkthrough
 
@@ -169,11 +169,82 @@ strategies, and the initial draft read.
 
 ## Quick start
 
-Install the package, give the Payload admin your site's URLs ([Configure Payload](#configure-payload)), add your framework's adapter, then mark what should update. Each framework guide goes from there to a working preview and names its runnable example.
+Install the package, give the Payload admin your site's URLs ([Configure Payload](#configure-payload)), then add your framework's adapter. Two things make the preview follow the admin without any markup:
+
+- The page reads the draft for an authorized preview, and the published document for everybody else. The Astro block below shows it with `definePreview()`; the other guides have the same read for their framework.
+- The collection saves drafts on its own, with `versions: { drafts: { autosave: { interval: 375 } } }` in the Payload config. Without an autosave the page follows every save the editor makes.
+
+After a save the page is rendered again and the changes appear in place. To have a field change with every keystroke, [mark it](#mark-what-should-change-while-typing). On a static site that is the only way, because no server is there to render the draft. Each framework guide names its runnable example.
 
 The snippets read the admin origin the browser sees from `PUBLIC_PAYLOAD_ADMIN_ORIGIN` and, where they authorize, Payload's own origin from `PAYLOAD_URL`; the Next.js layout also needs the site's own origin as `SITE_ORIGIN`. The `payload-session` strategy accepts an editor signed in to that admin ([docs/authorization.md](docs/authorization.md)).
 
 ### Astro
+
+For pages Astro renders on request, with an adapter such as `@astrojs/node`:
+
+```js
+// astro.config.mjs
+import node from '@astrojs/node';
+import { defineConfig } from 'astro/config';
+import { livePreview } from 'payload-live-preview/astro';
+
+export default defineConfig({
+  output: 'server',
+  adapter: node({ mode: 'standalone' }),
+  integrations: [
+    livePreview({
+      mode: 'middleware',
+      authorizePreviewModule: './src/live-preview.ts',
+      // After a save, the autosave included, the page is rendered again and updated in place.
+      routeStrategy: 'after-save',
+      // process.env: import.meta.env carries no PUBLIC_ variables in this file.
+      allowedOrigins: [process.env.PUBLIC_PAYLOAD_ADMIN_ORIGIN],
+      // For fields you mark: populate relationships and uploads, to this depth.
+      serverURL: process.env.PUBLIC_PAYLOAD_ADMIN_ORIGIN,
+      mergeDepth: 1,
+    }),
+  ],
+});
+```
+
+```ts
+// src/live-preview.ts
+import { authorizePreviewRequest, definePreview } from 'payload-live-preview/server';
+
+const serverURL = import.meta.env.PAYLOAD_URL;
+
+export const preview = definePreview({ serverURL, depth: 1 });
+
+export default (request: Request) =>
+  authorizePreviewRequest(request, { type: 'payload-session', serverURL });
+```
+
+```astro
+---
+// src/pages/blog/[slug].astro
+import { preview } from '../../live-preview';
+
+const result = await preview.fetchDocument<{ title: string }>({
+  collection: 'posts',
+  where: { slug: { equals: Astro.params.slug ?? '' } },
+  // The draft for an authorized preview, the published post for everybody else.
+  authorization: Astro.locals.livePreviewAuthorization ?? null,
+});
+// The read failed, which does not mean that the post is gone.
+if (!result.ok) return new Response(null, { status: 503 });
+if (result.data === null) return new Response(null, { status: 404 });
+const post = result.data;
+---
+
+<html lang="en">
+  <head><title>{post.title}</title></head>
+  <body><h1>{post.title}</h1></body>
+</html>
+```
+
+A public visitor gets no preview script. The guide goes on from here to fields that change while typing and to fragments: [docs/astro.md](docs/astro.md).
+
+### Astro, static build
 
 ```js
 // astro.config.mjs
@@ -194,7 +265,7 @@ export default defineConfig({
 });
 ```
 
-By default every page carries a bootstrap of a few hundred bytes, which fetches the runtime as a content-hashed asset only inside the admin's preview frame (`mode: 'loader'`). `mode: 'inline'` writes the whole runtime into every page instead, and `mode: 'middleware'` decides per request with an `authorizePreview` module, as the adapters below do: [docs/astro.md](docs/astro.md).
+A static page shows the fields you [mark](#mark-what-should-change-while-typing). By default every page carries a bootstrap of a few hundred bytes, which fetches the runtime as a content-hashed asset only inside the admin's preview frame (`mode: 'loader'`). `mode: 'inline'` writes the whole runtime into every page instead: [docs/astro.md](docs/astro.md#static-sites).
 
 ### Next.js (App Router)
 
@@ -203,6 +274,7 @@ By default every page carries a bootstrap of a few hundred bytes, which fetches 
 import type { ReactNode } from 'react';
 import { headers } from 'next/headers';
 import { LivePreviewScript } from 'payload-live-preview/nextjs';
+import { LivePreviewNavigation } from 'payload-live-preview/nextjs/client';
 import { authorizePreviewRequest } from 'payload-live-preview/server';
 
 export default async function RootLayout({ children }: { children: ReactNode }) {
@@ -223,13 +295,17 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
   return (
     <html lang="en">
       <head>{livePreview}</head>
-      <body>{children}</body>
+      <body>
+        {/* Refreshes the route through the App Router after a save. */}
+        <LivePreviewNavigation />
+        {children}
+      </body>
     </html>
   );
 }
 ```
 
-Awaited in the layout, the server component returns nothing for a request that is not an authorized preview. The adapter middleware merges `frame-ancestors` and marks the preview response `private, no-store`: [docs/nextjs.md](docs/nextjs.md).
+Awaited in the layout, the server component returns nothing for a request that is not an authorized preview. After a save, `LivePreviewNavigation` has the router refresh the route. The adapter middleware merges `frame-ancestors` and marks the preview response `private, no-store`: [docs/nextjs.md](docs/nextjs.md).
 
 ### SvelteKit
 
@@ -262,6 +338,21 @@ export const handle = livePreviewHandle({
 });
 ```
 
+```svelte
+<!-- src/routes/+layout.svelte -->
+<script lang="ts">
+  import { afterNavigate, invalidateAll } from '$app/navigation';
+  import { livePreviewNavigation } from 'payload-live-preview/sveltekit/client';
+
+  let { children } = $props();
+
+  // Runs the load functions again after a save.
+  livePreviewNavigation({ afterNavigate, invalidateAll });
+</script>
+
+{@render children()}
+```
+
 SvelteKit 3 hands server code the variables `src/env.ts` declares. The handle authorizes the request, injects the runtime into the `<head>` of an authorized preview response and merges the CSP: [docs/sveltekit.md](docs/sveltekit.md).
 
 ### Nuxt
@@ -290,7 +381,7 @@ export default (request: PreviewRequestLike) =>
   });
 ```
 
-The module registers a Nitro plugin and a server handler, and takes the authorization hook by module reference: [docs/nuxt.md](docs/nuxt.md).
+The module registers a Nitro plugin and a server handler, and takes the authorization hook by module reference. After a save it calls `refreshNuxtData()`; that needs no line of yours: [docs/nuxt.md](docs/nuxt.md).
 
 ### Plain HTML
 
@@ -309,21 +400,11 @@ const tag = wrapWithScriptTag(script); // `<script>…</script>`; pass { nonce }
 const html = `<!doctype html><html lang="en"><head><meta charset="utf-8">${tag}</head><body>…</body></html>`;
 ```
 
-The tag goes into `<head>`; the script stays inert outside the admin's preview frame: [docs/html.md](docs/html.md).
+The tag goes into `<head>`; the script stays inert outside the admin's preview frame. The page shows the fields you mark: [docs/html.md](docs/html.md).
 
-### Mark what should update
+### Mark what should change while typing
 
-The attributes are plain HTML, written the same way in `.astro`, JSX, Svelte and Vue templates. On a server-rendered page that is one attribute per component — the region is rendered again from the unsaved form state, so everything in it stays correct, conditional sections and derived values included:
-
-```html
-<section data-payload-fragment="hero" data-payload-depends="title,subtitle,body">
-  <!-- the hero component, rendered by your server -->
-</section>
-```
-
-The attribute needs a renderer behind it: a route exporting `createFragmentEndpoint()` from your adapter's entry, with `authorizePreview` or `authorize`, served at request time, and its path in the adapter options as `fragments: { endpoint: '/payload/fragment' }` ([docs/hybrid.md](docs/hybrid.md)). Without `fragments` the bindings inside the boundary are patched instead (`LP0806`), and a boundary with none inside does not update.
-
-Without a server to render it — on a static build, for one — the fields are bound individually, and inside a boundary too. A direct patch retains the target element. A component render or fragment morph can retain it as well when type, key and position stay compatible, but may replace it when they do not:
+The attributes are plain HTML, written the same way in `.astro`, JSX, Svelte and Vue templates. A field attribute names the Payload field an element shows, and the runtime writes each keystroke into that element:
 
 ```html
 <h1 data-payload-field="title">…</h1>
@@ -331,9 +412,23 @@ Without a server to render it — on a static build, for one — the fields are 
 <img data-payload-field="hero" alt="…" src="…" />
 ```
 
+Start with the fields an editor watches while typing. On a server-rendered page the rest keeps following the save; on a static page only marked fields update.
+
+A region whose output depends on several fields, such as a conditional section or a derived value, takes one attribute instead. Your server renders it again from the unsaved form state:
+
+```html
+<section data-payload-fragment="hero" data-payload-depends="title,subtitle,body">
+  <!-- the hero component, rendered by your server -->
+</section>
+```
+
+That attribute needs a renderer behind it: a route exporting `createFragmentEndpoint()` from your adapter's entry, with `authorizePreview` or `authorize`, served at request time, and its path in the adapter options as `fragments: { endpoint: '/payload/fragment' }` ([docs/hybrid.md](docs/hybrid.md)). Without `fragments` the bindings inside the boundary are patched instead (`LP0806`), and a boundary with none inside does not update before the save. Set `routeStrategy: 'after-save'` beside `fragments`: the adapters' default applies only without an endpoint, and the page is then also refreshed before a save.
+
+A direct patch retains the target element. A fragment render, and the page refresh on Astro, retain it as well when type, key and position stay compatible, and may replace it when they do not; a replaced element loses its focus and what was typed into it.
+
 Which to reach for, and what each costs: [docs/bindings.md](docs/bindings.md#how-much-markup-this-actually-needs). `pll-codegen annotate` adds the unambiguous bindings and names each one it refuses, with the reason; without `--write` it only reports, and exits with `3` when it found work and with `2` when the config yields no collection or global.
 
-That is it: the runtime detects the admin's iframe and starts patching. Rich text is written from the value shape, and a value that holds an upload or a relationship has the runtime ask Payload to fill it in ([docs/renderers.md](docs/renderers.md#media-urls)). The admin posts raw form values, so relationship and upload fields arrive as IDs until `serverURL` with `mergeDepth` re-fetches the populated document ([docs/options.md](docs/options.md)). Authorization and the initial draft read: your framework's guide and [docs/authorization.md](docs/authorization.md).
+Rich text is written from the value shape, and a value that holds an upload or a relationship has the runtime ask Payload to fill it in ([docs/renderers.md](docs/renderers.md#media-urls)). The admin posts raw form values, so relationship and upload fields arrive as IDs until `serverURL` with `mergeDepth` re-fetches the populated document ([docs/options.md](docs/options.md)). Authorization and the initial draft read: your framework's guide and [docs/authorization.md](docs/authorization.md).
 
 ## Frameworks
 

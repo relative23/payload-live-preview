@@ -93,6 +93,21 @@ export async function post(
 }
 
 /**
+ * Payload's word that the document was saved, posted the way the admin posts it after every save.
+ * `targetOrigin` is the preview's origin where it is not the admin's own, as in `post`.
+ */
+export async function saved(page: Page, targetOrigin?: string): Promise<void> {
+  await page.evaluate((target) => {
+    const iframe = document.querySelector<HTMLIFrameElement>('[data-testid="preview-frame"]');
+    if (iframe?.contentWindow == null) throw new Error('preview frame is unavailable');
+    iframe.contentWindow.postMessage(
+      { type: 'payload-document-event' },
+      target ?? window.location.origin,
+    );
+  }, targetOrigin);
+}
+
+/**
  * Started and listening. `started` is set when `start()` is called; on a page
  * that declares hydration (ADR 0015) the runtime then still waits for React's
  * first commit before it attaches its listener, and a message posted in that
