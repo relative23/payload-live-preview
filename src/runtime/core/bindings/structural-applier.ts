@@ -18,7 +18,7 @@ import {
 import { safeStringify } from '@field-types/utils';
 import { diffArray, type ArrayPatch } from '@schema/diff';
 import { isMorphBoundary, retainIslandBoundary } from './islands';
-import { captureFocus, restoreFocus, morphElement } from './morph';
+import { captureFocus, isSameKind, restoreFocus, morphElement } from './morph';
 import { templateSanitizeOptions } from './template-sanitize';
 
 /** @internal */
@@ -280,8 +280,10 @@ function prepareNestedSlots(
     if (key === null) continue;
     const oldSlot = takeIndexedElement(oldSlotsByKey, key) ?? null;
     const nextTemplate = newSlot.getAttribute(NESTED_TEMPLATE_ATTRIBUTE);
-    // Without a nested template the slot's rendered static content is authoritative.
-    const liveSlot = nextTemplate ? oldSlot : null;
+    // Without a nested template the slot's rendered static content is authoritative. A slot
+    // the morph would replace is a new one, and its items are rendered into it.
+    const liveSlot =
+      nextTemplate && oldSlot !== null && isSameKind(oldSlot, newSlot) ? oldSlot : null;
     const previousTemplate = liveSlot?.getAttribute(NESTED_TEMPLATE_ATTRIBUTE) ?? null;
     let children: StructuralPlan | undefined;
     if (nextTemplate) {

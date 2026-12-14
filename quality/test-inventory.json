@@ -22,7 +22,7 @@
   "totals": {
     "files": 557,
     "suites": 1078,
-    "tests": 4971,
+    "tests": 4974,
     "benchmarks": 13
   },
   "groups": {
@@ -65,7 +65,7 @@
     "unit": {
       "files": 452,
       "suites": 966,
-      "tests": 4538,
+      "tests": 4541,
       "benchmarks": 0
     }
   },
@@ -1915,7 +1915,7 @@
       "path": "tests/unit/core/morph-siblings.test.ts",
       "group": "unit",
       "suites": 1,
-      "tests": 25,
+      "tests": 27,
       "benchmarks": 0
     },
     {
@@ -2209,7 +2209,7 @@
       "path": "tests/unit/core/structural-applier-nested.test.ts",
       "group": "unit",
       "suites": 1,
-      "tests": 10,
+      "tests": 11,
       "benchmarks": 0
     },
     {

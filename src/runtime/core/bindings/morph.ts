@@ -29,8 +29,8 @@ const SAME_TAG = 1;
 const ALIKE = 2;
 const SAME = 3;
 
-/** Elements whose text the visitor or the site writes: it does not say which one the server means. */
-const FOREIGN_TEXT = `[contenteditable], [${OWNED_ATTRIBUTE}]`;
+/** Elements whose text the visitor or the site writes: it does not say which sibling the server means. */
+const FOREIGN_TEXT = `[contenteditable]:not([contenteditable="false"]), [${OWNED_ATTRIBUTE}]`;
 
 /** @beta */
 export interface MorphOptions {
@@ -252,8 +252,8 @@ function alignSiblings(
       if (next === undefined) return false;
       const found = likeness(candidate, next, boundary);
       if (found !== SAME_TAG) return found !== UNLIKE;
-      const text = next.textContent;
-      return text.trim() !== '' && text === candidate.textContent;
+      const text = serverText(next);
+      return text.trim() !== '' && text === serverText(candidate);
     });
   const tooMany = (): boolean => live.length * rendered.length > MAX_COMPARED_PAIRS;
   if (!inStep) {
@@ -280,12 +280,12 @@ function alignSiblings(
   // Both lists are walked from their ends; a column holds the best alignment of
   // the live siblings seen so far with its rendered sibling and those after it.
   const none: Alignment = { weight: 0 };
-  const columns = rendered.reverse().map((next) => ({ next, text: next.textContent, best: none }));
+  const columns = rendered.reverse().map((next) => ({ next, text: serverText(next), best: none }));
   // One alike pair outweighs every pair of the same tag together, and one of
   // those outweighs the same values and the same text in every pair.
   const unit = 2 * columns.length + 1;
   for (const candidate of live.reverse()) {
-    const text = candidate.matches(FOREIGN_TEXT) ? undefined : candidate.textContent;
+    const text = serverText(candidate);
     let right = none;
     let diagonal = none;
     for (const column of columns) {
@@ -325,7 +325,7 @@ function takeEnd(
   const next = rendered.at(end);
   if (candidate === undefined || next === undefined) return false;
   if (likeness(candidate, next, boundary) < least) return false;
-  if (candidate.textContent !== next.textContent) return false;
+  if (serverText(candidate) !== serverText(next)) return false;
   pairs.set(next, candidate);
   return true;
 }
@@ -337,7 +337,7 @@ function takeEnd(
  * did not change either.
  */
 function likeness(live: Element, rendered: Element, boundary: Boundary): 0 | 1 | 2 | 3 {
-  if (!isSameTag(live, rendered) || boundary(live) !== boundary(rendered)) return UNLIKE;
+  if (!isSameKind(live, rendered, boundary)) return UNLIKE;
   const names = rendered.getAttributeNames();
   const hasValue = (name: string): boolean =>
     live.getAttribute(name) === rendered.getAttribute(name);
@@ -346,6 +346,27 @@ function likeness(live: Element, rendered: Element, boundary: Boundary): 0 | 1 |
     Array.from(rendered.classList).every((token) => live.classList.contains(token));
   if (!alike) return SAME_TAG;
   return names.every((name) => name === 'class' || hasValue(name)) ? SAME : ALIKE;
+}
+
+/** The text of an element without what others than the server wrote in it. */
+function serverText(element: Element): string {
+  if (element.matches(FOREIGN_TEXT)) return '';
+  if (element.querySelector(FOREIGN_TEXT) === null) return element.textContent;
+  let text = '';
+  for (const child of element.childNodes) {
+    if (child instanceof Element) text += serverText(child);
+    else if (child instanceof Text) text += child.data;
+  }
+  return text;
+}
+
+/** Whether the engine keeps `live` for `rendered` at all: one tag, and both or neither a boundary. @internal */
+export function isSameKind(
+  live: Element,
+  rendered: Element,
+  boundary: Boundary = isMorphBoundary,
+): boolean {
+  return isSameTag(live, rendered) && boundary(live) === boundary(rendered);
 }
 
 function isSameTag(a: Element, b: Element): boolean {

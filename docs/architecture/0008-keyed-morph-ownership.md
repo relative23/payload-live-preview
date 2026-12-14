@@ -334,8 +334,8 @@ that came or went costs no other its pair:
   `name` alone, or between a `card` and the `card notice` before it: a class more
   can be another element's as well as a script's. A save leaves most siblings as
   they were, so the one that went is the one whose values and text are gone. The
-  text of a `contenteditable` element and of a `data-payload-owned` container does
-  not count: the visitor or a script wrote it.
+  text in a `contenteditable` element and in a `data-payload-owned` container does
+  not count, also where the sibling only holds one: the visitor or a script wrote it.
 - **The earlier live one** where these do not tell them apart either, which is the
   pairing by position from before.
 
@@ -352,7 +352,9 @@ animation and runs a custom element's callbacks.
 
 An array item is edited the same way, and an element around the slot of a nested
 array can lose its pair there, where a template writes a field into its classes.
-The slot then goes into the new element with the items it holds.
+The slot then goes into the new element with the items it holds. A slot that is
+replaced itself, because its tag changed or only one side opts in (§10), is a new
+element, and its items are rendered into it.
 
 Where nothing came or went, all of them pair by index: each sibling is alike there,
 and no text is read, or an update changed its id or its classes and its text is
@@ -363,9 +365,9 @@ The comparison is bounded. Where something came or went, the first ones that did
 not change pair at once, and the rest is compared. Where that would be more than
 10,000 pairs, the last ones pair at once as well, and if it is still more, the
 rest pairs by index. Measured in Chromium against the engine before it (median
-of 25): 30 cards with the first removed 1.1 ms and 0.4 ms, 300 cards 13.3 ms and
-4.7 ms, an article of 400 sections with 1 MB of text and nothing changed 14.7 ms
-and 13.4 ms, 1,000 keyed items reversed 5.0 ms and 5.4 ms, and 100 siblings
-against 100 others with nothing alike, the most it compares, 7.8 ms and 0.4 ms.
+of 25): 30 cards with the first removed 1.2 ms and 0.5 ms, 300 cards 14.7 ms and
+5.1 ms, an article of 400 sections with 1 MB of text and nothing changed 17.4 ms
+and 16.0 ms, 1,000 keyed items reversed 7.2 ms and 8.1 ms, and 100 siblings
+against 100 others with nothing alike, the most it compares, 7.7 ms and 0.5 ms.
 `tests/unit/core/morph-siblings.test.ts` holds the cases and
 `tests/unit/property/morph-keyed.property.test.ts` the promise for any list.

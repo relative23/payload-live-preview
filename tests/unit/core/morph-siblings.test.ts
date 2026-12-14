@@ -279,6 +279,38 @@ describe('§11 an element that comes or goes costs no other its pair', () => {
     expect(live.firstElementChild).toBe(before[1]);
   });
 
+  it('does not count the text a script or the visitor wrote inside a sibling', () => {
+    const live = mount(
+      '<main><div><span data-payload-owned>written</span></div><div><span data-payload-owned>Note</span></div></main>',
+    );
+    const [first, second] = Array.from(live.children);
+    expect(detached(live, '<main><div><span data-payload-owned>Note</span></div></main>')).toEqual([
+      second,
+    ]);
+    expect(live.firstElementChild).toBe(first);
+
+    // What the server wrote beside it still tells them apart, as a text or in an element.
+    for (const open of ['', '<b>']) {
+      const item = (name: string, written: string): string =>
+        `<div>${open}${name}${open.replace('<', '</')}<!--${written}--><p contenteditable>${written}</p></div>`;
+      const named = mount(`<main>${item('A', 'x')}${item('B', 'y')}</main>`);
+      const [a, b] = Array.from(named.children);
+      expect(detached(named, `<main>${item('B', '')}</main>`)).toEqual([a]);
+      expect(named.firstElementChild).toBe(b);
+    }
+  });
+
+  it('counts the text of an element that says it is not editable', () => {
+    const live = mount(
+      '<main><div contenteditable="false">A<input></div><div contenteditable="false">B<input></div></main>',
+    );
+    const [first, second] = Array.from(live.children);
+    expect(detached(live, '<main><div contenteditable="false">B<input></div></main>')).toEqual([
+      first,
+    ]);
+    expect(live.firstElementChild).toBe(second);
+  });
+
   it('goes by the classes where one of two siblings without a text goes and another comes', () => {
     const search = '<div class="search">\n<input>\n</div>';
     const live = mount(`<main><div class="banner">\n\n</div>${search}</main>`);
