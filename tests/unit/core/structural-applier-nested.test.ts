@@ -115,7 +115,7 @@ describe('applyStructuralPatches — recursive nested slots', () => {
   it.each([
     ['another tag', '<ul', '<ol', 'ul', 'ol'],
     ['the opt-in of a custom element', '<x-list', '<x-list data-payload-morph', 'x-list', 'x-list'],
-  ])('renders the nested items into the new slot where %s replaces it', (_, from, to, was, is) => {
+  ])('moves the nested items into the new slot where %s replaces it', (_, from, to, was, is) => {
     const template = (open: string, tag: string): string =>
       `<li>{{title}}${open} data-payload-nested-key="ctas" data-payload-nested-template="&lt;a&gt;{{label}}&lt;/a&gt;"></${tag}></li>`;
     const items = [{ id: 1, title: 'Card', ctas: [{ id: 'cta-1', label: 'Buy' }] }];
@@ -128,7 +128,8 @@ describe('applyStructuralPatches — recursive nested slots', () => {
       nextItems: items,
     });
     const card = ul.firstElementChild!;
-    const slot = card.querySelector('[data-payload-nested-key]');
+    const slot = card.querySelector('[data-payload-nested-key]')!;
+    const buy = slot.firstElementChild;
     const apply = (before: readonly unknown[], nextItems: readonly unknown[]): void => {
       applyStructuralPatches({
         store,
@@ -145,10 +146,32 @@ describe('applyStructuralPatches — recursive nested slots', () => {
     expect(replaced === slot).toBe(false);
     expect(replaced?.localName).toBe(is);
     expect(ctaLabels(card)).toEqual(['Buy']);
+    expect(replaced?.firstElementChild).toBe(buy);
 
     const more = [{ ...items[0], ctas: [...items[0]!.ctas, { id: 'cta-2', label: 'Demo' }] }];
     apply(items, more);
     expect(ctaLabels(card)).toEqual(['Buy', 'Demo']);
+  });
+  it('updates the slot that stayed where the element around it keeps its old one', () => {
+    // The custom element owns its subtree, so the morph keeps it whole, the old list included.
+    const template = (tag: string): string =>
+      `<li><x-card><${tag} data-payload-nested-key="ctas" data-payload-nested-template="&lt;a&gt;{{label}}&lt;/a&gt;"></${tag}></x-card></li>`;
+    const prev = [{ id: 1, ctas: [{ id: 'cta-1', label: 'Buy' }] }];
+    const next = [{ id: 1, ctas: [...prev[0]!.ctas, { id: 'cta-2', label: 'Demo' }] }];
+    const ul = document.createElement('ul');
+    const apply = (
+      tag: string,
+      before: readonly unknown[],
+      nextItems: readonly unknown[],
+    ): void => {
+      const patches = diffArray(before, nextItems);
+      applyStructuralPatches({ store, template: template(tag), container: ul, patches, nextItems });
+    };
+    apply('ul', [], prev);
+    const slot = ul.querySelector('x-card > ul');
+    apply('ol', prev, next);
+    expect(ul.querySelector('[data-payload-nested-key]')).toBe(slot);
+    expect(ctaLabels(ul.firstElementChild!)).toEqual(['Buy', 'Demo']);
   });
   it('keeps the nested items where the element around their slot is replaced inside the item', () => {
     // The first wrapper takes the class the second had, so the morph pairs those two.

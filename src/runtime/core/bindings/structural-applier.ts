@@ -147,14 +147,22 @@ function commitStructuralPlan(
                 : {}),
             }) === live
           : false;
-      for (const [liveSlot, renderedSlot] of nestedSlots) {
-        // The morph keeps a slot, unless it replaced an element around it.
-        if (liveSlot === null || (retained && live?.contains(liveSlot) === true)) continue;
-        synchronizeAttributes(liveSlot, renderedSlot);
-        renderedSlot.replaceWith(liveSlot);
-      }
-      for (const [, , children] of nestedSlots) {
-        if (children !== undefined) commitStructuralPlan(children, store, options);
+      for (const [liveSlot, renderedSlot, children] of nestedSlots) {
+        let slot = liveSlot ?? renderedSlot;
+        // The morph keeps a slot, unless it replaced the slot or an element around it.
+        if (liveSlot !== null && !(retained && live?.contains(liveSlot) === true)) {
+          if (isSameKind(liveSlot, renderedSlot)) {
+            synchronizeAttributes(liveSlot, renderedSlot);
+            renderedSlot.replaceWith(liveSlot);
+          } else {
+            slot = renderedSlot;
+            slot.replaceChildren(...liveSlot.childNodes);
+            store.set(slot, getMemory(liveSlot, store));
+          }
+        }
+        if (children !== undefined) {
+          commitStructuralPlan([slot, children[1], children[2]], store, options);
+        }
       }
       if (retained) {
         mutated = true;
@@ -280,10 +288,8 @@ function prepareNestedSlots(
     if (key === null) continue;
     const oldSlot = takeIndexedElement(oldSlotsByKey, key) ?? null;
     const nextTemplate = newSlot.getAttribute(NESTED_TEMPLATE_ATTRIBUTE);
-    // Without a nested template the slot's rendered static content is authoritative. A slot
-    // the morph would replace is a new one, and its items are rendered into it.
-    const liveSlot =
-      nextTemplate && oldSlot !== null && isSameKind(oldSlot, newSlot) ? oldSlot : null;
+    // Without a nested template the slot's rendered static content is authoritative.
+    const liveSlot = nextTemplate ? oldSlot : null;
     const previousTemplate = liveSlot?.getAttribute(NESTED_TEMPLATE_ATTRIBUTE) ?? null;
     let children: StructuralPlan | undefined;
     if (nextTemplate) {

@@ -353,8 +353,8 @@ animation and runs a custom element's callbacks.
 An array item is edited the same way, and an element around the slot of a nested
 array can lose its pair there, where a template writes a field into its classes.
 The slot then goes into the new element with the items it holds. A slot that is
-replaced itself, because its tag changed or only one side opts in (§10), is a new
-element, and its items are rendered into it.
+replaced itself, because its tag changed or only one side opts in (§10), hands its
+items to the new one.
 
 Where nothing came or went, all of them pair by index: each sibling is alike there,
 and no text is read, or an update changed its id or its classes and its text is

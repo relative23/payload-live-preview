@@ -343,7 +343,7 @@ export const DELIVERY_BUDGETS: readonly DeliveryBudget[] = [
  *
  * 2026-12-14 (siblings without a key pair in order): 16 597 → 17 666, measured in
  * Chromium. `FRAGMENT_SOURCE` carries `morph.ts`: the paired inline profiles put the
- * fragment prelude at +1069 bytes (fragment profile +2 181, runtime +1112).
+ * fragment prelude at +1069 bytes (fragment profile +2 247, runtime +1178).
  */
 export const AUTHORIZED_NEXT_DELIVERY: DeliveryBudget = {
   name: 'Next.js, script in the root layout, authorized editor',

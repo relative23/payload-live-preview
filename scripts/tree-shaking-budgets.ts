@@ -46,11 +46,11 @@ export const TREE_SHAKING_FIXTURES: readonly Fixture[] = [
     // 2026-12-06, two members that are undefined are told alike: +18 B gzip; reserve kept.
     // 2026-12-06, a value that throws when read is left to the identities: +7 B gzip; reserve kept.
     // 2026-12-06, a walk keeps its count when a member read compares: +20 B gzip; reserve kept.
-    // 2026-12-14, siblings without a key pair in order: +557 B gzip; reserve kept.
+    // 2026-12-14, siblings without a key pair in order: +613 B gzip; reserve kept.
     from: 'payload-live-preview',
     symbol: 'initLivePreview',
     use: 'export const out = initLivePreview({});',
-    gzip: 56_952,
+    gzip: 57_008,
     why: 'the client with its built-in renderers from the root barrel, on par with payload-live-preview/client',
   },
   {
@@ -64,11 +64,11 @@ export const TREE_SHAKING_FIXTURES: readonly Fixture[] = [
     // 2026-12-06, two members that are undefined are told alike: +14 B gzip; reserve kept.
     // 2026-12-06, a value that throws when read is left to the identities: +6 B gzip; reserve kept.
     // 2026-12-06, a walk keeps its count when a member read compares: +28 B gzip; reserve kept.
-    // 2026-12-14, siblings without a key pair in order: +1111 B gzip; reserve kept.
+    // 2026-12-14, siblings without a key pair in order: +1165 B gzip; reserve kept.
     from: 'payload-live-preview',
     symbol: 'generateInlineScript',
     use: 'export const out = generateInlineScript({});',
-    gzip: 59_271,
+    gzip: 59_325,
     why: 'the generator carries the inline runtime source and nothing of the client',
   },
   {
@@ -82,11 +82,11 @@ export const TREE_SHAKING_FIXTURES: readonly Fixture[] = [
     // 2026-12-06, two members that are undefined are told alike: +15 B gzip; reserve kept.
     // 2026-12-06, a value that throws when read is left to the identities: +9 B gzip; reserve kept.
     // 2026-12-06, a walk keeps its count when a member read compares: +14 B gzip; reserve kept.
-    // 2026-12-14, siblings without a key pair in order: +563 B gzip; reserve kept.
+    // 2026-12-14, siblings without a key pair in order: +620 B gzip; reserve kept.
     from: 'payload-live-preview/client',
     symbol: 'initLivePreview',
     use: 'export const out = initLivePreview({});',
-    gzip: 56_958,
+    gzip: 57_015,
     why: 'the client from the browser entry: the same code, the same size',
   },
   {
@@ -116,11 +116,11 @@ export const TREE_SHAKING_FIXTURES: readonly Fixture[] = [
     // 2026-12-06, two members that are undefined are told alike: +17 B gzip; reserve kept.
     // 2026-12-06, a value that throws when read is left to the identities: +1 B gzip; reserve kept.
     // 2026-12-06, a walk keeps its count when a member read compares: +26 B gzip; reserve kept.
-    // 2026-12-14, siblings without a key pair in order: +1097 B gzip; reserve kept.
+    // 2026-12-14, siblings without a key pair in order: +1157 B gzip; reserve kept.
     from: 'payload-live-preview/nextjs',
     symbol: 'createLivePreviewMiddleware',
     use: 'export const out = createLivePreviewMiddleware({});',
-    gzip: 65_554,
+    gzip: 65_614,
     why: 'the Next.js middleware without the fragment endpoint: ~2.4 KB gzip less than the whole entry, so a project that registers no fragment ships none of it. It does carry the bootstrap source, because delivery is decided where the script body is built',
   },
   {

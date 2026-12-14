@@ -290,9 +290,12 @@ describe('§11 an element that comes or goes costs no other its pair', () => {
     expect(live.firstElementChild).toBe(first);
 
     // What the server wrote beside it still tells them apart, as a text or in an element.
-    for (const open of ['', '<b>']) {
+    for (const [open, close] of [
+      ['', ''],
+      ['<b>', '</b>'],
+    ]) {
       const item = (name: string, written: string): string =>
-        `<div>${open}${name}${open.replace('<', '</')}<!--${written}--><p contenteditable>${written}</p></div>`;
+        `<div>${open}${name}${close}<!--${written}--><p contenteditable>${written}</p></div>`;
       const named = mount(`<main>${item('A', 'x')}${item('B', 'y')}</main>`);
       const [a, b] = Array.from(named.children);
       expect(detached(named, `<main>${item('B', '')}</main>`)).toEqual([a]);
