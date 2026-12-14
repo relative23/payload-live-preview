@@ -120,7 +120,9 @@ const result = await preview.fetchDocument<Post>({
   authorization: Astro.locals.livePreviewAuthorization ?? null,
   signal: Astro.request.signal,
 });
-if (!result.ok || result.data === null) return new Response(null, { status: 404 });
+// The read failed, which does not mean that the post is gone.
+if (!result.ok) return new Response(null, { status: 503 });
+if (result.data === null) return new Response(null, { status: 404 });
 const post = result.data;
 ---
 <h1>{post.title}</h1>
@@ -202,7 +204,7 @@ warning.
 
 Draft reads need a server-side decision. The middleware makes the decision through `authorizePreview`, which is the default export of the module in step 3. The hook runs only on requests carrying preview intent, and a refusal leaves the response exactly as rendered: no runtime, no CSP change, no nonce in `Astro.locals`. The verified context is published as `Astro.locals.livePreviewAuthorization` and the hook's outcome (`'authorized'`, `'expired'`, `'missing-credential'`, …) as `Astro.locals.livePreviewAuthorizationOutcome`. A response the middleware changed is sent with `Cache-Control: private, no-store`. The middleware refuses an insecure configuration instead of serving it. `astro dev` and `astro build` stop when the integration in `mode: 'middleware'` names no hook (`authorizePreviewModule`). The other rules, and a hand-composed `createLivePreviewMiddleware()` without `authorizePreview`, are checked when Astro loads the middleware, which is with the first request: with no explicit `allowedOrigins`, with an `http:` admin origin, or with referer trust, the server starts and every request answers with a 500 that names the rule, so no runtime is ever served. An `http:` origin passes only where `NODE_ENV` is `development` or `test`. `astro dev` sets `development`; a built server you try out locally needs `NODE_ENV=test node ./dist/server/entry.mjs`.
 
-To combine the middleware with your own, compose `createLivePreviewMiddleware()` yourself instead of naming `mode: 'middleware'` in the integration. It takes the hook as a function:
+To combine the middleware with your own, compose `createLivePreviewMiddleware()` yourself and take `livePreview()` out of `integrations`; left there without `mode: 'middleware'`, it would write the static bootstrap into every page. The middleware takes the hook as a function:
 
 ```ts
 // src/middleware.ts

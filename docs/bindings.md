@@ -21,7 +21,8 @@ suggests", and on a server-rendered page it is none to begin with:
 The **route refresh** asks your server for the page again once Payload reports a
 save, the autosave included, and applies the result without a reload. The
 Next.js, SvelteKit and Nuxt adapters do it by default through the framework's
-own refresh; on Astro it is `routeStrategy: 'after-save'`
+own refresh; on Astro it is `routeStrategy: 'after-save'`, and on every framework
+once `fragments` is set
 ([options.md](options.md), [astro.md](astro.md)). The page has to read the draft
 for an authorized preview, which every framework guide shows.
 
