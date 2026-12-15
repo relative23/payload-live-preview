@@ -68,6 +68,24 @@ describe('highlight plugin', () => {
     expect(document.querySelectorAll('style#payload-live-preview-highlight')).toHaveLength(1);
   });
 
+  it('adopts one constructed sheet where the document can, until the last release', async () => {
+    const first = setup();
+    const second = setup();
+    await first.manager.register(highlightPlugin);
+    await second.manager.register(highlightPlugin);
+    expect(document.getElementById('payload-live-preview-highlight')).toBeNull();
+    expect(document.adoptedStyleSheets).toHaveLength(1);
+    const [sheet] = document.adoptedStyleSheets;
+    expect([...(sheet?.cssRules ?? [])].map((rule) => rule.cssText.split(' {', 1)[0])).toEqual([
+      '@keyframes lp-highlight',
+      '.lp-highlight',
+    ]);
+    await first.manager.unregister('highlight');
+    expect(document.adoptedStyleSheets).toEqual([sheet]);
+    await second.manager.unregister('highlight');
+    expect(document.adoptedStyleSheets).toEqual([]);
+  });
+
   it('removes the style tag on destroy', async () => {
     withoutConstructedSheets();
     const { manager } = setup();
