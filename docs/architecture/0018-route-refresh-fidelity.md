@@ -221,4 +221,6 @@ With both changes the end of the sentence was shown in 12 of 12 runs with
 auto-binding and in 4 of 4 without it. Eight of those runs took two saves in
 that step and showed the end 1705 to 1730 ms after the last key.
 `tests/unit/core/route-waits-for-the-save.test.ts` and
-`tests/unit/core/route-after-save.test.ts` pin both.
+`tests/unit/core/route-after-save.test.ts` pin both, and
+`tests/e2e/specs/unbound-route-fallback.spec.ts` the three renders in Chromium,
+Firefox and WebKit.

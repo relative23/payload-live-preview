@@ -71,10 +71,14 @@ test.describe('a change nothing binds', () => {
 
   /**
    * The saved-only render above cannot show the edit; once Payload saves the
-   * document, the server can. The runtime asks it again then, once, rather than
-   * leaving the saved value until the next change in the form.
+   * document, the server can. The runtime asks it again then, and once more
+   * for the save after it, since the edit may have reached the form while
+   * Payload saved and only that next save holds it. It does not go on asking
+   * on every later save.
    */
-  test('renders the route again once Payload reports the save, and only once', async ({ page }) => {
+  test('renders the route again for the save that follows and the one after, not on every later save', async ({
+    page,
+  }) => {
     const frame = await open(page);
     await connect(page, frame);
     await post(page, { title: 'Hybrid preview', tagline: 'Edited, and bound to nothing' }, OWNER);
@@ -85,10 +89,14 @@ test.describe('a change nothing binds', () => {
 
     await expect.poll(async () => (await route(frame)).refreshes).toBe(2);
     await expect(frame.getByTestId('route-stamp')).not.toHaveText(afterEdit ?? '');
+    const afterSave = await frame.getByTestId('route-stamp').textContent();
     await saved(page);
-    // A second save with nothing new in between renders nothing more.
+    await expect.poll(async () => (await route(frame)).refreshes).toBe(3);
+    await expect(frame.getByTestId('route-stamp')).not.toHaveText(afterSave ?? '');
+    await saved(page);
+    // A third save with nothing new in between renders nothing more.
     await page.waitForTimeout(1500);
-    expect((await route(frame)).refreshes).toBe(2);
+    expect((await route(frame)).refreshes).toBe(3);
   });
 
   test('leaves a revision that only touches bound fields to the patch', async ({ page }) => {
