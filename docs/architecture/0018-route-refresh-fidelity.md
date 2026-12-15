@@ -217,8 +217,13 @@ save asks for shows what the server saved, which belongs to no revision, so a
 newer revision now leaves it to run, and it runs for the revision current when
 the window closes, which the strategy's context then names. Any later refresh
 replaces it, a save's or an edit's, and a strategy that asks for its trailing
-run only after its refresh settled or was aborted (by a newer refresh, a
-navigation or a stop), its abort listeners included, is not run again.
+run only after the runtime took its refresh's outcome, or once the refresh
+was aborted (by a newer refresh, a navigation or a stop), its abort listeners
+included, is not run again. A request made in the turn its promise settles,
+before the runtime resumes, still counts as the refresh's own: the runtime
+cannot observe the settlement earlier, and such a request is the refusal
+with its trailing run that the strategy would otherwise make before
+returning.
 
 With both changes the end of the sentence was shown in 12 of 12 runs with
 auto-binding and in 4 of 4 without it. Eight of those runs took two saves in

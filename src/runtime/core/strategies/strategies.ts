@@ -140,9 +140,10 @@ export interface RouteContext {
    * The runtime runs at most one such request, and only while the revision that
    * asked is still the current one. A render a save asked for is the exception:
    * it shows what the server saved, so it runs when the window closes, with the
-   * revision current then, unless a later refresh replaced it. A request made
-   * after the refresh settled or once `signal` is aborted, from its abort
-   * listeners too, is ignored.
+   * revision current then, unless a later refresh replaced it. A request is
+   * taken until the runtime has the refresh's outcome, which includes a
+   * callback the strategy chained to the promise it returned, and ignored
+   * after that or once `signal` is aborted, from its abort listeners too.
    */
   readonly retryAfter?: (delayMs: number) => void;
 }
