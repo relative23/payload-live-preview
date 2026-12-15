@@ -18,7 +18,7 @@ import {
 import { safeStringify } from '@field-types/utils';
 import { diffArray, type ArrayPatch } from '@schema/diff';
 import { isMorphBoundary, retainIslandBoundary } from './islands';
-import { captureFocus, restoreFocus, morphElement } from './morph';
+import { captureFocus, isSameKind, restoreFocus, morphElement } from './morph';
 import { templateSanitizeOptions } from './template-sanitize';
 
 /** @internal */
@@ -108,6 +108,24 @@ function isManagedNestedSlot(_live: Element, rendered: Element): boolean {
   );
 }
 
+/** The keys of the nested slots an element holds, not those inside the items of one. */
+function heldSlots(element: Element): (string | null)[] {
+  return findDirectNestedSlots(element).map((slot) => slot.getAttribute(NESTED_KEY_ATTRIBUTE));
+}
+
+/**
+ * A protected element is kept whole only around the slots the rendered one
+ * has: kept around fewer, the rendered slot stays in markup that is dropped,
+ * and the items placed there are out of view (ADR 0008 §12).
+ */
+function holdsSameSlots(live: Element, rendered: Element): boolean {
+  // A slot's key pairs it; the slots inside its items are theirs.
+  if (live.hasAttribute(NESTED_KEY_ATTRIBUTE)) return true;
+  const held = heldSlots(live);
+  const wanted = heldSlots(rendered);
+  return held.length === wanted.length && held.every((key, index) => key === wanted[index]);
+}
+
 /** Materialise the whole recursive replacement tree before touching live DOM. */
 function prepareStructuralPlan(
   container: Element,
@@ -148,22 +166,32 @@ function commitStructuralPlan(
           ? morphElement(live, rendered, {
               keyAttributes: [KEY_ATTRIBUTE, NESTED_KEY_ATTRIBUTE],
               boundary: isMorphBoundary,
-              retainBoundary: retainIslandBoundary,
+              retainBoundary: (liveBoundary, renderedBoundary) =>
+                holdsSameSlots(liveBoundary, renderedBoundary) &&
+                retainIslandBoundary(liveBoundary, renderedBoundary),
               retainChildrenOf: isManagedNestedSlot,
+              anchorOf: (element) => heldSlots(element)[0] ?? undefined,
               ...(options.onDuplicateKey !== undefined
                 ? { onDuplicateKey: options.onDuplicateKey }
                 : {}),
             }) === live
           : false;
-      if (!retained) {
-        for (const [liveSlot, renderedSlot] of nestedSlots) {
-          if (liveSlot === null) continue;
-          synchronizeAttributes(liveSlot, renderedSlot);
-          renderedSlot.replaceWith(liveSlot);
+      for (const [liveSlot, renderedSlot, children] of nestedSlots) {
+        let slot = liveSlot ?? renderedSlot;
+        // The morph keeps a slot, unless it replaced the slot or an element around it.
+        if (liveSlot !== null && !(retained && live?.contains(liveSlot) === true)) {
+          if (isSameKind(liveSlot, renderedSlot)) {
+            synchronizeAttributes(liveSlot, renderedSlot);
+            renderedSlot.replaceWith(liveSlot);
+          } else {
+            slot = renderedSlot;
+            slot.replaceChildren(...liveSlot.childNodes);
+            store.set(slot, getMemory(liveSlot, store));
+          }
         }
-      }
-      for (const [, , children] of nestedSlots) {
-        if (children !== undefined) commitStructuralPlan(children, store, options);
+        if (children !== undefined) {
+          commitStructuralPlan([slot, children[1], children[2]], store, options);
+        }
       }
       if (retained) {
         mutated = true;

@@ -217,6 +217,7 @@ describe('children', () => {
   });
 
   it('does not treat an empty-valued key attribute as a key', () => {
+    const onDuplicateKey = vi.fn();
     const live = el(
       '<div><div data-payload-island><input value="a"></div><div data-payload-island>B</div></div>',
     );
@@ -225,8 +226,9 @@ describe('children', () => {
     morphElement(
       live,
       el('<div><div data-payload-island><input></div><div data-payload-island>B!</div></div>'),
-      { keyAttributes: ['data-payload-island'] },
+      { keyAttributes: ['data-payload-island'], onDuplicateKey },
     );
+    expect(onDuplicateKey).not.toHaveBeenCalled();
     expect(live.children[0]).toBe(a);
     expect(live.children[1]).toBe(b);
     expect(b?.hasAttribute('data-payload-island')).toBe(true);

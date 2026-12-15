@@ -108,7 +108,7 @@
     "src/types/merge-depth.ts"
   ],
   "baseline": {
-    "total": 13072,
+    "total": 13218,
     "mutationScoreMinimum": 89.41,
     "mutationScorePrecision": 2,
     "mutationScoreDriftMutants": 45,
