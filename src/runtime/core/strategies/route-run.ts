@@ -66,10 +66,6 @@ export function refreshAfterSave(run: RouteRun): void {
   // markup asks for no other, or a first message and a navigation's replay,
   // which no refresh of their own marked, would wait for the next save again.
   current.routeRefreshed = true;
-  // It shows the newer save, so it replaces a render an earlier save's window
-  // still holds back; if the window refuses it too, it arms its own.
-  if (state.routeRetry !== null) clearTimeout(state.routeRetry);
-  state.routeRetry = null;
   runRoute(run, current, current.renderData, route, true).catch((error: unknown) => {
     routeFailed(run, error);
   });
@@ -82,6 +78,12 @@ export function refreshAfterSave(run: RouteRun): void {
  */
 function routeFailed(run: RouteRun, error: unknown): void {
   run.deps.log('route refresh failed:', error);
+}
+
+/** Clear the trailing run a window holds back, if there is one. */
+function dropRouteRetry(state: RuntimeState): void {
+  if (state.routeRetry !== null) clearTimeout(state.routeRetry);
+  state.routeRetry = null;
 }
 
 /**
@@ -98,7 +100,7 @@ function armRouteRetry(
   forSave: boolean,
 ): void {
   const { state } = run;
-  if (state.routeRetry !== null) clearTimeout(state.routeRetry);
+  dropRouteRetry(state);
   state.routeRetryForSave = forSave;
   state.routeRetry = setTimeout(() => {
     state.routeRetry = null;
@@ -131,6 +133,9 @@ async function runRoute(
     state.display.shortfall(transaction, { kind: 'route-saved' });
     return;
   }
+  // It renders the server as it is now, so it replaces a trailing run a window
+  // still holds back; if the window refuses it too, it arms its own.
+  dropRouteRetry(state);
   const stats = state.routeStats;
   const controller = new AbortController();
   state.routeController?.abort();
@@ -147,9 +152,11 @@ async function runRoute(
       log: (code, detail) => {
         deps.log('route', code, detail);
       },
-      // A request made once this refresh was replaced, or the page left, is not this page's to run.
+      // Only while this refresh is the one in flight: one that settled, was
+      // replaced or ended with the page clears or replaces the controller.
       retryAfter: (delayMs) => {
-        if (lands()) armRouteRetry(run, transaction, data, strategy, delayMs, forSave);
+        if (state.routeController !== controller) return;
+        armRouteRetry(run, transaction, data, strategy, delayMs, forSave);
       },
     });
   } catch (error) {

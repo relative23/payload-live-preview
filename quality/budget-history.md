@@ -3,6 +3,12 @@
 Chronological ledger of why each inline, package-entry, tree-shaking, and whole-file byte budget moved.
 Moved out of the TypeScript budget modules on 2026-12-02 (`v3.0.0-rc.6`) so contributors never hit ESLint's 600-line file cap when recording a new budget change.
 
+## 2026-12-15 (any later route render replaces a held-back one, and a settled refresh asks for no retry)
+
+- **Inline runtime (`scripts/bundle-budgets.ts`, `scripts/bundle-prelude-budgets.ts`):** every route refresh that starts clears a trailing run a window still holds back, through one helper that the trailing run's own arming uses too, and `retryAfter` arms only while its refresh is the one in flight (ADR 0018, addendum of 2026-12-15). Measured against the build of the commit before at the same commit time, with Node 24.22.3 first on the path (raw / gzip / brotli): default `−3 / +3 / +12` (`146_035 / 46_562 / 40_537`), route `−3 / +2 / −26`, fragments `−3 / +11 / −3`. Each budget moves by the measured difference; reserves unchanged.
+- **Package entries (`scripts/entry-budgets.ts`):** raw and gzip by the measured difference (`−3` to `−6` raw, `−4` to `+10` gzip), `client.js` and `fragment.js` Brotli by theirs (`+17`, `+7`). The Brotli rows of the five adapter entries, `index.js` and the archive were set to the top of 17 builds at 17 commit times plus 120 B.
+- **Tree-shaking and whole files (`scripts/tree-shaking-budgets.ts`, `scripts/whole-file-budgets.ts`):** the four imports that carry the runtime by their gzip rise (`+1` to `+7`), the whole-file row of `initLivePreview` by `−3` raw; reserves kept.
+
 ## 2026-12-15 (a later save's render replaces a held-back one, and a late retry is ignored)
 
 - **Inline runtime (`scripts/bundle-budgets.ts`, `scripts/bundle-prelude-budgets.ts`):** a save's render clears a trailing run an earlier save's window still holds back, and `retryAfter` arms nothing once its refresh was aborted (ADR 0018, addendum of 2026-12-15). Measured against the build of the commit before at the same commit time, with Node 24.22.3 first on the path (raw / gzip / brotli): default `+70 / +22 / +47` (`146_038 / 46_559 / 40_525`), route `+70 / +19 / +79`, fragments `+70 / +20 / +25`. Each budget moves by the measured difference; reserves unchanged.
