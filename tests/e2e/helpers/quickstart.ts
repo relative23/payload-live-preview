@@ -12,7 +12,7 @@ import { fileURLToPath } from 'node:url';
 import { parseNpmPackReport } from '../../../scripts/package-artifact';
 import { initializeConsumer, installStrictly } from '../../../scripts/package-smoke-consumer';
 import { detailFor, run } from '../../../scripts/package-smoke-support';
-import { quickstartFiles } from '../../../scripts/quickstart-blocks';
+import { quickstartFiles } from '../../../src/tools/init/quickstart-blocks';
 import {
   PACKAGE_SMOKE_INSTALL_ARGS,
   sanitizeNpmScriptEnvironment,

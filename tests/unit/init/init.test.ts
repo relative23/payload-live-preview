@@ -1,0 +1,271 @@
+/**
+ * `pll init` on a temporary project per framework: what it writes is a block of
+ * the README word for word, a file the project has stays as it was, a page is
+ * shown and never written, and a project it cannot place is refused unchanged.
+ */
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join, relative } from 'node:path';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { runInitCommand } from '@/tools/init/cli';
+import { detectFrameworks, isRoute, packageReadme, planInit } from '@/tools/init/init';
+import { run } from '@doctor/cli';
+
+const README = readFileSync('README.md', 'utf8');
+const SOURCE = { readme: README, version: '9.9.9' };
+
+let roots: string[] = [];
+afterEach(() => {
+  for (const root of roots) rmSync(root, { recursive: true, force: true });
+  roots = [];
+  vi.restoreAllMocks();
+});
+
+function project(files: Record<string, string>): string {
+  const root = mkdtempSync(join(tmpdir(), 'pll-init-'));
+  roots.push(root);
+  for (const [path, content] of Object.entries(files)) {
+    mkdirSync(dirname(join(root, path)), { recursive: true });
+    writeFileSync(join(root, path), content);
+  }
+  return root;
+}
+
+const manifest = (dependencies: Record<string, string>): string =>
+  JSON.stringify({ name: 'site', dependencies });
+
+function init(root: string, ...argv: string[]): { code: number; out: string; err: string } {
+  let out = '';
+  let err = '';
+  const code = runInitCommand(argv, {
+    cwd: root,
+    source: SOURCE,
+    out: (text) => (out += text),
+    err: (text) => (err += text),
+  });
+  return { code, out, err };
+}
+
+/** Every file below the project but its manifest, sorted. */
+function files(root: string, folder = root): string[] {
+  return readdirSync(folder, { withFileTypes: true })
+    .flatMap((entry) =>
+      entry.isDirectory()
+        ? files(root, join(folder, entry.name))
+        : [relative(root, join(folder, entry.name))],
+    )
+    .filter((path) => path !== 'package.json')
+    .sort();
+}
+
+/** The file is a fenced block of the README as it stands there, its naming line first. */
+function expectReadmeBlock(root: string, path: string): void {
+  const content = readFileSync(join(root, path), 'utf8');
+  expect(content.split('\n', 1)[0]).toContain(path);
+  expect(README).toContain(`\n${content}\`\`\``);
+}
+
+describe('pll init finds the framework', () => {
+  it('in the dependencies a manifest names', () => {
+    expect(detectFrameworks({ dependencies: { next: '16.5.1' } })).toEqual(['nextjs']);
+    expect(detectFrameworks({ devDependencies: { '@sveltejs/kit': '^3.0.0' } })).toEqual([
+      'sveltekit',
+    ]);
+    expect(detectFrameworks({ dependencies: { nuxt: '^4.0.0' } })).toEqual(['nuxt']);
+    expect(
+      detectFrameworks({ dependencies: { astro: '^7.2.8', '@astrojs/node': '^10.0.0' } }),
+    ).toEqual(['astro']);
+    expect(detectFrameworks({ dependencies: { astro: '^7.2.8' } })).toEqual(['astro-static']);
+    expect(detectFrameworks({ dependencies: { next: '16.5.1', astro: '^7.2.8' } })).toEqual([
+      'nextjs',
+      'astro-static',
+    ]);
+    expect(detectFrameworks({ dependencies: { react: '^19.0.0' } })).toEqual([]);
+    expect(detectFrameworks({ dependencies: 'next' })).toEqual([]);
+    expect(detectFrameworks(null)).toEqual([]);
+  });
+
+  it('and tells a page of the site from a setup file', () => {
+    expect(isRoute('src/pages/blog/[slug].astro')).toBe(true);
+    expect(isRoute('src/routes/+page.svelte')).toBe(true);
+    expect(isRoute('src/routes/blog/[slug]/+page.server.ts')).toBe(true);
+    expect(isRoute('app/blog/[slug]/page.tsx')).toBe(true);
+    expect(isRoute('src/app/page.jsx')).toBe(true);
+    expect(isRoute('src/routes/+layout.svelte')).toBe(false);
+    expect(isRoute('app/layout.tsx')).toBe(false);
+    expect(isRoute('src/hooks.server.ts')).toBe(false);
+    expect(isRoute('src/live-preview.ts')).toBe(false);
+  });
+});
+
+describe('pll init writes what a project lacks', () => {
+  it('Astro: the config and the setup module, and the page only as an example', () => {
+    const root = project({
+      'package.json': manifest({ astro: '^7.2.8', '@astrojs/node': '^10.0.0' }),
+    });
+    const { code, out, err } = init(root);
+    expect(err).toBe('');
+    expect(code).toBe(0);
+    expect(files(root)).toEqual(['astro.config.mjs', 'src/live-preview.ts']);
+    expectReadmeBlock(root, 'astro.config.mjs');
+    expectReadmeBlock(root, 'src/live-preview.ts');
+    expect(out).toContain(
+      'pll init: Astro (rendered on request), from the README of payload-live-preview 9.9.9',
+    );
+    expect(out).toContain('Wrote:\n  astro.config.mjs\n  src/live-preview.ts\n');
+    expect(out).toContain(
+      'A page reads the draft like this (src/pages/blog/[slug].astro, not written):',
+    );
+    expect(out).toContain("baseUrl: process.env.FRONTEND_URL ?? 'http://localhost:4321',");
+    expect(out).toContain(
+      'The files read these environment variables: PUBLIC_PAYLOAD_ADMIN_ORIGIN, PAYLOAD_URL',
+    );
+  });
+
+  it('SvelteKit: the three files, each from the README', () => {
+    const root = project({ 'package.json': manifest({ '@sveltejs/kit': '^3.0.0' }) });
+    expect(init(root).code).toBe(0);
+    expect(files(root)).toEqual(['src/env.ts', 'src/hooks.server.ts', 'src/routes/+layout.svelte']);
+    for (const path of files(root)) expectReadmeBlock(root, path);
+  });
+
+  it('Plain HTML: only when named, and its config block keeps the README origin', () => {
+    const root = project({ 'package.json': manifest({}) });
+    const refused = init(root);
+    expect(refused.code).toBe(1);
+    expect(refused.err).toContain('package.json names no framework the quick start covers');
+    expect(files(root)).toEqual([]);
+    const { code, out } = init(root, '--framework', 'html');
+    expect(code).toBe(0);
+    expect(files(root)).toEqual(['build.ts']);
+    expectReadmeBlock(root, 'build.ts');
+    expect(out).toContain("baseUrl: process.env.FRONTEND_URL ?? 'http://localhost:3000',");
+  });
+
+  it('writes nothing on a dry run and says what it would write', () => {
+    const root = project({ 'package.json': manifest({ next: '16.5.1' }) });
+    const { code, out } = init(root, '--dry-run');
+    expect(code).toBe(0);
+    expect(files(root)).toEqual([]);
+    expect(out).toContain('Would write:\n  app/layout.tsx\n');
+    expect(out).toContain(
+      'The files read these environment variables: SITE_ORIGIN, PUBLIC_PAYLOAD_ADMIN_ORIGIN, PAYLOAD_URL',
+    );
+  });
+});
+
+describe('pll init leaves what a project has', () => {
+  it('Next.js: a project that keeps its App Router in src/app gets the layout there', () => {
+    const own = 'export default function RootLayout({ children }) { return children; }\n';
+    const root = project({
+      'package.json': manifest({ next: '16.5.1' }),
+      'src/app/layout.tsx': own,
+      'src/app/page.tsx': 'export default function Page() { return null; }\n',
+    });
+    const { code, out } = init(root);
+    expect(code).toBe(3);
+    expect(files(root)).toEqual(['src/app/layout.tsx', 'src/app/page.tsx']);
+    expect(readFileSync(join(root, 'src/app/layout.tsx'), 'utf8')).toBe(own);
+    expect(out).toContain('src/app/layout.tsx exists and was left as it is.');
+    const fresh = project({ 'package.json': manifest({ next: '16.5.1' }), 'src/app/page.tsx': '' });
+    expect(init(fresh).code).toBe(0);
+    expect(files(fresh)).toEqual(['src/app/layout.tsx', 'src/app/page.tsx']);
+  });
+
+  it('prints the block of a file the project has, keeps the file and exits 3', () => {
+    const own = 'export default defineNuxtConfig({ devtools: { enabled: true } });\n';
+    const root = project({ 'package.json': manifest({ nuxt: '^4.0.0' }), 'nuxt.config.ts': own });
+    const { code, out } = init(root);
+    expect(code).toBe(3);
+    expect(readFileSync(join(root, 'nuxt.config.ts'), 'utf8')).toBe(own);
+    expect(files(root)).toEqual(['nuxt.config.ts', 'server/utils/live-preview-auth.ts']);
+    expect(out).toContain(
+      "nuxt.config.ts exists and was left as it is. The quick start's version, to merge into it by hand:\n\n```\n// nuxt.config.ts\n",
+    );
+    expect(out).toContain("baseUrl: process.env.FRONTEND_URL ?? 'http://localhost:3000',");
+  });
+
+  it('counts a file that is already the quick start as in place', () => {
+    const root = project({ 'package.json': manifest({ '@sveltejs/kit': '^3.0.0' }) });
+    init(root);
+    const again = init(root);
+    expect(again.code).toBe(0);
+    expect(again.out).not.toContain('Wrote:');
+    expect(again.out).toContain(
+      'Already as the quick start has it:\n  src/env.ts\n  src/hooks.server.ts\n  src/routes/+layout.svelte\n',
+    );
+    expect(again.out).toContain("baseUrl: process.env.FRONTEND_URL ?? 'http://localhost:5173',");
+  });
+});
+
+describe('pll init refuses what it cannot place', () => {
+  it('two frameworks, an unknown one, no manifest, an unknown argument', () => {
+    const both = project({ 'package.json': manifest({ next: '16.5.1', astro: '^7.2.8' }) });
+    expect(init(both)).toEqual({
+      code: 1,
+      out: '',
+      err: 'pll init: package.json names nextjs and astro-static; pass --framework to choose\n',
+    });
+    const named = init(both, '--framework=vue');
+    expect(named.code).toBe(1);
+    expect(named.err).toContain('pll init: unknown framework "vue"; one of astro, astro-static,');
+    const bare = project({});
+    expect(init(bare).err).toContain('pll init: no readable package.json here;');
+    expect(init(bare, '--force').err).toBe('pll init: unknown argument --force\n');
+    expect(files(both)).toEqual([]);
+    expect(files(bare)).toEqual([]);
+  });
+
+  it('a path the README would place outside the project', () => {
+    const root = project({ 'package.json': manifest({}) });
+    const readme = [
+      '# A README',
+      '## Quick start',
+      '### Plain HTML',
+      '```ts\n// ../escape.ts\nexport {};\n```',
+      '## Configure Payload',
+      '```ts\nexport default {};\n```',
+      '',
+    ].join('\n\n');
+    expect(() => planInit(root, 'html', readme)).toThrow(
+      'the quick start names a path outside the project: ../escape.ts',
+    );
+    let err = '';
+    const code = runInitCommand(['--framework', 'html'], {
+      cwd: root,
+      source: { readme, version: '0.0.0' },
+      out: () => undefined,
+      err: (text) => (err += text),
+    });
+    expect(code).toBe(1);
+    expect(err).toBe('pll init: the quick start names a path outside the project: ../escape.ts\n');
+  });
+});
+
+describe('pll init reads the README the package ships', () => {
+  it('beside the manifest named payload-live-preview, above the module', () => {
+    const { readme, version } = packageReadme();
+    expect(readme).toBe(README);
+    expect(version).toBe(
+      (JSON.parse(readFileSync('package.json', 'utf8')) as { version: string }).version,
+    );
+    expect(() => packageReadme(tmpdir())).toThrow(
+      'the package README was not found beside its manifest',
+    );
+  });
+
+  it('and the pll binary hosts it', async () => {
+    let out = '';
+    vi.spyOn(process.stdout, 'write').mockImplementation((chunk: string | Uint8Array) => {
+      out += String(chunk);
+      return true;
+    });
+    expect(await run(['init', '--help'])).toBe(0);
+    expect(out).toContain('pll init [--framework <name>] [--dry-run]');
+    out = '';
+    expect(await run(['--help'])).toBe(0);
+    expect(out).toContain(
+      "pll init — lay the README's quick start for your framework into this project",
+    );
+  });
+});

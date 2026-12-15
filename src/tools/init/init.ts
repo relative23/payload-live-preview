@@ -1,0 +1,192 @@
+/**
+ * `pll init`: the README's quick start for one framework, laid into a project.
+ * The files come from the README the package ships, the same blocks the
+ * quickstart replay builds and runs, so what is written is what is tested. A
+ * file the project has is never changed and a route is never written: both are
+ * printed for the reader to place (ADR 0033).
+ */
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { dirname, isAbsolute, join, normalize, resolve, sep } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { payloadPluginBlock, quickstartFiles, type QuickstartFile } from './quickstart-blocks';
+
+export const FRAMEWORKS = {
+  astro: { heading: 'Astro', name: 'Astro (rendered on request)', origin: 'http://localhost:4321' },
+  'astro-static': {
+    heading: 'Astro, static build',
+    name: 'Astro (static build)',
+    origin: 'http://localhost:4321',
+  },
+  nextjs: {
+    heading: 'Next.js (App Router)',
+    name: 'Next.js (App Router)',
+    origin: 'http://localhost:3000',
+  },
+  sveltekit: { heading: 'SvelteKit', name: 'SvelteKit', origin: 'http://localhost:5173' },
+  nuxt: { heading: 'Nuxt', name: 'Nuxt', origin: 'http://localhost:3000' },
+  html: { heading: 'Plain HTML', name: 'Plain HTML', origin: undefined },
+} as const;
+
+export type Framework = keyof typeof FRAMEWORKS;
+
+/** The adapters that render an Astro page on request; without one the site is a static build. */
+const ASTRO_SERVER_ADAPTERS = new Set([
+  '@astrojs/node',
+  '@astrojs/vercel',
+  '@astrojs/netlify',
+  '@astrojs/cloudflare',
+]);
+
+export function isFramework(value: string): value is Framework {
+  return Object.hasOwn(FRAMEWORKS, value);
+}
+
+/**
+ * The frameworks a manifest depends on. Plain HTML has no package to find, so
+ * it is only ever named; more than one answer is the caller's to refuse.
+ */
+export function detectFrameworks(manifest: unknown): Framework[] {
+  const dependencies = {
+    ...section(manifest, 'dependencies'),
+    ...section(manifest, 'devDependencies'),
+  };
+  const found: Framework[] = [];
+  if ('next' in dependencies) found.push('nextjs');
+  if ('@sveltejs/kit' in dependencies) found.push('sveltekit');
+  if ('nuxt' in dependencies) found.push('nuxt');
+  if ('astro' in dependencies) {
+    const rendered = Object.keys(dependencies).some((name) => ASTRO_SERVER_ADAPTERS.has(name));
+    found.push(rendered ? 'astro' : 'astro-static');
+  }
+  return found;
+}
+
+function section(manifest: unknown, key: string): Record<string, unknown> {
+  if (typeof manifest !== 'object' || manifest === null) return {};
+  const value = (manifest as Record<string, unknown>)[key];
+  return typeof value === 'object' && value !== null ? (value as Record<string, unknown>) : {};
+}
+
+/** A page of the site: the quick start shows how one reads the draft, and the routes stay the project's. */
+export function isRoute(path: string): boolean {
+  return (
+    path.startsWith('src/pages/') ||
+    /^src\/routes\/(?:.*\/)?\+page(?:\.server)?\.\w+$/u.test(path) ||
+    /^(?:src\/)?app\/(?:.*\/)?page\.[jt]sx?$/u.test(path)
+  );
+}
+
+export type FileAction =
+  /** The project lacks the file; it is written (or would be, on a dry run). */
+  | { readonly kind: 'write'; readonly file: QuickstartFile }
+  /** The project has the file as the quick start has it. */
+  | { readonly kind: 'same'; readonly file: QuickstartFile }
+  /** The project has its own file; the block is printed for the reader to merge. */
+  | { readonly kind: 'merge'; readonly file: QuickstartFile }
+  /** A route: printed as an example, never written. */
+  | { readonly kind: 'example'; readonly file: QuickstartFile };
+
+export interface InitPlan {
+  readonly framework: Framework;
+  readonly files: readonly FileAction[];
+  /** The config plugin block, its site origin set to the framework's development server. */
+  readonly payload: string;
+  /** The variables the project's files read, in the order they first appear. */
+  readonly environment: readonly string[];
+}
+
+/** Names like `PUBLIC_PAYLOAD_ADMIN_ORIGIN`, `PAYLOAD_URL` or `SITE_ORIGIN`: an origin or a URL the deployment sets. */
+const ENVIRONMENT_NAME = /\b[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)*_(?:ORIGIN|URL)\b/gu;
+
+export function planInit(project: string, framework: Framework, readme: string): InitPlan {
+  const { heading, origin } = FRAMEWORKS[framework];
+  const files = quickstartFiles(readme, heading).map((block): FileAction => {
+    const file = { ...block, path: placed(project, framework, block.path) };
+    const target = inside(project, file.path);
+    if (isRoute(file.path)) return { kind: 'example', file };
+    if (!existsSync(target)) return { kind: 'write', file };
+    return readFileSync(target, 'utf8') === file.content
+      ? { kind: 'same', file }
+      : { kind: 'merge', file };
+  });
+  const environment = new Set<string>();
+  for (const { file, kind } of files) {
+    if (kind === 'example') continue;
+    for (const [name] of file.content.matchAll(ENVIRONMENT_NAME)) environment.add(name);
+  }
+  const block = payloadPluginBlock(readme);
+  const payload =
+    origin === undefined ? block : block.replace("'http://localhost:3000'", `'${origin}'`);
+  return { framework, files, payload, environment: [...environment] };
+}
+
+/**
+ * Next.js reads its App Router from `app/` or, when there is none, from
+ * `src/app/`; a root `app/` written beside a `src/app/` would take over every
+ * route. The README writes the first, so a project of the second gets it there.
+ */
+function placed(project: string, framework: Framework, path: string): string {
+  const keepsAppInSrc =
+    framework === 'nextjs' &&
+    path.startsWith('app/') &&
+    !existsSync(join(project, 'app')) &&
+    existsSync(join(project, 'src', 'app'));
+  return keepsAppInSrc ? `src/${path}` : path;
+}
+
+/** Writes what the plan says to write; returns the paths written. */
+export function applyInit(project: string, plan: InitPlan): string[] {
+  const written: string[] = [];
+  for (const action of plan.files) {
+    if (action.kind !== 'write') continue;
+    const target = inside(project, action.file.path);
+    mkdirSync(dirname(target), { recursive: true });
+    // `wx`: a file that appeared since the plan was made is not overwritten.
+    writeFileSync(target, action.file.content, { flag: 'wx' });
+    written.push(action.file.path);
+  }
+  return written;
+}
+
+/** The README's paths are relative and stay inside the project; anything else is refused. */
+function inside(project: string, path: string): string {
+  const target = resolve(project, normalize(path));
+  if (isAbsolute(path) || !target.startsWith(resolve(project) + sep)) {
+    throw new Error(`the quick start names a path outside the project: ${path}`);
+  }
+  return target;
+}
+
+export interface PackageReadme {
+  readonly readme: string;
+  readonly version: string;
+}
+
+/**
+ * The README of the installed package: the folder above this module that holds
+ * the package's manifest, which is `dist/..` in the archive and the repository
+ * root in a checkout.
+ */
+export function packageReadme(
+  from: string = dirname(fileURLToPath(import.meta.url)),
+): PackageReadme {
+  let folder = from;
+  for (;;) {
+    const manifestPath = join(folder, 'package.json');
+    if (existsSync(manifestPath)) {
+      const manifest = JSON.parse(readFileSync(manifestPath, 'utf8')) as {
+        name?: unknown;
+        version?: unknown;
+      };
+      if (manifest.name === 'payload-live-preview') {
+        return {
+          readme: readFileSync(join(folder, 'README.md'), 'utf8'),
+          version: String(manifest.version),
+        };
+      }
+    }
+    const parent = dirname(folder);
+    if (parent === folder) throw new Error('the package README was not found beside its manifest');
+    folder = parent;
+  }
+}

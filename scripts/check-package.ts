@@ -26,6 +26,7 @@ import {
   probeUnavailableDependencies,
 } from './package-smoke-consumer';
 import { checkPackedImportSmokes, writeVirtualModuleLoader } from './package-smoke-imports';
+import { checkPackedInit } from './package-smoke-init';
 import {
   CODEGEN_EXPORT_NAMES,
   PEER_REQUIRED_EXPORT_NAMES,
@@ -361,6 +362,7 @@ async function main(): Promise<void> {
         manifestValue,
       })),
     );
+    failures.push(...(await checkPackedInit(consumer, String(manifestValue['version']))));
     failures.push(
       ...(await checkPackedTypeContracts({
         runtime: consumer,

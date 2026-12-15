@@ -3,6 +3,10 @@
 Chronological ledger of why each inline, package-entry, tree-shaking, and whole-file byte budget moved.
 Moved out of the TypeScript budget modules on 2026-12-02 (`v3.0.0-rc.6`) so contributors never hit ESLint's 600-line file cap when recording a new budget change.
 
+## 2026-12-15 (`pll init` writes the README's quick start)
+
+- **Package entries (`scripts/entry-budgets.ts`):** `doctor-cli.js` carries `pll init` and the README extractor it shares with the quick start replay (ADR 0033): `+7_284` raw, `+2_752` gzip, `+2_250` Brotli against CI's row of main 8a29a050 (84_566 / 28_363 / 24_791); the row was the same in nine builds at different commit times. The archive by the same raw and gzip difference; its Brotli row 120 B over the largest of the nine builds (185_605..185_751 before the last `+86` of the CLI, 185_691..185_837 with it). No entry a page loads moved, and the inline, tree-shaking and whole-file rows are unchanged.
+
 ## 2026-12-15 (a refresh being aborted asks for no retry)
 
 - **Inline runtime (`scripts/bundle-budgets.ts`, `scripts/bundle-prelude-budgets.ts`):** `retryAfter` also refuses once its refresh's signal is aborted, which its abort listeners see while the refresh is still the one in flight (ADR 0018, addendum of 2026-12-15). Measured against the build of the commit before at the same commit time, with Node 24.22.3 first on the path (raw / gzip / brotli): default `+6 / +5 / −54` (`146_041 / 46_567 / 40_483`), route `+6 / +5 / −48`, fragments `+6 / +5 / +9`. Each budget moves by the measured difference; reserves unchanged. The docs' rounded figures follow the measurement: the default inline script is about 143 KiB raw and 45 KiB gzip, 48 to 50 KiB gzip with a prelude.
