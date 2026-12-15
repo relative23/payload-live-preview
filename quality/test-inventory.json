@@ -22,7 +22,7 @@
   "totals": {
     "files": 557,
     "suites": 1078,
-    "tests": 4987,
+    "tests": 4986,
     "benchmarks": 13
   },
   "groups": {
@@ -65,7 +65,7 @@
     "unit": {
       "files": 452,
       "suites": 966,
-      "tests": 4553,
+      "tests": 4552,
       "benchmarks": 0
     }
   },
@@ -3301,7 +3301,7 @@
       "path": "tests/unit/quality/complexity-budget.test.ts",
       "group": "unit",
       "suites": 3,
-      "tests": 16,
+      "tests": 15,
       "benchmarks": 0
     },
     {

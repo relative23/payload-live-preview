@@ -14,16 +14,13 @@
     "limits of that moment to `complexity-budget.frozen.json`. Under the freeze a",
     "raised limit is red no matter how good its reason (ADR 0013 §6); a fix that",
     "lowers one is still welcome. Set at `v2.0.0-rc.1` (#70) and lifted when",
-    "2.0.0 reached npm (#92): no `frozen` here, no snapshot file beside it.",
+    "2.0.0 reached npm (#92). Set again at `v3.0.0-rc.7` (#328) and lifted by the",
+    "first 3.1 change, after 3.0.0 reached npm: no `frozen` here, no snapshot file beside it.",
     "2026-09-22 (2.1): public declarations 554 → 555, internal declarations 123 → 122 and the `/structural` public surface 16 → 17; `isMorphBoundary` moves from `@internal` to `@beta` so the new boundary option can extend the package rule without copying it. The total export count is unchanged.",
     "2026-09-23 (2.1): entry subpaths 25 → 26 and source modules 253 → 254 for `payload-live-preview/plugin`, the dual-format Payload config transform kept separate from the lower-level URL-builder surface.",
     "2026-09-24 (2.1): public declarations 555 → 558 for the plugin's transform and two option types. Its resolver shapes stay inside the options rather than duplicating the lower-level `/payload` names.",
     "2026-09-24 (2.1, M7): inline options 26 to 27 and source modules 254 to 255. `softNavigationEvents` is the append-only route-commit handoff in slot 25; `src/adapters/astro/page-facts.ts` keeps Astro's native `astro:page-load` fact out of shared policy code."
   ],
-  "frozen": {
-    "since": "v3.0.0-rc.7",
-    "why": "ADR 0013 §6: feature freeze for the 3.0.0 release candidate line; no public declaration, option, entry subpath, diagnostic code or source module ceiling may rise before 3.0.0 reaches npm."
-  },
   "totals": {
     "publicDeclarations": {
       "limit": 488,
