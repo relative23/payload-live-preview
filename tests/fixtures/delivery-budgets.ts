@@ -328,6 +328,13 @@ export const DELIVERY_BUDGETS: readonly DeliveryBudget[] = [
  * grows by 111 bytes (158 762 → 158 873), which is the +111 the paired fragment
  * profile measures; 66 of them are in the runtime this row subtracts (the
  * paired runtime profile measures +66) and 45 in what it charges.
+ *
+ * 2026-12-16 (2.5.2, siblings without a key pair in order, ADR 0008 §11 and
+ * §12): 14 309 → 15 572. The prelude carries the route morph apart from the
+ * runtime: the paired inline profiles put the fragment profile at +2 858 bytes
+ * and the runtime at +1 595, so this row moves by +1 263. CI's browser run on
+ * the branch measured 15 230 before the element that holds a nested slot
+ * paired first (§12), which is +342 of it.
  */
 export const AUTHORIZED_NEXT_DELIVERY: DeliveryBudget = {
   name: 'Next.js, script in the root layout, authorized editor',
@@ -336,7 +343,7 @@ export const AUTHORIZED_NEXT_DELIVERY: DeliveryBudget = {
   carries: 'runtime',
   bindings: true,
   scriptElements: 2,
-  overheadBytes: 14_309,
+  overheadBytes: 15_572,
   why: 'the same layout still hands an authorized editor the whole runtime — the zero above is a decision, not a broken adapter',
 };
 
