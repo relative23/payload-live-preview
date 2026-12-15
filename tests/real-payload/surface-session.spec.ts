@@ -123,6 +123,94 @@ async function expectRecovery(
   }
 }
 
+/** One document the preview's origin served to a frame, and whether it carried the runtime. */
+interface PreviewDocument {
+  readonly atMs: number;
+  readonly status: number;
+  readonly bytes: number | null;
+  readonly runtime: boolean | null;
+}
+
+/**
+ * What the editor's frames were given, and what the preview's frames printed as errors or warnings. Once in about a
+ * hundred CI runs (2026-12-14, astro-session in Chromium) the first frame after the sign-in stayed without a runtime
+ * for the rest of the test, and the report could not say whether the site had refused the session or the runtime had
+ * not started; local runs against a cold admin, on one core too, answered the session check in 6 to 97 ms.
+ */
+function watchPreview(page: Page): {
+  readonly documents: PreviewDocument[];
+  readonly console: string[];
+} {
+  const started = Date.now();
+  const documents: PreviewDocument[] = [];
+  const lines: string[] = [];
+  page.on('response', (response) => {
+    if (!response.url().startsWith(`${PREVIEW_ORIGIN}/`)) return;
+    if (response.request().resourceType() !== 'document') return;
+    const atMs = Date.now() - started;
+    void response.body().then(
+      (body) => {
+        documents.push({
+          atMs,
+          status: response.status(),
+          bytes: body.length,
+          runtime: body.includes('__livePreview'),
+        });
+      },
+      () => {
+        documents.push({ atMs, status: response.status(), bytes: null, runtime: null });
+      },
+    );
+  });
+  page.on('console', (message) => {
+    if (!message.location().url.startsWith(PREVIEW_ORIGIN)) return;
+    if (message.type() !== 'error' && message.type() !== 'warning') return;
+    if (lines.length < 40) lines.push(`${message.type()}: ${message.text().slice(0, 240)}`);
+  });
+  return { documents, console: lines };
+}
+
+/**
+ * The editor's frame carries the runtime. A failure attaches what tells the two causes apart and then fails as before:
+ * the documents the frame was given, a request with the editor's cookie made now, the admin's own answer for that
+ * cookie and the frame's errors and warnings.
+ */
+async function expectEditorRuntime(
+  page: Page,
+  info: TestInfo,
+  runtime: () => Promise<string>,
+  watched: ReturnType<typeof watchPreview>,
+): Promise<void> {
+  try {
+    await expect.poll(runtime, { timeout: 30_000 }).toBe('object');
+  } catch (error) {
+    const request = page.context().request;
+    const now = await request.get(`${PREVIEW_ORIGIN}/?preview=true`).then(
+      async (response) => ({
+        status: response.status(),
+        runtime: (await response.text()).includes('__livePreview'),
+      }),
+      (requestError: unknown) => ({ error: String(requestError) }),
+    );
+    const admin = await request.get('/api/users/me', { headers: FROM_ADMIN }).then(
+      async (response) => ({
+        status: response.status(),
+        user: ((await response.json()) as { user?: { id?: unknown } | null }).user?.id ?? null,
+      }),
+      (requestError: unknown) => ({ error: String(requestError) }),
+    );
+    await info.attach('editor-frame-without-runtime.json', {
+      body: JSON.stringify(
+        { documents: watched.documents, now, admin, console: watched.console },
+        null,
+        2,
+      ),
+      contentType: 'application/json',
+    });
+    throw error;
+  }
+}
+
 /**
  * Cuts the preview's population request that carries `field`'s chosen value, on the network: the
  * admin's own calls to its API go through, and so does the request the page makes at load, which
@@ -172,7 +260,8 @@ test.describe(`real Payload session → ${SURFACE} preview`, () => {
 
   test('a frame reloaded after the editor signs out is the public page, and signing in again brings the runtime back', async ({
     page,
-  }) => {
+  }, info) => {
+    const watched = watchPreview(page);
     await signIn(page);
     await openPreview(page);
     const body = page.frameLocator(PREVIEW_IFRAME).locator('body');
@@ -183,7 +272,7 @@ test.describe(`real Payload session → ${SURFACE} preview`, () => {
         .catch(() => 'navigating');
     const reload = (): Promise<void> => reloadPreviewFrame(page, PREVIEW_IFRAME);
 
-    await expect.poll(runtime, { timeout: 60_000 }).toBe('object');
+    await expectEditorRuntime(page, info, runtime, watched);
 
     // Payload's own route ends the session: it expires `payload-token`. The admin page stays where it
     // is, so the frame is the only thing that can show what the preview site decides next.
