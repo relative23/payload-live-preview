@@ -95,9 +95,12 @@ function armRouteRetry(
 ): void {
   const { state } = run;
   if (state.routeRetry !== null) clearTimeout(state.routeRetry);
+  state.routeRetryForSave = forSave;
   state.routeRetry = setTimeout(() => {
     state.routeRetry = null;
-    if (!state.isCurrent(transaction)) return;
+    // A save's render shows what the server saved, whichever revision is current
+    // now, and lands for that one; a stop or a navigation clears it first.
+    if (!forSave && !state.isCurrent(transaction)) return;
     runRoute(run, transaction, data, strategy, forSave).catch((error: unknown) => {
       routeFailed(run, error);
     });
@@ -171,7 +174,11 @@ async function runRoute(
   if (outcome === 'refreshed' || outcome === 'partial') {
     stats.refreshes += 1;
     if (outcome === 'partial') stats.partial += 1;
-    state.routeAwaitsSave = outcome === 'partial' && !forSave;
+    // Payload saves what its form held when the save started and saves again
+    // for what came in meanwhile, and its event does not say which save it was:
+    // after an unbound edit, a save's render waits for one more (ADR 0018).
+    state.routeAwaitsSave = outcome === 'partial' && (!forSave || state.routeEditedSinceSave);
+    if (forSave) state.routeEditedSinceSave = false;
     // Route markup has no local application identities; every prior stamp is stale.
     state.resetAppliedIdentities();
     // The fresh markup carries no stamp: the guesses go back on before the

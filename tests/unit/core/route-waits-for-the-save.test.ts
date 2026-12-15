@@ -6,7 +6,7 @@
 
 import { describe, expect, it, vi } from 'vitest';
 import { buildBuiltinRenderers } from '@field-types/index';
-import type { RouteStrategy } from '@core/strategies/strategies';
+import type { RouteContext, RouteStrategy } from '@core/strategies/strategies';
 import type { LivePreviewRuntime } from '@core/session/lifecycle';
 import { flushMicrotasks } from './lifecycle-harness';
 import { fireMessage, makeRuntime } from './lifecycle-startup-harness';
@@ -20,6 +20,28 @@ function fakeRoute(
     refresh: (): Promise<'partial'> => {
       strategy.refreshes += 1;
       return answer;
+    },
+  };
+  return strategy;
+}
+
+/** Holds back a refresh inside `minIntervalMs` of the last one and hands it back, as the built-in strategy does. */
+function pacedRoute(minIntervalMs: number): RouteStrategy & { refreshes: number; refused: number } {
+  let last = -Infinity;
+  const strategy = {
+    refreshes: 0,
+    refused: 0,
+    plan: (): boolean => false,
+    refresh: (context: RouteContext): Promise<'partial' | 'refused'> => {
+      const waitMs = minIntervalMs - (Date.now() - last);
+      if (waitMs > 0) {
+        strategy.refused += 1;
+        context.retryAfter?.(waitMs);
+        return Promise.resolve('refused');
+      }
+      last = Date.now();
+      strategy.refreshes += 1;
+      return Promise.resolve('partial');
     },
   };
   return strategy;
@@ -87,8 +109,10 @@ describe("routeStrategy: 'after-save'", () => {
     expect(route.refreshes).toBe(1);
     await type('b');
     await save();
+    // The edit may have come while Payload saved: its next save holds it.
     await save();
-    expect(route.refreshes).toBe(2);
+    await save();
+    expect(route.refreshes).toBe(3);
     runtime.destroy();
   });
 
@@ -101,6 +125,79 @@ describe("routeStrategy: 'after-save'", () => {
     expect(route.refreshes).toBe(1);
     await save();
     expect(route.refreshes).toBe(2);
+    runtime.destroy();
+  });
+
+  it('renders the route at the save after that as well, for an edit that came while Payload saved', async () => {
+    const route = fakeRoute();
+    const runtime = start(route, true);
+    await type('a');
+    // The loaded page's one render.
+    await save();
+    // Payload saves 'b' while 'c' comes in; its event names no revision, and its next save holds 'c'.
+    await type('b', 'c');
+    await save();
+    expect(route.refreshes).toBe(2);
+    await save();
+    expect(route.refreshes).toBe(3);
+    await save();
+    expect(route.refreshes).toBe(3);
+    runtime.destroy();
+  });
+
+  it('keeps waiting for the save of an edit that came while the route rendered for a save', async () => {
+    let release: (outcome: 'partial') => void = () => {};
+    const held = new Promise<'partial'>((resolve) => {
+      release = resolve;
+    });
+    const route = fakeRoute(held);
+    const runtime = start(route, true);
+    await type('a');
+    // The loaded page's render, held until the edit below has come in.
+    await save();
+    await type('b');
+    release('partial');
+    await vi.advanceTimersByTimeAsync(100);
+    expect(route.refreshes).toBe(1);
+    await save();
+    expect(route.refreshes).toBe(2);
+    runtime.destroy();
+  });
+
+  it('renders for a save its window held back, though a newer revision came before the window closed', async () => {
+    const route = pacedRoute(1_000);
+    const runtime = start(route, true);
+    await type('a');
+    // The loaded page's render opens the window.
+    await save();
+    fireMessage({ type: 'payload-live-preview', data: { title: 'Title', subtitle: 'b' } });
+    await vi.advanceTimersByTimeAsync(50);
+    await save();
+    expect(route.refused).toBe(1);
+    // Payload posts the form again once the save landed; the page patches the title.
+    fireMessage({ type: 'payload-live-preview', data: { title: 'Saved title', subtitle: 'b' } });
+    await vi.advanceTimersByTimeAsync(50);
+    expect(route.refreshes).toBe(1);
+    await vi.advanceTimersByTimeAsync(1_000);
+    expect(route.refreshes).toBe(2);
+    expect(document.querySelector('h1')?.textContent).toBe('Saved title');
+    runtime.destroy();
+  });
+
+  it('drops a save’s render its window held back when the page navigates before the window closes', async () => {
+    const route = pacedRoute(1_000);
+    const runtime = start(route, true);
+    await type('a');
+    await save();
+    fireMessage({ type: 'payload-live-preview', data: { title: 'Title', subtitle: 'b' } });
+    await vi.advanceTimersByTimeAsync(50);
+    await save();
+    expect(route.refused).toBe(1);
+    runtime.navigationCommit();
+    await vi.advanceTimersByTimeAsync(50);
+    fireMessage({ type: 'payload-live-preview', data: { title: 'Title', subtitle: 'b' } });
+    await vi.advanceTimersByTimeAsync(1_200);
+    expect(route.refreshes).toBe(1);
     runtime.destroy();
   });
 
