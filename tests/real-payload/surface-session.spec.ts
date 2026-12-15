@@ -184,18 +184,26 @@ async function expectEditorRuntime(
   try {
     await expect.poll(runtime, { timeout: 30_000 }).toBe('object');
   } catch (error) {
+    // Short limits keep both requests inside the test's own time, so the record is attached even when one stalls; a
+    // body that cannot be read or parsed is recorded as null beside its status instead of replacing the failure.
     const request = page.context().request;
-    const now = await request.get(`${PREVIEW_ORIGIN}/?preview=true`).then(
+    const now = await request.get(`${PREVIEW_ORIGIN}/?preview=true`, { timeout: 5_000 }).then(
       async (response) => ({
         status: response.status(),
-        runtime: (await response.text()).includes('__livePreview'),
+        runtime: await response.text().then(
+          (text) => text.includes('__livePreview'),
+          () => null,
+        ),
       }),
       (requestError: unknown) => ({ error: String(requestError) }),
     );
-    const admin = await request.get('/api/users/me', { headers: FROM_ADMIN }).then(
+    const admin = await request.get('/api/users/me', { headers: FROM_ADMIN, timeout: 5_000 }).then(
       async (response) => ({
         status: response.status(),
-        user: ((await response.json()) as { user?: { id?: unknown } | null }).user?.id ?? null,
+        user: await response.json().then(
+          (body: unknown) => (body as { user?: { id?: unknown } | null } | null)?.user?.id ?? null,
+          () => null,
+        ),
       }),
       (requestError: unknown) => ({ error: String(requestError) }),
     );
