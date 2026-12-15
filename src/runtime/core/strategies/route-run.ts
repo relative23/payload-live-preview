@@ -153,9 +153,10 @@ async function runRoute(
         deps.log('route', code, detail);
       },
       // Only while this refresh is the one in flight: one that settled, was
-      // replaced or ended with the page clears or replaces the controller.
+      // replaced or ended with the page clears or replaces the controller, and
+      // one being aborted, whose listeners run first, says so on its signal.
       retryAfter: (delayMs) => {
-        if (state.routeController !== controller) return;
+        if (!lands() || state.routeController !== controller) return;
         armRouteRetry(run, transaction, data, strategy, delayMs, forSave);
       },
     });

@@ -218,7 +218,7 @@ newer revision now leaves it to run, and it runs for the revision current when
 the window closes, which the strategy's context then names. Any later refresh
 replaces it, a save's or an edit's, and a strategy that asks for its trailing
 run only after its refresh settled or was aborted (by a newer refresh, a
-navigation or a stop) is not run again.
+navigation or a stop), its abort listeners included, is not run again.
 
 With both changes the end of the sentence was shown in 12 of 12 runs with
 auto-binding and in 4 of 4 without it. Eight of those runs took two saves in

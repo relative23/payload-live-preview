@@ -269,7 +269,7 @@ export default defineConfig({
 
 Under a strict CSP the asset is a same-origin script with an `integrity` attribute and needs no `'unsafe-inline'`. The bootstrap is an inline `<script>` without a nonce, because a static build has no request to derive one from; its content is deterministic for a package version and configuration, so a `'sha256-…'` source expression covers it.
 
-**`'inline'`** bakes the runtime into every page at build time. It works without a second request, and every ordinary visitor downloads about 44 KiB gzip with the default inline script for a feature only an editor uses. It was the default until 3.0 (ADR 0007, row 33); name it to keep that delivery:
+**`'inline'`** bakes the runtime into every page at build time. It works without a second request, and every ordinary visitor downloads about 45 KiB gzip with the default inline script for a feature only an editor uses. It was the default until 3.0 (ADR 0007, row 33); name it to keep that delivery:
 
 ```ts
 livePreview({

@@ -3,6 +3,12 @@
 Chronological ledger of why each inline, package-entry, tree-shaking, and whole-file byte budget moved.
 Moved out of the TypeScript budget modules on 2026-12-02 (`v3.0.0-rc.6`) so contributors never hit ESLint's 600-line file cap when recording a new budget change.
 
+## 2026-12-15 (a refresh being aborted asks for no retry)
+
+- **Inline runtime (`scripts/bundle-budgets.ts`, `scripts/bundle-prelude-budgets.ts`):** `retryAfter` also refuses once its refresh's signal is aborted, which its abort listeners see while the refresh is still the one in flight (ADR 0018, addendum of 2026-12-15). Measured against the build of the commit before at the same commit time, with Node 24.22.3 first on the path (raw / gzip / brotli): default `+6 / +5 / −54` (`146_041 / 46_567 / 40_483`), route `+6 / +5 / −48`, fragments `+6 / +5 / +9`. Each budget moves by the measured difference; reserves unchanged. The docs' rounded figures follow the measurement: the default inline script is about 143 KiB raw and 45 KiB gzip, 48 to 50 KiB gzip with a prelude.
+- **Package entries (`scripts/entry-budgets.ts`):** raw and gzip by the measured difference (`+5` to `+11` raw, `+1` to `+13` gzip), `client.js` and `fragment.js` Brotli by theirs (`+40`, `−5`). The Brotli rows of the five adapter entries, `index.js` and the archive were set to the top of 17 builds at 17 commit times plus 120 B.
+- **Tree-shaking and whole files (`scripts/tree-shaking-budgets.ts`, `scripts/whole-file-budgets.ts`):** the four imports that carry the runtime by their gzip rise (`+3` to `+4`), the whole-file row of `initLivePreview` by `+5` raw; reserves kept.
+
 ## 2026-12-15 (any later route render replaces a held-back one, and a settled refresh asks for no retry)
 
 - **Inline runtime (`scripts/bundle-budgets.ts`, `scripts/bundle-prelude-budgets.ts`):** every route refresh that starts clears a trailing run a window still holds back, through one helper that the trailing run's own arming uses too, and `retryAfter` arms only while its refresh is the one in flight (ADR 0018, addendum of 2026-12-15). Measured against the build of the commit before at the same commit time, with Node 24.22.3 first on the path (raw / gzip / brotli): default `−3 / +3 / +12` (`146_035 / 46_562 / 40_537`), route `−3 / +2 / −26`, fragments `−3 / +11 / −3`. Each budget moves by the measured difference; reserves unchanged.

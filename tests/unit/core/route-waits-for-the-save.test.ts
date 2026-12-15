@@ -289,6 +289,31 @@ describe("routeStrategy: 'after-save'", () => {
     runtime.destroy();
   });
 
+  it('ignores a retry a strategy asks for while its refresh is being aborted', async () => {
+    const asked: number[] = [];
+    const route: RouteStrategy = {
+      plan: () => false,
+      refresh: (context) => {
+        asked.push(context.revision);
+        // The save's render asks to be run again from its abort listener.
+        if (asked.length === 1) {
+          context.signal.addEventListener('abort', () => context.retryAfter?.(1));
+        }
+        return new Promise<'partial'>(() => {});
+      },
+    };
+    const runtime = start(route, true);
+    await type('a');
+    await save();
+    await type('b');
+    // The next save's render replaces the first one, which hears of it on its signal.
+    await save();
+    expect(asked).toHaveLength(2);
+    await vi.advanceTimersByTimeAsync(100);
+    expect(asked).toHaveLength(2);
+    runtime.destroy();
+  });
+
   it('lets the render of a newer edit replace a save’s render its window still holds back', async () => {
     const asked: number[] = [];
     const route: RouteStrategy = {

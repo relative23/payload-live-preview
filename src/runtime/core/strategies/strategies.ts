@@ -141,7 +141,8 @@ export interface RouteContext {
    * asked is still the current one. A render a save asked for is the exception:
    * it shows what the server saved, so it runs when the window closes, with the
    * revision current then, unless a later refresh replaced it. A request made
-   * after the refresh settled or `signal` was aborted is ignored.
+   * after the refresh settled or once `signal` is aborted, from its abort
+   * listeners too, is ignored.
    */
   readonly retryAfter?: (delayMs: number) => void;
 }
