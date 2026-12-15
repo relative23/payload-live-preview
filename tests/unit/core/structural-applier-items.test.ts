@@ -39,6 +39,39 @@ describe('applyStructuralPatches — item diffs', () => {
     });
     expect([...ul.children].map((el) => el.textContent)).toEqual(['a', 'c']);
   });
+  it('leaves the items after a removed one where they are', () => {
+    const items = [
+      { id: 1, label: 'a' },
+      { id: 2, label: 'b' },
+      { id: 3, label: 'c' },
+      { id: 4, label: 'd' },
+    ];
+    const ul = makeList('<li>{{label}}</li>', items);
+    const [first, second, third, fourth] = [...ul.children];
+    const next = [items[1]!, items[3]!];
+    const observer = new MutationObserver(() => undefined);
+    observer.observe(ul, { childList: true });
+
+    applyStructuralPatches({
+      store,
+      template: '<li>{{label}}</li>',
+      container: ul,
+      patches: diffArray(items, next),
+      nextItems: next,
+    });
+
+    // A move is a removal and an insertion, which reloads a frame inside the item.
+    const records = observer.takeRecords();
+    observer.disconnect();
+    expect(records.flatMap((record) => [...record.addedNodes])).toHaveLength(0);
+    const removed = records.flatMap((record) => [...record.removedNodes]);
+    expect(removed).toHaveLength(2);
+    expect(removed[0]).toBe(first);
+    expect(removed[1]).toBe(third);
+    expect(ul.children).toHaveLength(2);
+    expect(ul.children[0]).toBe(second);
+    expect(ul.children[1]).toBe(fourth);
+  });
   it('moves an item using its id-based key', () => {
     const items = [
       { id: 1, label: 'a' },
@@ -61,7 +94,7 @@ describe('applyStructuralPatches — item diffs', () => {
     // that the DOM was not rebuilt.
     expect(ul.children[0]).toBe(original);
   });
-  it('removes unclaimed SSR children after placing keyed items in final order', () => {
+  it('removes unclaimed SSR children and places keyed items in final order', () => {
     const items = [
       { id: 'a', label: 'a' },
       { id: 'b', label: 'b' },
