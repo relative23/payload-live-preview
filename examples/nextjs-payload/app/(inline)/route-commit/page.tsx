@@ -7,8 +7,10 @@
  * children as the editor types, so a refresh that brings a saved value of
  * another shape would have React remove nodes that are no longer there; the
  * `key`, a fingerprint of the saved value, makes React replace the element
- * instead (docs/nextjs.md, "Rich text React renders itself"). The spec moves
- * the saved value on with a cookie, as a save would.
+ * instead (docs/nextjs.md, "Rich text React renders itself"). The tags are a
+ * list React renders, which the runtime rebuilds from its template when the
+ * editor takes a tag out: the same holds for them ("A list React renders
+ * itself"). The spec moves the saved values on with cookies, as a save would.
  */
 
 import { randomUUID } from 'node:crypto';
@@ -23,6 +25,11 @@ const SAVED_BODIES: Readonly<Record<string, readonly string[]>> = {
   second: ['Saved after the edit'],
 };
 
+const SAVED_TAGS: Readonly<Record<string, readonly string[]>> = {
+  first: ['astro', 'payload', 'live-preview'],
+  second: ['payload', 'live-preview'],
+};
+
 /** FNV-1a over the serialized value: it changes exactly when the saved value does. */
 function fingerprint(value: unknown): string {
   const text = JSON.stringify(value) ?? '';
@@ -35,9 +42,13 @@ function fingerprint(value: unknown): string {
 }
 
 export default async function RouteCommitPage(): Promise<ReactNode> {
-  const stored = (await cookies()).get('route-commit-saved-body')?.value;
+  const jar = await cookies();
+  const stored = jar.get('route-commit-saved-body')?.value;
   const body =
     (stored === undefined ? undefined : SAVED_BODIES[stored]) ?? SAVED_BODIES['first'] ?? [];
+  const storedTags = jar.get('route-commit-saved-tags')?.value;
+  const tags =
+    (storedTags === undefined ? undefined : SAVED_TAGS[storedTags]) ?? SAVED_TAGS['first'] ?? [];
   return (
     <article className="grid">
       <LivePreviewNavigation />
@@ -53,6 +64,17 @@ export default async function RouteCommitPage(): Promise<ReactNode> {
           <p key={text}>{text}</p>
         ))}
       </div>
+      <ul
+        key={fingerprint(tags)}
+        data-payload-field="tags"
+        data-payload-type="array"
+        data-payload-array-template="<li>{{value}}</li>"
+        data-testid="tags"
+      >
+        {tags.map((tag) => (
+          <li key={tag}>{tag}</li>
+        ))}
+      </ul>
       <p>
         The admin's <code>showExtra</code> field is intentionally unbound so one edit asks the route
         strategy for a native App Router refresh.

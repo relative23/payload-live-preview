@@ -22,7 +22,7 @@
   "totals": {
     "files": 557,
     "suites": 1078,
-    "tests": 4980,
+    "tests": 4981,
     "benchmarks": 13
   },
   "groups": {
@@ -41,7 +41,7 @@
     "e2e": {
       "files": 65,
       "suites": 62,
-      "tests": 275,
+      "tests": 276,
       "benchmarks": 0
     },
     "integration": {
@@ -396,7 +396,7 @@
       "path": "tests/e2e/specs/nextjs-live-preview.spec.ts",
       "group": "e2e",
       "suites": 4,
-      "tests": 10,
+      "tests": 11,
       "benchmarks": 0
     },
     {
