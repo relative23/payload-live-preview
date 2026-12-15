@@ -66,6 +66,10 @@ export function refreshAfterSave(run: RouteRun): void {
   // markup asks for no other, or a first message and a navigation's replay,
   // which no refresh of their own marked, would wait for the next save again.
   current.routeRefreshed = true;
+  // It shows the newer save, so it replaces a render an earlier save's window
+  // still holds back; if the window refuses it too, it arms its own.
+  if (state.routeRetry !== null) clearTimeout(state.routeRetry);
+  state.routeRetry = null;
   runRoute(run, current, current.renderData, route, true).catch((error: unknown) => {
     routeFailed(run, error);
   });
@@ -143,8 +147,9 @@ async function runRoute(
       log: (code, detail) => {
         deps.log('route', code, detail);
       },
+      // A request made once this refresh was replaced, or the page left, is not this page's to run.
       retryAfter: (delayMs) => {
-        armRouteRetry(run, transaction, data, strategy, delayMs, forSave);
+        if (lands()) armRouteRetry(run, transaction, data, strategy, delayMs, forSave);
       },
     });
   } catch (error) {

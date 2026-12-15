@@ -49,10 +49,11 @@ export const TREE_SHAKING_FIXTURES: readonly Fixture[] = [
     // 2026-12-14, siblings without a key pair in order: +613 B gzip; reserve kept.
     // 2026-12-15, a save after an unbound edit renders the route once more: +64 B gzip; reserve kept.
     // 2026-12-15, a save's held-back render runs for the current revision: +15 B gzip; reserve kept.
+    // 2026-12-15, a later save's render replaces a held-back one, and a late retry is ignored: +15 B gzip; reserve kept.
     from: 'payload-live-preview',
     symbol: 'initLivePreview',
     use: 'export const out = initLivePreview({});',
-    gzip: 57_087,
+    gzip: 57_102,
     why: 'the client with its built-in renderers from the root barrel, on par with payload-live-preview/client',
   },
   {
@@ -69,10 +70,11 @@ export const TREE_SHAKING_FIXTURES: readonly Fixture[] = [
     // 2026-12-14, siblings without a key pair in order: +1165 B gzip; reserve kept.
     // 2026-12-15, a save after an unbound edit renders the route once more: +77 B gzip; reserve kept.
     // 2026-12-15, a save's held-back render runs for the current revision: +7 B gzip; reserve kept.
+    // 2026-12-15, a later save's render replaces a held-back one, and a late retry is ignored: +21 B gzip; reserve kept.
     from: 'payload-live-preview',
     symbol: 'generateInlineScript',
     use: 'export const out = generateInlineScript({});',
-    gzip: 59_409,
+    gzip: 59_430,
     why: 'the generator carries the inline runtime source and nothing of the client',
   },
   {
@@ -89,10 +91,11 @@ export const TREE_SHAKING_FIXTURES: readonly Fixture[] = [
     // 2026-12-14, siblings without a key pair in order: +620 B gzip; reserve kept.
     // 2026-12-15, a save after an unbound edit renders the route once more: +63 B gzip; reserve kept.
     // 2026-12-15, a save's held-back render runs for the current revision: +18 B gzip; reserve kept.
+    // 2026-12-15, a later save's render replaces a held-back one, and a late retry is ignored: +13 B gzip; reserve kept.
     from: 'payload-live-preview/client',
     symbol: 'initLivePreview',
     use: 'export const out = initLivePreview({});',
-    gzip: 57_096,
+    gzip: 57_109,
     why: 'the client from the browser entry: the same code, the same size',
   },
   {
@@ -125,10 +128,11 @@ export const TREE_SHAKING_FIXTURES: readonly Fixture[] = [
     // 2026-12-14, siblings without a key pair in order: +1157 B gzip; reserve kept.
     // 2026-12-15, a save after an unbound edit renders the route once more: +72 B gzip; reserve kept.
     // 2026-12-15, a save's held-back render runs for the current revision: +17 B gzip; reserve kept.
+    // 2026-12-15, a later save's render replaces a held-back one, and a late retry is ignored: +19 B gzip; reserve kept.
     from: 'payload-live-preview/nextjs',
     symbol: 'createLivePreviewMiddleware',
     use: 'export const out = createLivePreviewMiddleware({});',
-    gzip: 65_703,
+    gzip: 65_722,
     why: 'the Next.js middleware without the fragment endpoint: ~2.4 KB gzip less than the whole entry, so a project that registers no fragment ships none of it. It does carry the bootstrap source, because delivery is decided where the script body is built',
   },
   {

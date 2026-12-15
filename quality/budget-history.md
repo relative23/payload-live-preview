@@ -3,6 +3,12 @@
 Chronological ledger of why each inline, package-entry, tree-shaking, and whole-file byte budget moved.
 Moved out of the TypeScript budget modules on 2026-12-02 (`v3.0.0-rc.6`) so contributors never hit ESLint's 600-line file cap when recording a new budget change.
 
+## 2026-12-15 (a later save's render replaces a held-back one, and a late retry is ignored)
+
+- **Inline runtime (`scripts/bundle-budgets.ts`, `scripts/bundle-prelude-budgets.ts`):** a save's render clears a trailing run an earlier save's window still holds back, and `retryAfter` arms nothing once its refresh was aborted (ADR 0018, addendum of 2026-12-15). Measured against the build of the commit before at the same commit time, with Node 24.22.3 first on the path (raw / gzip / brotli): default `+70 / +22 / +47` (`146_038 / 46_559 / 40_525`), route `+70 / +19 / +79`, fragments `+70 / +20 / +25`. Each budget moves by the measured difference; reserves unchanged.
+- **Package entries (`scripts/entry-budgets.ts`):** raw and gzip by the measured rise (`+70` / `+7` to `+24` for the adapter entries, `+70` / `+16` for `client.js`, `+140` / `+32` for `index.js`, `+140` / `+29` for the archive). `client.js` keeps its Brotli budget: its size moves by up to 86 B between two builds of the same code whose comments differ, because the chunk names it imports hash the source maps. The Brotli rows of the five adapter entries, `index.js` and the archive were set to the top of 17 builds at 17 commit times plus 120 B, and their gzip rows to the top plus 8 B where that was higher (`adapters/sveltekit/index.js`).
+- **Tree-shaking and whole files (`scripts/tree-shaking-budgets.ts`, `scripts/whole-file-budgets.ts`):** the four imports that carry the runtime by their gzip rise (`+13` to `+21`), the whole-file row of `initLivePreview` by `+70` raw; reserves kept.
+
 ## 2026-12-15 (a save's held-back render runs for the current revision)
 
 - **Inline runtime (`scripts/bundle-budgets.ts`, `scripts/bundle-prelude-budgets.ts`):** a save's route render that the strategy's window held back now runs for the revision current when the window closes, so a custom strategy sees that revision in its context (ADR 0018, addendum of 2026-12-15). Measured against the build of the commit before at the same commit time, with Node 24.22.3 first on the path (raw / gzip / brotli): default `+23 / +11 / +7` (`145_968 / 46_537 / 40_478`), route `+23 / +14 / +12`, fragments `+23 / +12 / −4`. Each budget moves by the measured difference; reserves unchanged.

@@ -75,7 +75,8 @@ export const WHOLE_FILE_ROWS: readonly WholeFileRow[] = [
     // 2026-12-14, siblings without a key pair in order: +1177 B; reserve kept.
     // 2026-12-15, a save after an unbound edit renders the route once more: +234 B; reserve kept.
     // 2026-12-15, a save's held-back render runs for the current revision: +25 B; reserve kept.
-    raw: 177_884,
+    // 2026-12-15, a later save's render replaces a held-back one, and a late retry is ignored: +70 B; reserve kept.
+    raw: 177_954,
     why: 'the client with its renderers: what it needs, and not what the entry exports beside it',
   },
 ];

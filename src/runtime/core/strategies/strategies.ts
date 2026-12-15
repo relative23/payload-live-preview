@@ -140,7 +140,8 @@ export interface RouteContext {
    * The runtime runs at most one such request, and only while the revision that
    * asked is still the current one. A render a save asked for is the exception:
    * it shows what the server saved, so it runs when the window closes, with the
-   * revision current then.
+   * revision current then, unless a later save's render replaced it. A request
+   * made after `signal` was aborted is ignored.
    */
   readonly retryAfter?: (delayMs: number) => void;
 }

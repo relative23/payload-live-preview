@@ -41,6 +41,8 @@
 // measured 145_945 raw / 46_526 gzip / 40_471 brotli (+257 / +66 / −69); reserves unchanged.
 // 2026-12-15 (a save's held-back render runs for the current revision):
 // measured 145_968 raw / 46_537 gzip / 40_478 brotli (+23 / +11 / +7); reserves unchanged.
-export const INLINE_BUDGET = { raw: 145_988, gzip: 46_562, brotli: 40_581 } as const;
+// 2026-12-15 (a later save's render replaces a held-back one, and a late retry is ignored):
+// measured 146_038 raw / 46_559 gzip / 40_525 brotli (+70 / +22 / +47); reserves unchanged.
+export const INLINE_BUDGET = { raw: 146_058, gzip: 46_584, brotli: 40_628 } as const;
 
 export { INLINE_FRAGMENT_BUDGET, INLINE_ROUTE_BUDGET } from './bundle-prelude-budgets';

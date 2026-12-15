@@ -210,6 +210,61 @@ describe("routeStrategy: 'after-save'", () => {
     runtime.destroy();
   });
 
+  it('lets the render of a later save replace a save’s render its window still holds back', async () => {
+    const asked: number[] = [];
+    const route: RouteStrategy = {
+      plan: () => false,
+      refresh: (context) => {
+        asked.push(context.revision);
+        if (asked.length > 1) return new Promise<'partial'>(() => {});
+        context.retryAfter?.(1_000);
+        return Promise.resolve('refused');
+      },
+    };
+    const runtime = start(route, true);
+    await type('a');
+    await save();
+    fireMessage({ type: 'payload-live-preview', data: { title: 'Title', subtitle: 'b' } });
+    await vi.advanceTimersByTimeAsync(50);
+    // The later save's render is still running when the earlier one's window closes.
+    await save();
+    expect(asked).toHaveLength(2);
+    await vi.advanceTimersByTimeAsync(1_000);
+    expect(asked).toHaveLength(2);
+    runtime.destroy();
+  });
+
+  it('ignores a retry a strategy asks for after the page navigated away from its render', async () => {
+    let decide = (): void => {};
+    const asked: number[] = [];
+    const route: RouteStrategy = {
+      plan: () => false,
+      refresh: (context) => {
+        asked.push(context.revision);
+        if (asked.length > 1) return Promise.resolve('partial');
+        return new Promise<'refused'>((resolve) => {
+          decide = () => {
+            context.retryAfter?.(1_000);
+            resolve('refused');
+          };
+        });
+      },
+    };
+    const runtime = start(route, true);
+    await type('a');
+    await save();
+    expect(asked).toHaveLength(1);
+    runtime.navigationCommit();
+    await vi.advanceTimersByTimeAsync(50);
+    fireMessage({ type: 'payload-live-preview', data: { title: 'Title', subtitle: 'b' } });
+    await vi.advanceTimersByTimeAsync(50);
+    // The strategy decides only now, on the next page, and asks to be run again.
+    decide();
+    await vi.advanceTimersByTimeAsync(1_200);
+    expect(asked).toHaveLength(1);
+    runtime.destroy();
+  });
+
   it('drops a save’s render its window held back when the page navigates before the window closes', async () => {
     const route = pacedRoute(1_000);
     const runtime = start(route, true);

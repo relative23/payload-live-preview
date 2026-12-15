@@ -39,7 +39,9 @@
 // measured 161_132 raw / 51_451 gzip / 44_547 brotli (+257 / +71 / +35); reserves unchanged.
 // 2026-12-15 (a save's held-back render runs for the current revision):
 // measured 161_155 raw / 51_463 gzip / 44_543 brotli (+23 / +12 / −4); reserves unchanged.
-export const INLINE_FRAGMENT_BUDGET = { raw: 161_197, gzip: 51_501, brotli: 44_717 } as const;
+// 2026-12-15 (a later save's render replaces a held-back one, and a late retry is ignored):
+// measured 161_225 raw / 51_483 gzip / 44_568 brotli (+70 / +20 / +25); reserves unchanged.
+export const INLINE_FRAGMENT_BUDGET = { raw: 161_267, gzip: 51_521, brotli: 44_742 } as const;
 
 /**
  * The inline script with the route prelude and no fragment endpoint: the
@@ -77,4 +79,6 @@ export const INLINE_FRAGMENT_BUDGET = { raw: 161_197, gzip: 51_501, brotli: 44_7
 // measured 155_559 raw / 49_564 gzip / 42_864 brotli (+257 / +63 / +15); reserves unchanged.
 // 2026-12-15 (a save's held-back render runs for the current revision):
 // measured 155_582 raw / 49_578 gzip / 42_876 brotli (+23 / +14 / +12); reserves unchanged.
-export const INLINE_ROUTE_BUDGET = { raw: 155_609, gzip: 49_603, brotli: 43_000 } as const;
+// 2026-12-15 (a later save's render replaces a held-back one, and a late retry is ignored):
+// measured 155_652 raw / 49_597 gzip / 42_955 brotli (+70 / +19 / +79); reserves unchanged.
+export const INLINE_ROUTE_BUDGET = { raw: 155_679, gzip: 49_622, brotli: 43_079 } as const;
