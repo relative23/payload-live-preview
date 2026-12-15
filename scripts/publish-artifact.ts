@@ -360,9 +360,9 @@ function ensureChangesetsTag(version: string, expectedCommit: string): void {
     if (existing.stdout.trim() !== expectedCommit) {
       throw new Error(`${tag} already points to a different commit`);
     }
-    // changesets/action v1 recognizes this stable Changesets output contract,
-    // then pushes the tag and creates/reconciles the GitHub Release.
-    console.log(`New tag: ${tag}`);
+    // A retried publish finds the tag it made before; the job's next step,
+    // scripts/github-release.ts, pushes it and creates or reconciles the Release.
+    console.log(`Release tag ${tag} is at the certified commit`);
     return;
   }
 
@@ -370,7 +370,7 @@ function ensureChangesetsTag(version: string, expectedCommit: string): void {
     process.platform === 'win32'
       ? resolve(ROOT, 'node_modules/.bin/changeset.cmd')
       : resolve(ROOT, 'node_modules/.bin/changeset'),
-    ['tag'],
+    ['git-tag'],
     ROOT,
     releaseTaggerEnvironment(sanitizeNpmScriptEnvironment(process.env), repositoryHasIdentity(run)),
   );
@@ -385,7 +385,7 @@ function ensureChangesetsTag(version: string, expectedCommit: string): void {
         'it reports the tag before git answers, so a refused `git tag` reads as success',
     );
   }
-  if (!changeset.stdout.includes('New tag:')) console.log(`New tag: ${tag}`);
+  console.log(`Release tag ${tag} is at the certified commit`);
 }
 
 async function main(): Promise<void> {

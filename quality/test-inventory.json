@@ -20,8 +20,8 @@
     "vitest.stryker.config.ts"
   ],
   "totals": {
-    "files": 557,
-    "suites": 1078,
+    "files": 558,
+    "suites": 1079,
     "tests": 4987,
     "benchmarks": 13
   },
@@ -63,8 +63,8 @@
       "benchmarks": 0
     },
     "unit": {
-      "files": 452,
-      "suites": 966,
+      "files": 453,
+      "suites": 967,
       "tests": 4553,
       "benchmarks": 0
     }
@@ -3630,7 +3630,14 @@
       "path": "tests/unit/quality/workflow-contracts.test.ts",
       "group": "unit",
       "suites": 1,
-      "tests": 10,
+      "tests": 7,
+      "benchmarks": 0
+    },
+    {
+      "path": "tests/unit/quality/workflow-hygiene.test.ts",
+      "group": "unit",
+      "suites": 1,
+      "tests": 3,
       "benchmarks": 0
     },
     {

@@ -105,10 +105,13 @@ jobs:
       contents: write
       pull-requests: write
     steps:
+      # The action commits the Version PR through the GitHub API with its own token,
+      # so the checkout keeps none for `npm ci` or the version script to read.
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           ref: ${{ needs.gate.outputs.tested_sha }}
           fetch-depth: 0
+          persist-credentials: false
 
       - name: Verify tested commit
         env:
@@ -131,13 +134,12 @@ jobs:
       # the action resets the tree to github.sha first: a step before it lost every tracked
       # change it made.
       - name: Create Version PR
-        uses: changesets/action@a45c4d594aa4e2c509dc14a9f2b3b67ba3780d0d # v1
+        uses: changesets/action@8e7ff653316c02f4d48119ea3c54515d9625d65a # v2.2.0
         with:
-          version: npm run version:release
-          commit: 'chore: release'
-          title: 'chore: release'
+          version-script: npm run version:release
+          commit-message: 'chore: release'
+          pr-title: 'chore: release'
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GH_TOKEN: ${{ github.token }}
           PLP_CI_RUN_ID: ${{ needs.gate.outputs.run_id }}
 

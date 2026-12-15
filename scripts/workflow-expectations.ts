@@ -87,7 +87,10 @@ const RELEASE: WorkflowSpec = {
       needs: ['gate'],
       permissions: { actions: 'read', contents: 'write', 'pull-requests': 'write' },
       steps: [
-        { uses: 'actions/checkout', with: { ref: TESTED_SHA, 'fetch-depth': '0' } },
+        {
+          uses: 'actions/checkout',
+          with: { ref: TESTED_SHA, 'fetch-depth': '0', 'persist-credentials': 'false' },
+        },
         testedCommit(TESTED_SHA),
         SETUP_NODE,
         NPM_VERSION,
@@ -96,7 +99,14 @@ const RELEASE: WorkflowSpec = {
         // action resets the tree before it runs, so a step before it loses what it wrote.
         {
           uses: 'changesets/action',
-          with: { version: 'npm run version:release' },
+          // Only these inputs: the action's default token and its API commit, no
+          // personal token and no push through the checkout's Git.
+          with: {
+            'version-script': 'npm run version:release',
+            'commit-message': 'chore: release',
+            'pr-title': 'chore: release',
+          },
+          withOnly: true,
           env: {
             GH_TOKEN: '${{ github.token }}',
             PLP_CI_RUN_ID: '${{ needs.gate.outputs.run_id }}',

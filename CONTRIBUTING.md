@@ -216,8 +216,8 @@ Nothing is published from a laptop. From a merge to npm:
    `passed`). The third builds the runtime and sets the byte counts in the docs
    that carry it (`scripts/docs-contracts.ts --set-runtime-sizes`): the runtime
    carries the version, so a version of another length moves them, and
-   `npm run check` holds the docs to them. The action opens or updates the PR
-   titled `chore: release` with all of it. Review the CHANGELOG entry and merge
+   `npm run check` holds the docs to them. The action commits all of it through
+   the GitHub API and opens or updates the PR titled `chore: release`. Review the CHANGELOG entry and merge
    it; that merge is the push that publishes.
 4. Publish: the workflow downloads the exact CI artifact, reruns the package
    gate on it, publishes those bytes with provenance (`npm run release`),
