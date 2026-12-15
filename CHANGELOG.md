@@ -1,5 +1,12 @@
 # payload-live-preview
 
+## 3.0.2
+
+### Patch Changes
+
+- 125f61c: With `routeStrategy: 'after-save'` or `true`, an edit that reached the admin's form while Payload was saving now reaches the preview. Payload saves what the form holds when the save starts, and saves again for what came in meanwhile, which happens most often at the end of a sentence typed into a rich-text field. The route rendered the first save, and the second save rendered nothing, so the preview kept the older text until the next edit. The save after a save with an unbound edit before it now renders the route once more. A render that a save asks for and that the route strategy's one-second window holds back now also runs when the window closes, even where a newer revision came in the meantime, and runs for that revision unless a later render of the route replaced it. Before, it waited for a save that had already been reported.
+- 125f61c: An array item that is removed no longer moves the items after it. The applier that commits an array update placed the items in their new order first and removed what was left over afterwards, so every item after a removed one was taken out of the page and put back: a frame inside it loaded again, an animation started over and a custom element ran its callbacks. An item without a value in the new array is now removed first, and the items after it stay where they are. Items that change their order are still moved.
+
 ## 3.0.1
 
 ### Patch Changes
