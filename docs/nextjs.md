@@ -504,12 +504,13 @@ its `arrayTemplate`, and React still holds the items it rendered. A route
 refresh that brings a saved list of another length then has React remove an
 item that is no longer there: the frame throws the same `removeChild` error and
 Next.js shows its error page in place of the preview. Key the list by the saved
-value as well:
+value as well, and name the array type: an `arrayTemplate` alone does not pick
+the array renderer for a `<ul>`.
 
 ```tsx
 <ul
   key={fingerprint(page.highlights)}
-  {...bindings.bind('highlights', { arrayTemplate: '<li><h3>{{title}}</h3></li>' })}
+  {...bindings.bind('highlights', { type: 'array', arrayTemplate: '<li><h3>{{title}}</h3></li>' })}
 >
   {page.highlights?.map((row) => (
     <li key={row.id}>
