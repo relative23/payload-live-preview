@@ -192,7 +192,8 @@ The way:
    `latest`, after it on `legacy`. If a 1.x release ever reaches `latest`, the
    repair is `npm dist-tag add payload-live-preview@<2.x version> latest`.
    `release/1.x` keeps this rule in its own copy of `release-version.ts`;
-   `main` and `release/2.x` give an older major `legacy-<major>` (§16).
+   `main` gives an older major `legacy-<major>`, and `release/2.x` does once its
+   own pull request for the rule (#362) is merged (§16).
 
 Done on 2026-09-11, the list this section named as missing:
 
@@ -259,7 +260,7 @@ Changesets on the maintenance branch use `baseBranch: "release/2.x"`. Run
 `npm run version` in the maintenance pull request, as for 1.x (§7); automatic
 Version PRs remain on `main` only. The dist-tag rule in §4 is unchanged: a 2.x
 fix takes `latest` as long as no stable 3.0.0 is published, and `legacy` after
-that. (Since 2026-12-15 it takes `legacy-2`, §16.)
+that. (With the rule of §16 on `release/2.x`, #362, it takes `legacy-2`.)
 
 ### 9. Nightly policy scope correction (2026-10-03)
 
