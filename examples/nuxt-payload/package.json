@@ -24,6 +24,7 @@
     "fsevents@2.3.3": false
   },
   "overrides": {
-    "simple-git": "4.0.2"
+    "simple-git": "4.0.2",
+    "tar": "8.1.0"
   }
 }
