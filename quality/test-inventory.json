@@ -22,7 +22,7 @@
   "totals": {
     "files": 557,
     "suites": 1078,
-    "tests": 4975,
+    "tests": 4976,
     "benchmarks": 13
   },
   "groups": {
@@ -65,7 +65,7 @@
     "unit": {
       "files": 452,
       "suites": 966,
-      "tests": 4542,
+      "tests": 4543,
       "benchmarks": 0
     }
   },
@@ -2188,7 +2188,7 @@
       "path": "tests/unit/core/structural-applier-items.test.ts",
       "group": "unit",
       "suites": 1,
-      "tests": 10,
+      "tests": 11,
       "benchmarks": 0
     },
     {
