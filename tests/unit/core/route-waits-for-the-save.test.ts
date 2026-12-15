@@ -184,6 +184,32 @@ describe("routeStrategy: 'after-save'", () => {
     runtime.destroy();
   });
 
+  it('runs a save’s render its window held back for the revision current when the window closes', async () => {
+    const asked: number[] = [];
+    const paced = pacedRoute(1_000);
+    const route: RouteStrategy = {
+      plan: paced.plan,
+      refresh: (context) => {
+        asked.push(context.revision);
+        return paced.refresh(context);
+      },
+    };
+    const runtime = start(route, true);
+    await type('a');
+    await save();
+    fireMessage({ type: 'payload-live-preview', data: { title: 'Title', subtitle: 'b' } });
+    await vi.advanceTimersByTimeAsync(50);
+    await save();
+    expect(paced.refused).toBe(1);
+    const heldBack = asked[asked.length - 1];
+    fireMessage({ type: 'payload-live-preview', data: { title: 'Saved title', subtitle: 'b' } });
+    await vi.advanceTimersByTimeAsync(1_050);
+    expect(paced.refreshes).toBe(2);
+    // The revision the window held back is no longer current: the render runs for the one that is.
+    expect(asked[asked.length - 1]).toBe(heldBack! + 1);
+    runtime.destroy();
+  });
+
   it('drops a save’s render its window held back when the page navigates before the window closes', async () => {
     const route = pacedRoute(1_000);
     const runtime = start(route, true);

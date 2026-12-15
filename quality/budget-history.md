@@ -3,6 +3,12 @@
 Chronological ledger of why each inline, package-entry, tree-shaking, and whole-file byte budget moved.
 Moved out of the TypeScript budget modules on 2026-12-02 (`v3.0.0-rc.6`) so contributors never hit ESLint's 600-line file cap when recording a new budget change.
 
+## 2026-12-15 (a save's held-back render runs for the current revision)
+
+- **Inline runtime (`scripts/bundle-budgets.ts`, `scripts/bundle-prelude-budgets.ts`):** a save's route render that the strategy's window held back now runs for the revision current when the window closes, so a custom strategy sees that revision in its context (ADR 0018, addendum of 2026-12-15). Measured against the build of the commit before at the same commit time, with Node 24.22.3 first on the path (raw / gzip / brotli): default `+23 / +11 / +7` (`145_968 / 46_537 / 40_478`), route `+23 / +14 / +12`, fragments `+23 / +12 / −4`. Each budget moves by the measured difference; reserves unchanged.
+- **Package entries (`scripts/entry-budgets.ts`):** raw and gzip by the measured rise (`+23` / `+11` to `+17` for the adapter entries, `+25` / `+11` for `client.js`, `+48` / `+28` for `index.js`, `+48` / `+26` for the archive). The Brotli rows of the five adapter entries, `index.js` and the archive were set to the top of 17 builds at 17 commit times plus 120 B.
+- **Tree-shaking and whole files (`scripts/tree-shaking-budgets.ts`, `scripts/whole-file-budgets.ts`):** the four imports that carry the runtime by their gzip rise (`+7` to `+18`), the whole-file row of `initLivePreview` by `+25` raw; reserves kept.
+
 ## 2026-12-15 (a save after an unbound edit renders the route once more)
 
 - **Inline runtime (`scripts/bundle-budgets.ts`, `scripts/bundle-prelude-budgets.ts`):** a save's route render now waits for one more save where an unbound edit came since the last save's render, because Payload saves an edit that reached its form during a save only in the next one; and a save's render held back by the strategy's one-second window still runs when a newer revision comes (ADR 0018, addendum of 2026-12-15). Measured against the build of the commit before at the same commit time (raw / gzip / brotli): default `+257 / +66 / −69` (`145_945 / 46_526 / 40_471`), route `+257 / +63 / +15` (`155_559 / 49_564 / 42_864`), fragments `+257 / +71 / +35` (`161_132 / 51_451 / 44_547`). Raw and gzip rise by the measured difference, Brotli by the rise where there is one; reserves unchanged.

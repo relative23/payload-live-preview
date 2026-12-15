@@ -50,25 +50,25 @@ import type { BundleBudget } from './bundle-measure';
 // `fragment.js`, `index.js` and the archive; the seven Brotli rows set again from nine builds at different times).
 // See `quality/budget-history.md`.
 export const ENTRY_BUDGETS: Readonly<Record<string, BundleBudget>> = {
-  'adapters/astro/index.js': { raw: 238_873, gzip: 75_595, brotli: 63_234 },
-  'adapters/astro/middleware-entry.js': { raw: 212_425, gzip: 66_964, brotli: 56_074 },
+  'adapters/astro/index.js': { raw: 238_896, gzip: 75_609, brotli: 63_270 },
+  'adapters/astro/middleware-entry.js': { raw: 212_448, gzip: 66_981, brotli: 56_107 },
   'adapters/nextjs/client.js': { raw: 2_426, gzip: 1_069, brotli: 1_045 },
-  'adapters/nextjs/index.js': { raw: 230_483, gzip: 73_214, brotli: 61_027 },
+  'adapters/nextjs/index.js': { raw: 230_506, gzip: 73_230, brotli: 61_050 },
   'adapters/nuxt/client.js': { raw: 1_867, gzip: 847, brotli: 856 },
-  'adapters/nuxt/index.js': { raw: 234_908, gzip: 74_605, brotli: 62_215 },
+  'adapters/nuxt/index.js': { raw: 234_931, gzip: 74_616, brotli: 62_233 },
   'adapters/nuxt/module.js': { raw: 5_515, gzip: 2_249, brotli: 2_132 },
   'adapters/react/index.js': { raw: 22_095, gzip: 7_420, brotli: 6_765 },
   'adapters/sveltekit/client.js': { raw: 1_678, gzip: 795, brotli: 803 },
-  'adapters/sveltekit/index.js': { raw: 233_558, gzip: 74_089, brotli: 61_801 },
+  'adapters/sveltekit/index.js': { raw: 233_581, gzip: 74_101, brotli: 61_800 },
   'adapters/vue/index.js': { raw: 20_640, gzip: 7_038, brotli: 6_395 },
   'annotate.js': { raw: 7_590, gzip: 3_400, brotli: 3_045 },
-  'client.js': { raw: 197_174, gzip: 63_072, brotli: 53_729 },
+  'client.js': { raw: 197_199, gzip: 63_083, brotli: 53_727 },
   'codegen-astro.js': { raw: 13_902, gzip: 4_840, brotli: 4_443 },
   'codegen-cli.js': { raw: 26_085, gzip: 9_135, brotli: 8_300 },
   'codegen.js': { raw: 12_390, gzip: 4_204, brotli: 3_881 },
   'doctor-cli.js': { raw: 84_621, gzip: 28_394, brotli: 24_987 },
   'fragment.js': { raw: 39_277, gzip: 13_990, brotli: 12_566 },
-  'index.js': { raw: 405_703, gzip: 128_050, brotli: 84_605 },
+  'index.js': { raw: 405_751, gzip: 128_078, brotli: 84_623 },
   'lexical.js': { raw: 21_940, gzip: 7_545, brotli: 6_890 },
   'plugin.js': { raw: 2_330, gzip: 1_081, brotli: 972 },
   'server.js': { raw: 19_334, gzip: 6_927, brotli: 6_294 },
@@ -76,7 +76,7 @@ export const ENTRY_BUDGETS: Readonly<Record<string, BundleBudget>> = {
 
 /** Every JavaScript file under `dist/` once, each measured by itself and the sizes added: what the archive carries. */
 export const ALL_JAVASCRIPT_BUDGET: BundleBudget = {
-  raw: 586_812,
-  gzip: 211_357,
-  brotli: 183_536,
+  raw: 586_860,
+  gzip: 211_383,
+  brotli: 183_570,
 };

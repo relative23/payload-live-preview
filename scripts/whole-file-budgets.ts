@@ -74,7 +74,8 @@ export const WHOLE_FILE_ROWS: readonly WholeFileRow[] = [
     // 2026-12-06, a walk keeps its count when a member read compares: +39 B; reserve kept.
     // 2026-12-14, siblings without a key pair in order: +1177 B; reserve kept.
     // 2026-12-15, a save after an unbound edit renders the route once more: +234 B; reserve kept.
-    raw: 177_859,
+    // 2026-12-15, a save's held-back render runs for the current revision: +25 B; reserve kept.
+    raw: 177_884,
     why: 'the client with its renderers: what it needs, and not what the entry exports beside it',
   },
 ];

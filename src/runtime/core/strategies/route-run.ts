@@ -99,9 +99,10 @@ function armRouteRetry(
   state.routeRetry = setTimeout(() => {
     state.routeRetry = null;
     // A save's render shows what the server saved, whichever revision is current
-    // now, and lands for that one; a stop or a navigation clears it first.
-    if (!forSave && !state.isCurrent(transaction)) return;
-    runRoute(run, transaction, data, strategy, forSave).catch((error: unknown) => {
+    // now, so it runs for that one; a stop or a navigation clears it first.
+    const target = forSave ? (state.activeUpdate ?? transaction) : transaction;
+    if (!state.isCurrent(target)) return;
+    runRoute(run, target, data, strategy, forSave).catch((error: unknown) => {
       routeFailed(run, error);
     });
   }, delayMs);
