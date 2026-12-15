@@ -22,7 +22,7 @@
   "totals": {
     "files": 557,
     "suites": 1078,
-    "tests": 4975,
+    "tests": 4987,
     "benchmarks": 13
   },
   "groups": {
@@ -41,7 +41,7 @@
     "e2e": {
       "files": 65,
       "suites": 62,
-      "tests": 275,
+      "tests": 276,
       "benchmarks": 0
     },
     "integration": {
@@ -65,7 +65,7 @@
     "unit": {
       "files": 452,
       "suites": 966,
-      "tests": 4542,
+      "tests": 4553,
       "benchmarks": 0
     }
   },
@@ -396,7 +396,7 @@
       "path": "tests/e2e/specs/nextjs-live-preview.spec.ts",
       "group": "e2e",
       "suites": 4,
-      "tests": 10,
+      "tests": 11,
       "benchmarks": 0
     },
     {
@@ -2146,7 +2146,7 @@
       "path": "tests/unit/core/route-waits-for-the-save.test.ts",
       "group": "unit",
       "suites": 1,
-      "tests": 8,
+      "tests": 18,
       "benchmarks": 0
     },
     {
@@ -2188,7 +2188,7 @@
       "path": "tests/unit/core/structural-applier-items.test.ts",
       "group": "unit",
       "suites": 1,
-      "tests": 10,
+      "tests": 11,
       "benchmarks": 0
     },
     {

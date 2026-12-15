@@ -124,8 +124,16 @@ function commitStructuralPlan(
   options: CommitOptions,
 ): boolean {
   const [container, entries, nextItems] = plan;
-  const claimed = new Set<Element>();
   let mutated = false;
+  // What no item pairs with goes before anything is placed, SSR children the
+  // first value did not carry included: placing first would move every item
+  // after a removed one, and a move reloads a frame inside it.
+  const paired = new Set(entries.map((entry) => entry[1]));
+  for (const child of Array.from(container.children)) {
+    if (paired.has(child)) continue;
+    child.remove();
+    mutated = true;
+  }
   // Placing a retained item is a remove-and-insert, which blurs whatever the
   // visitor had focused inside it; the morph does the same for a move it
   // makes and restores afterwards, so the commit does too.
@@ -180,13 +188,6 @@ function commitStructuralPlan(
       container.insertBefore(node, before);
       mutated = true;
     }
-    claimed.add(node);
-  }
-  // `nextItems` is the source of truth; this also drops SSR children the first value did not carry.
-  for (const child of Array.from(container.children)) {
-    if (claimed.has(child)) continue;
-    child.remove();
-    mutated = true;
   }
   restoreFocus(focus);
   const memory = getMemory(container, store);

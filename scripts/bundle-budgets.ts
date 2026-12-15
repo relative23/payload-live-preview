@@ -34,6 +34,19 @@
 // measured 144_505 raw / 45_946 gzip / 39_940 brotli (+41 / +27 / −42); reserves unchanged.
 // 2026-12-14 (siblings without a key pair in order):
 // measured 145_677 raw / 46_456 gzip / 40_477 brotli (+1178 / +516 / +451); reserves unchanged.
-export const INLINE_BUDGET = { raw: 145_697, gzip: 46_481, brotli: 40_511 } as const;
+// 2026-12-15 (an array item that goes moves no other): measured 145_688 raw / 46_460 gzip /
+// 40_540 brotli (+11 / +4 / +31 against the build of 3.0.1); the Brotli reserve set back to the
+// 34 B of 2026-12-14, of which the version string 3.0.1 had taken 32.
+// 2026-12-15 (a save after an unbound edit renders the route once more):
+// measured 145_945 raw / 46_526 gzip / 40_471 brotli (+257 / +66 / −69); reserves unchanged.
+// 2026-12-15 (a save's held-back render runs for the current revision):
+// measured 145_968 raw / 46_537 gzip / 40_478 brotli (+23 / +11 / +7); reserves unchanged.
+// 2026-12-15 (a later save's render replaces a held-back one, and a late retry is ignored):
+// measured 146_038 raw / 46_559 gzip / 40_525 brotli (+70 / +22 / +47); reserves unchanged.
+// 2026-12-15 (any later route render replaces a held-back one, and a settled refresh asks for no retry):
+// measured 146_035 raw / 46_562 gzip / 40_537 brotli (−3 / +3 / +12); reserves unchanged.
+// 2026-12-15 (a refresh being aborted asks for no retry):
+// measured 146_041 raw / 46_567 gzip / 40_483 brotli (+6 / +5 / −54); reserves unchanged.
+export const INLINE_BUDGET = { raw: 146_061, gzip: 46_592, brotli: 40_586 } as const;
 
 export { INLINE_FRAGMENT_BUDGET, INLINE_ROUTE_BUDGET } from './bundle-prelude-budgets';

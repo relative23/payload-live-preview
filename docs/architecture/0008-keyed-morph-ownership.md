@@ -348,7 +348,11 @@ move, so a reorder needs keys too.
 What has no pair is removed before anything is placed. A retained element then
 stays where it is in the tree when one before it goes. Until now the ones after
 it were moved, keyed items included, and a move reloads a frame, restarts an
-animation and runs a custom element's callbacks.
+animation and runs a custom element's callbacks. The applier that commits an array
+update follows the same order since 2026-12-15: an item no value of the new array
+pairs with is removed first, so the items after it stay where they are. Before, it
+placed the items in their order and removed what was left over afterwards, which
+moved every item after a removed one.
 
 An array item is edited the same way, and an element around the slot of a nested
 array can lose its pair there, where a template writes a field into its classes.

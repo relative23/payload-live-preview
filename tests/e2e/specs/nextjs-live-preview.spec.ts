@@ -200,6 +200,54 @@ test.describe('live preview (Next.js) — admin → iframe updates', () => {
     expect(failures.filter((text) => text.includes('removeChild'))).toEqual([]);
   });
 
+  test('keeps a list the runtime rebuilt working across an App Router refresh that changes the saved list', async ({
+    page,
+    context,
+  }) => {
+    const failures: string[] = [];
+    page.on('pageerror', (error) => failures.push(error.message));
+    page.on('console', (message) => {
+      if (message.type() === 'error') failures.push(message.text());
+    });
+    await page.goto(`${ADMIN_URL}?target=/route-commit`);
+    const frame = await waitForPreviewFrame(page, '/route-commit');
+    const generation = frame.getByTestId('server-generation');
+    const tags = frame.getByTestId('tags').locator('li');
+    await expect
+      .poll(() =>
+        frame.evaluate(
+          () =>
+            typeof (window as Window & { __livePreviewRouteRefresh?: unknown })
+              .__livePreviewRouteRefresh,
+        ),
+      )
+      .toBe('function');
+    await expect(tags).toHaveText(['astro', 'payload', 'live-preview']);
+    // The editor takes the first tag out: the runtime rebuilds the list React rendered.
+    await page.getByTestId('tags-input').fill('payload, live-preview');
+    await expect(tags).toHaveText(['payload', 'live-preview']);
+    const first = await generation.textContent();
+
+    // A save: the next server render has the two tags.
+    await context.addCookies([
+      {
+        name: 'route-commit-saved-tags',
+        value: 'second',
+        domain: new URL(NEXT_ORIGIN).hostname,
+        path: '/',
+      },
+    ]);
+    // An unbound field asks for the App Router's refresh.
+    await page.getByTestId('show-extra-input').check();
+    await expect(generation).not.toHaveText(first ?? '');
+    await expect(tags).toHaveText(['payload', 'live-preview']);
+
+    // The list React rendered again takes the next edit.
+    await page.getByTestId('tags-input').fill('payload, live-preview, next');
+    await expect(tags).toHaveText(['payload', 'live-preview', 'next']);
+    expect(failures.filter((text) => text.includes('removeChild'))).toEqual([]);
+  });
+
   test('locally reapplies one unchanged unsaved document after each committed App Router navigation', async ({
     page,
   }) => {

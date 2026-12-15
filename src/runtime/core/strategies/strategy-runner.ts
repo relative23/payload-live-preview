@@ -196,6 +196,7 @@ export class StrategyRunner {
     }
     deps.log('route', 'LP0807', `field "${first}" has no binding; refreshing the route`);
     state.escalatedCount += answered;
+    state.routeEditedSinceSave = true;
     return true;
   }
 

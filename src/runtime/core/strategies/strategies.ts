@@ -138,7 +138,12 @@ export interface RouteContext {
    * because it is rate-limiting itself uses this: the window is a rate limit
    * and not a filter, so what falls inside it still has to reach the preview.
    * The runtime runs at most one such request, and only while the revision that
-   * asked is still the current one.
+   * asked is still the current one. A render a save asked for is the exception:
+   * it shows what the server saved, so it runs when the window closes, with the
+   * revision current then, unless a later refresh replaced it. A request is
+   * taken until the runtime has the refresh's outcome, which includes a
+   * callback the strategy chained to the promise it returned, and ignored
+   * after that or once `signal` is aborted, from its abort listeners too.
    */
   readonly retryAfter?: (delayMs: number) => void;
 }

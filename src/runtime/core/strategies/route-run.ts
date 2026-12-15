@@ -80,6 +80,12 @@ function routeFailed(run: RouteRun, error: unknown): void {
   run.deps.log('route refresh failed:', error);
 }
 
+/** Clear the trailing run a window holds back, if there is one. */
+function dropRouteRetry(state: RuntimeState): void {
+  if (state.routeRetry !== null) clearTimeout(state.routeRetry);
+  state.routeRetry = null;
+}
+
 /**
  * The trailing run of a refused refresh: the strategy's window closes and the
  * request it held back runs, once. It cannot loop — a refresh re-renders the
@@ -94,11 +100,15 @@ function armRouteRetry(
   forSave: boolean,
 ): void {
   const { state } = run;
-  if (state.routeRetry !== null) clearTimeout(state.routeRetry);
+  dropRouteRetry(state);
+  state.routeRetryForSave = forSave;
   state.routeRetry = setTimeout(() => {
     state.routeRetry = null;
-    if (!state.isCurrent(transaction)) return;
-    runRoute(run, transaction, data, strategy, forSave).catch((error: unknown) => {
+    // A save's render shows what the server saved, whichever revision is current
+    // now, so it runs for that one; a stop or a navigation clears it first.
+    const target = forSave ? (state.activeUpdate ?? transaction) : transaction;
+    if (!state.isCurrent(target)) return;
+    runRoute(run, target, data, strategy, forSave).catch((error: unknown) => {
       routeFailed(run, error);
     });
   }, delayMs);
@@ -123,6 +133,9 @@ async function runRoute(
     state.display.shortfall(transaction, { kind: 'route-saved' });
     return;
   }
+  // It renders the server as it is now, so it replaces a trailing run a window
+  // still holds back; if the window refuses it too, it arms its own.
+  dropRouteRetry(state);
   const stats = state.routeStats;
   const controller = new AbortController();
   state.routeController?.abort();
@@ -139,7 +152,11 @@ async function runRoute(
       log: (code, detail) => {
         deps.log('route', code, detail);
       },
+      // Only while this refresh is the one in flight: one that settled, was
+      // replaced or ended with the page clears or replaces the controller, and
+      // one being aborted, whose listeners run first, says so on its signal.
       retryAfter: (delayMs) => {
+        if (!lands() || state.routeController !== controller) return;
         armRouteRetry(run, transaction, data, strategy, delayMs, forSave);
       },
     });
@@ -171,7 +188,11 @@ async function runRoute(
   if (outcome === 'refreshed' || outcome === 'partial') {
     stats.refreshes += 1;
     if (outcome === 'partial') stats.partial += 1;
-    state.routeAwaitsSave = outcome === 'partial' && !forSave;
+    // Payload saves what its form held when the save started and saves again
+    // for what came in meanwhile, and its event does not say which save it was:
+    // after an unbound edit, a save's render waits for one more (ADR 0018).
+    state.routeAwaitsSave = outcome === 'partial' && (!forSave || state.routeEditedSinceSave);
+    if (forSave) state.routeEditedSinceSave = false;
     // Route markup has no local application identities; every prior stamp is stale.
     state.resetAppliedIdentities();
     // The fresh markup carries no stamp: the guesses go back on before the

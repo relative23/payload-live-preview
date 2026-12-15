@@ -496,6 +496,39 @@ App Router refreshes. Without the key, Chromium, Firefox and WebKit each logged
 the `removeChild` error and the first refresh never landed; with it, both
 refreshes land in all three.
 
+### A list React renders itself
+
+A bound array whose items React renders is the same case. When the editor
+adds, removes or moves an item, the runtime rebuilds the list's children from
+its `arrayTemplate`, and React still holds the items it rendered. A route
+refresh that brings a saved list of another length then has React remove an
+item that is no longer there: the frame throws the same `removeChild` error and
+Next.js shows its error page in place of the preview. Key the list by the saved
+value as well, and name the array type: an `arrayTemplate` alone does not pick
+the array renderer for a `<ul>`.
+
+```tsx
+<ul
+  key={fingerprint(page.highlights)}
+  {...bindings.bind('highlights', { type: 'array', arrayTemplate: '<li><h3>{{title}}</h3></li>' })}
+>
+  {page.highlights?.map((row) => (
+    <li key={row.id}>
+      <h3>{row.title}</h3>
+    </li>
+  ))}
+</ul>
+```
+
+Such a refresh comes without an edit to an unbound field too: a page with a
+field it shows nowhere is rendered once more by the first save after it loaded,
+because the runtime cannot tell which save the page was rendered from. The
+example's `/route-commit` page renders its tags this way, and
+`tests/e2e/specs/nextjs-live-preview.spec.ts` takes a tag out before a refresh
+that changes the saved list. Without the key, Chromium logged the `removeChild`
+error and the page was gone after the refresh; with it, the list showed the
+saved tags and took the next edit.
+
 ## Point the Payload admin at this site
 
 The admin has to know which URL to show for each document. In the Payload project's `payload.config.ts`, the config plugin from `payload-live-preview/plugin` maps collections and globals to paths on this site and enables Live Preview for them. If Payload is a separate project, install `payload-live-preview` there too.

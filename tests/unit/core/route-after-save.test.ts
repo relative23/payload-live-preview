@@ -66,15 +66,17 @@ describe('a route render that could only show the saved document', () => {
     runtime.destroy();
   });
 
-  it('runs once per save that follows it, not on every later save', async () => {
+  it('runs for the save that follows it and the one after, not on every later save', async () => {
     const route = fakeRoute('partial');
     const runtime = start(route);
     await editUnbound('typed, not yet saved');
 
     await saved();
+    // The edit may have come while Payload saved: its next save holds it.
+    await saved();
     await saved();
 
-    expect(route.refreshes).toBe(2);
+    expect(route.refreshes).toBe(3);
     runtime.destroy();
   });
 
