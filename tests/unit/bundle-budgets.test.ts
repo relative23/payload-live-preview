@@ -65,10 +65,13 @@ describe('release bundle budgets', () => {
     // 2026-12-16 (2.5.2, a kept list keeps the visitor's state, and an element whose key changes is
     // replaced around its list): +55/+16/−44 default, +55/+21/+27 route, +55/+17/−73 fragments;
     // reserves unchanged.
-    expect(INLINE_BUDGET).toEqual({ raw: 155_790, gzip: 49_473, brotli: 43_510 });
+    // 2026-12-16 (2.5.2, a protected list keeps its own attributes, a rekeyed one is replaced, a moved
+    // list keeps the visitor's state): −59/+12/+8 default, −59/+13/+7 route, −59/+12/+30 fragments;
+    // reserves unchanged.
+    expect(INLINE_BUDGET).toEqual({ raw: 155_731, gzip: 49_485, brotli: 43_518 });
     expect(INLINE_LEAN_BUDGET).toEqual({ raw: 124_881, gzip: 39_463, brotli: 34_656 });
-    expect(INLINE_ROUTE_BUDGET).toEqual({ raw: 165_352, gzip: 52_767, brotli: 45_776 });
-    expect(INLINE_FRAGMENT_BUDGET).toEqual({ raw: 170_940, gzip: 54_646, brotli: 47_539 });
+    expect(INLINE_ROUTE_BUDGET).toEqual({ raw: 165_293, gzip: 52_780, brotli: 45_783 });
+    expect(INLINE_FRAGMENT_BUDGET).toEqual({ raw: 170_881, gzip: 54_658, brotli: 47_569 });
   });
 
   it('keeps the lean profile a saving, and names how much of one', () => {
