@@ -275,6 +275,20 @@ describe('pll init leaves what a project has', () => {
     expect(readFileSync(join(root, 'src/live-preview.ts'), 'utf8')).toBe(own);
   });
 
+  it('a config that names a module the project has at that very path without a default function is printed, not written', () => {
+    const own = 'export const authorize = () => true;\n';
+    const root = project({
+      'package.json': manifest({ astro: '^7.2.8', '@astrojs/node': '^10.0.0' }),
+      'src/live-preview.ts': own,
+    });
+    const { code, out } = init(root);
+    expect(code).toBe(3);
+    expect(files(root)).toEqual(['src/live-preview.ts']);
+    expect(out).toContain(
+      "astro.config.mjs was not written: it names src/live-preview.ts, which has no default export written as a function. Set that up first and run pll init again, or merge the quick start's version by hand:\n\n```\n// astro.config.mjs\n",
+    );
+  });
+
   it.each([
     [
       'lacks a name',
@@ -299,6 +313,16 @@ describe('pll init leaves what a project has', () => {
     [
       'spreads declarations it does not show',
       "export const variables = defineEnvVars({ ...shared, PAYLOAD_URL: { schema: (v) => v ?? '' } });\n",
+      'PAYLOAD_URL for $app/env/private, PUBLIC_PAYLOAD_ADMIN_ORIGIN for $app/env/private',
+    ],
+    [
+      'shows both names in a string before a declaration that lacks one',
+      "const example = 'defineEnvVars({ PUBLIC_PAYLOAD_ADMIN_ORIGIN: {}, PAYLOAD_URL: {} })';\nexport const variables = defineEnvVars({ PAYLOAD_URL: { schema: (v) => v ?? '' } });\n",
+      'PUBLIC_PAYLOAD_ADMIN_ORIGIN for $app/env/private',
+    ],
+    [
+      'declares both under another export than the `variables` SvelteKit reads',
+      "export const env = defineEnvVars({\n  PUBLIC_PAYLOAD_ADMIN_ORIGIN: { schema: (v) => v ?? '' },\n  PAYLOAD_URL: { schema: (v) => v ?? '' },\n});\n",
       'PAYLOAD_URL for $app/env/private, PUBLIC_PAYLOAD_ADMIN_ORIGIN for $app/env/private',
     ],
   ])(

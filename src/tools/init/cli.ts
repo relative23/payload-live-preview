@@ -29,9 +29,10 @@ start adds is written where the project has none. A file the project already
 has, under the quick start's name, the same name with another module
 extension or as a folder's index, is never changed: the block to add to it is
 printed. A file that imports a package package.json does not name, names a
-file of the quick start that is not in place, reads an environment name
-src/env.ts does not declare, or would be written through a folder that links
-out of the project, is printed, not written. A page
+file of the quick start that is not in place (the project's own counts where
+it exports a function as its default), reads an environment name src/env.ts
+does not declare, or would be written through a folder that links out of the
+project, is printed, not written. A file is written whole or not at all. A page
 of the site is shown as an example, never written. The block for the Payload
 config and the environment variables the files read are printed last.
 
@@ -165,9 +166,11 @@ function report(plan: InitPlan, version: string, dryRun: boolean): string {
   for (const action of plan.files) {
     if (action.kind !== 'waits') continue;
     const reason =
-      action.undeclared === undefined
-        ? `it names ${action.on.join(', ')}, which is not in place`
-        : `${action.on.join(', ')} does not declare ${action.undeclared.join(', ')}`;
+      action.undeclared !== undefined
+        ? `${action.on.join(', ')} does not declare ${action.undeclared.join(', ')}`
+        : action.unfit
+          ? `it names ${action.on.join(', ')}, which has no default export written as a function`
+          : `it names ${action.on.join(', ')}, which is not in place`;
     lines.push(
       `${action.file.path} was not written: ${reason}. Set that up first and run pll init again, or merge the quick start's version by hand:`,
       '',

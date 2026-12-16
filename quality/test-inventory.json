@@ -20,9 +20,9 @@
     "vitest.stryker.config.ts"
   ],
   "totals": {
-    "files": 558,
+    "files": 559,
     "suites": 1083,
-    "tests": 5009,
+    "tests": 5011,
     "benchmarks": 13
   },
   "groups": {
@@ -63,9 +63,9 @@
       "benchmarks": 0
     },
     "unit": {
-      "files": 453,
+      "files": 454,
       "suites": 971,
-      "tests": 4575,
+      "tests": 4577,
       "benchmarks": 0
     }
   },
@@ -2668,10 +2668,17 @@
       "benchmarks": 0
     },
     {
+      "path": "tests/unit/init/init-publish.test.ts",
+      "group": "unit",
+      "suites": 0,
+      "tests": 1,
+      "benchmarks": 0
+    },
+    {
       "path": "tests/unit/init/init.test.ts",
       "group": "unit",
       "suites": 5,
-      "tests": 23,
+      "tests": 24,
       "benchmarks": 0
     },
     {

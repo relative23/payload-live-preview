@@ -5,9 +5,28 @@
  * file the project has is never changed and a route is never written: both are
  * printed for the reader to place (ADR 0033).
  */
-import { existsSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
+import { randomUUID } from 'node:crypto';
+import {
+  existsSync,
+  linkSync,
+  mkdirSync,
+  readFileSync,
+  realpathSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { builtinModules } from 'node:module';
-import { dirname, extname, isAbsolute, join, normalize, relative, resolve, sep } from 'node:path';
+import {
+  basename,
+  dirname,
+  extname,
+  isAbsolute,
+  join,
+  normalize,
+  relative,
+  resolve,
+  sep,
+} from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { payloadPluginBlock, quickstartFiles, type QuickstartFile } from './quickstart-blocks';
 
@@ -90,14 +109,17 @@ export type FileAction =
   /** The file imports packages the project's manifest does not name; printed, not written. */
   | { readonly kind: 'needs'; readonly file: QuickstartFile; readonly packages: readonly string[] }
   /**
-   * The file names a file of the quick start that is not in place, or reads
-   * environment names (`undeclared`, each with the module it reads it from)
-   * the project's `src/env.ts` does not declare there; printed, not written.
+   * The file names a file of the quick start that is not in place, the
+   * project's own at that path included where it has no default export written
+   * as a function (`unfit`), or reads environment names (`undeclared`, each
+   * with the module it reads it from) the project's `src/env.ts` does not
+   * declare there; printed, not written.
    */
   | {
       readonly kind: 'waits';
       readonly file: QuickstartFile;
       readonly on: readonly string[];
+      readonly unfit?: true;
       readonly undeclared?: readonly string[];
     }
   /** A folder on the file's way (`through`) links out of the project; printed, not written. */
@@ -138,10 +160,11 @@ export function planInit(project: string, framework: Framework, readme: string):
   });
   const files = planned.map((action): FileAction => {
     if (action.kind !== 'write') return action;
-    const on = planned
-      .filter((other) => !inPlace(other) && names(action.file.content, other.file.path))
-      .map((other) => other.file.path);
+    const named = planned.filter((other) => names(action.file.content, other.file.path));
+    const on = named.filter((other) => !inPlace(other)).map((other) => other.file.path);
     if (on.length > 0) return { kind: 'waits', file: action.file, on };
+    const unfit = named.filter((other) => !serves(project, other)).map((other) => other.file.path);
+    if (unfit.length > 0) return { kind: 'waits', file: action.file, on: unfit, unfit: true };
     const undeclared = undeclaredEnvironment(project, action.file.content, planned);
     return undeclared.length > 0
       ? { kind: 'waits', file: action.file, on: [ENVIRONMENT_DECLARATIONS], undeclared }
@@ -186,6 +209,28 @@ function inPlace(action: FileAction): boolean {
   return action.kind === 'merge' && action.existing === action.file.path;
 }
 
+/**
+ * A default export written as a function: the Astro and Nuxt configs import
+ * the authorizer module's default and call it.
+ */
+const DEFAULT_FUNCTION =
+  /\bexport\s+default\s+(?:async\s+)?(?:function\b|\(|[A-Za-z_$][\w$]*\s*=>)/u;
+
+/**
+ * Whether a file in place does what the quick start's does for a file that
+ * names it: the project's own at that path must export a function as its
+ * default where the quick start's block does, or the config that imports it
+ * fails at the next start.
+ */
+function serves(project: string, action: FileAction): boolean {
+  if (action.kind !== 'merge' || !DEFAULT_FUNCTION.test(blanked(action.file.content).code)) {
+    return true;
+  }
+  return DEFAULT_FUNCTION.test(
+    blanked(readFileSync(inside(project, action.existing), 'utf8')).code,
+  );
+}
+
 /** SvelteKit's `$app/env/*` modules export what `defineEnvVars` declares in this file. */
 const ENVIRONMENT_DECLARATIONS = 'src/env.ts';
 const ENVIRONMENT_IMPORT =
@@ -224,14 +269,16 @@ function undeclaredEnvironment(
 }
 
 /**
- * The variables `defineEnvVars({...})` declares, each with the module that
- * exports it: `$app/env/public` for `public: true`, `$app/env/private`
- * otherwise. Undefined where the declarations cannot be read off the text: no
- * call, a spread, a name bound elsewhere, a `public` that is not a literal.
+ * The variables `export const variables = defineEnvVars({...})` declares, the
+ * export SvelteKit reads, each with the module that exports it:
+ * `$app/env/public` for `public: true`, `$app/env/private` otherwise.
+ * Undefined where the declarations cannot be read off the text: no such
+ * export outside strings and comments, a spread, a name bound elsewhere, a
+ * `public` that is not a literal.
  */
 function declaredEnvironment(source: string): Map<string, string> | undefined {
-  const text = withoutComments(source);
-  const call = /\bdefineEnvVars\s*\(\s*\{/u.exec(text);
+  const { text, code } = blanked(source);
+  const call = /\bexport\s+const\s+variables\s*=\s*defineEnvVars\s*\(\s*\{/u.exec(code);
   const variables = call === null ? undefined : entries(text, call.index + call[0].length - 1);
   if (variables === undefined) return undefined;
   const declared = new Map<string, string>();
@@ -256,33 +303,45 @@ function declaredEnvironment(source: string): Map<string, string> | undefined {
 /** `NAME: value` or `'NAME': value`. */
 const KEYED = /^(?:(['"])([\w$]+)\1|([A-Za-z_$][\w$]*))\s*:\s*([\s\S]*)$/u;
 
-/** The source with its comments blanked and its strings kept, so a word in a comment declares nothing. */
-function withoutComments(source: string): string {
+/**
+ * The source with its comments blanked, its strings kept (`text`) and, at the
+ * same places, its strings blanked too (`code`): a word in a comment declares
+ * nothing, and a call in a string is no call.
+ */
+function blanked(source: string): { readonly text: string; readonly code: string } {
   let text = '';
+  let code = '';
   let quote: string | undefined;
   for (let index = 0; index < source.length; index += 1) {
     const char = source.charAt(index);
     const next = source.charAt(index + 1);
     if (quote !== undefined) {
-      text += char;
       if (char === '\\') {
+        text += char + next;
+        code += '  ';
         index += 1;
-        text += source.charAt(index);
-      } else if (char === quote) quote = undefined;
+        continue;
+      }
+      text += char;
+      code += char === quote ? char : ' ';
+      if (char === quote) quote = undefined;
     } else if (char === '/' && next === '/') {
       const end = source.indexOf('\n', index);
       index = end === -1 ? source.length : end - 1;
       text += ' ';
+      code += ' ';
     } else if (char === '/' && next === '*') {
       const end = source.indexOf('*/', index + 2);
       index = end === -1 ? source.length : end + 1;
       text += ' ';
+      code += ' ';
     } else {
       if (char === '"' || char === "'" || char === '`') quote = char;
       text += char;
+      code += char;
     }
   }
-  return text;
+  return { text, code };
 }
 
 /**
@@ -382,11 +441,26 @@ export function applyInit(project: string, plan: InitPlan): string[] {
       );
     }
     mkdirSync(dirname(target), { recursive: true });
-    // `wx`: a file that appeared since the plan was made is not overwritten.
-    writeFileSync(target, action.file.content, { flag: 'wx' });
+    publish(target, action.file.content);
     written.push(action.file.path);
   }
   return written;
+}
+
+/**
+ * Write the whole file beside its path, then link it there. A write that fails
+ * halfway leaves no part at the path, which a second run would take for the
+ * project's own file; and the link, like `wx`, does not replace a file that
+ * appeared since the plan was made.
+ */
+function publish(target: string, content: string): void {
+  const draft = join(dirname(target), `.${basename(target)}.${randomUUID()}.pll-init`);
+  try {
+    writeFileSync(draft, content, { flag: 'wx' });
+    linkSync(draft, target);
+  } finally {
+    rmSync(draft, { force: true });
+  }
 }
 
 /** The README's paths are relative and stay inside the project; anything else is refused. */

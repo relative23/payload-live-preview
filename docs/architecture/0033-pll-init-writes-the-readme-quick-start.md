@@ -24,8 +24,9 @@ the config plugin block.
 - The blocks come from the `README.md` the package ships, through the extractor the replay uses
   (`src/tools/init/quickstart-blocks.ts`, moved from `scripts/`). What `pll init` writes is what the
   replay runs, and a change to the README changes both.
-- A file the project lacks is written, opened with `wx` so that a file that appeared in the meantime is
-  not overwritten. A file the project has is never changed: if it equals the block it counts as in
+- A file the project lacks is written whole beside its path and then linked there: a write that fails
+  halfway leaves nothing at the path, where a second run would take the part for the project's own
+  file, and the link, as `wx` would, does not replace a file that appeared in the meantime. A file the project has is never changed: if it equals the block it counts as in
   place, otherwise the block is printed to merge by hand and the exit code is 3. The same holds for a
   module of the same name under another extension (`.ts`, `.mts`, `.cts`, `.tsx`, `.js`, `.mjs`,
   `.cjs`, `.jsx`) or as a folder's index: a project with `astro.config.ts` gets the `astro.config.mjs`
@@ -43,13 +44,17 @@ the config plugin block.
   `authorizePreviewModule: './src/live-preview.ts'`, the Nuxt config's `./server/utils/live-preview-auth`)
   is written only when that file is in place: written now, already as the quick start has it, or the
   project's own at that very path. Otherwise it is printed with the file named, and the exit code is 3.
+  The configs import that file's default and call it, so the project's own counts only where it exports
+  a function as its default, written there (`export default function`, `export default async function`,
+  an arrow); a file of named helpers would stop the next start, and the config is printed saying so.
   Such a file is written last, so a failed earlier write leaves no config that names a missing module.
 - The SvelteKit hook reads `PAYLOAD_URL` and `PUBLIC_PAYLOAD_ADMIN_ORIGIN` from `$app/env/private`, which
   exports what `src/env.ts` declares without `public: true`; `$app/env/public` exports the others. When
-  the project keeps its own `src/env.ts`, the hook is written only if the `defineEnvVars({...})` call
-  there declares each name for the module the hook imports it from. A name in a comment declares
-  nothing, and a declaration that cannot be read off the text (a spread, a name bound elsewhere, a
-  `public` that is not `true` or `false`) counts as missing. Otherwise the hook is printed with the
+  the project keeps its own `src/env.ts`, the hook is written only if its
+  `export const variables = defineEnvVars({...})`, the export SvelteKit reads, declares each name for
+  the module the hook imports it from. A name in a comment and a call in a string declare nothing, and a
+  declaration that cannot be read off the text (under another export, a spread, a name bound elsewhere,
+  a `public` that is not `true` or `false`) counts as missing. Otherwise the hook is printed with the
   missing names, exit 3, so the next build does not meet an import its declarations cannot satisfy.
 - A file whose folder is, or lies below, a link that leads out of the project is printed and not
   written, with the folder named, exit 3: it would land in another checkout while the report named it
