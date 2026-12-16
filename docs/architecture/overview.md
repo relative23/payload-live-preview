@@ -216,6 +216,7 @@ entries (`index.ts`, `client-entry.ts`, `lexical-entry.ts`) lie beside them.
 | `src/tools/codegen`       | types and the inventory from a Payload config, and the annotator                   |
 | `src/tools/doctor`        | `pll doctor`: probe a deployment and analyze what it serves                        |
 | `src/tools/migrate`       | `pll migrate`: the upgrade's codemods and their runner                             |
+| `src/tools/init`          | `pll init`: the README's quick start, laid into a project                          |
 
 The layering is a gate, not a convention: `scripts/architecture-rules.ts`
 refuses an upward import, a runtime cycle, a Node builtin in browser-reachable
