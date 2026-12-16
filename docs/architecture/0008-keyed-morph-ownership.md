@@ -410,9 +410,11 @@ its template does, or holds a slot the template no longer has, the rendered
 element replaces it and the slots go there. A slot inside a protected element
 the morph kept, or one that is itself protected, takes from the applier only its
 nested template, which its rows come from; what else it carries stays as the
-page has it, as everything inside a protected element does. A slot the applier
-moves into a rendered element takes the rendered attributes by the rule of §3
-for the visitor's state, as a slot the morph edits does. The morph reads a slot
+page has it, as everything inside a protected element does, also where the
+applier moves it into a rendered element. Another slot the applier moves there
+takes the rendered attributes by the rule of §3 for the visitor's state, as a
+slot the morph edits does. A slot whose own key changed is not moved: its rows
+go into the rendered slot, as the morph replaces an element whose key changed. The morph reads a slot
 whose nested template is empty as the applier's plan does: as static content
 the rendered item decides (ADR 0004).
 
