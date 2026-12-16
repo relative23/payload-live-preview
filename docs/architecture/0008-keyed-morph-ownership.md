@@ -392,7 +392,8 @@ item, each nested slot is named by its key and its place among the item's slots
 of that key, as the applier pairs the live and the rendered slots, and each
 element around slots, the item included, by the names of the slots it holds, in
 order and not counting the slots inside a slot's items; a name is written so
-that no key, whatever characters it has, reads as two. A named element pairs
+that no key, whatever characters it has, reads as two, and a slot's own name is
+not that of an element around it, which may share its tag. A named element pairs
 only with the rendered element of the same name, before its key attributes are
 read; one without its partner goes and the rendered one comes in, as a keyed
 element does (§5). The rest is aligned as in §11. A slot the morph keeps is

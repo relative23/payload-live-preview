@@ -132,8 +132,10 @@ function nameSlots(item: Element, names: Map<Element, string>): void {
     places.set(key, place + 1);
     // JSON keeps a key's own characters apart from what joins the names.
     const name = JSON.stringify([place, key]);
+    // The slot is named apart from the elements around it, which may share its tag.
+    names.set(slot, `=${name}`);
     // A direct slot lies inside the item, so its ancestors reach it.
-    for (let holder: Element = slot; ; holder = holder.parentElement ?? item) {
+    for (let holder = slot.parentElement ?? item; ; holder = holder.parentElement ?? item) {
       names.set(holder, `${names.get(holder) ?? ''}${name}`);
       if (holder === item) break;
     }

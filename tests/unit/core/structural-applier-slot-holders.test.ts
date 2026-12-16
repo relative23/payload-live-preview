@@ -62,6 +62,30 @@ describe('applyStructuralPatches — the element around a nested slot', () => {
     expect(slot.firstElementChild).toBe(buy);
   });
 
+  it('keeps the nested items in view where the protected wrapper holds their slot a level down', () => {
+    const { ul, apply } = listOf(
+      `<li><x-panel class="{{first}}"><div>{{title}}</div></x-panel><x-panel class="{{second}}"><div>${CTA_SLOT}</div></x-panel></li>`,
+    );
+    const ctas = [{ id: 'cta-1', label: 'Buy' }];
+    const prev = [{ id: 1, title: 'Card', first: 'left', second: 'right', ctas }];
+    apply([], prev);
+    const card = ul.firstElementChild!;
+    const holder = card.children[1]!;
+    const slot = holder.querySelector('ul')!;
+
+    apply(prev, [
+      {
+        ...prev[0],
+        first: 'wide',
+        second: 'left',
+        ctas: [...ctas, { id: 'cta-2', label: 'Demo' }],
+      },
+    ]);
+    expect(card.children[1]).toBe(holder);
+    expect(ul.querySelectorAll('[data-payload-nested-key="ctas"]')).toHaveLength(1);
+    expect(labels(slot)).toEqual(['Buy', 'Demo']);
+  });
+
   it('replaces a protected element that would keep the slot it is to hold out of view', () => {
     const { ul, apply } = listOf(
       `<li><x-panel class="{{first}}">{{title}}</x-panel><x-panel class="{{second}}">${CTA_SLOT}</x-panel></li>`,
@@ -275,6 +299,24 @@ describe('applyStructuralPatches — the element around a nested slot', () => {
       'Buy',
       'Demo',
     ]);
+  });
+
+  it('pairs a slot with the slot of its name, not with an element of its tag around it', () => {
+    const slot =
+      '<div data-payload-nested-key="ctas" data-payload-nested-template="&lt;a&gt;{{label}}&lt;/a&gt;"></div>';
+    const { ul, apply } = listOf(`<li><div class="wrap">${slot}</div><p>{{title}}</p></li>`);
+    const ctas = [{ id: 'cta-1', label: 'Buy' }];
+    const prev = [{ id: 1, title: 'Card', ctas }];
+    apply([], prev);
+    // On the page the slot stands in the item itself, where the template wraps it in a div.
+    const wrap = ul.querySelector('.wrap')!;
+    wrap.replaceWith(wrap.firstElementChild!);
+
+    apply(prev, [{ ...prev[0], title: 'Offer' }]);
+    const slots = ul.querySelectorAll('[data-payload-nested-key="ctas"]');
+    expect(slots).toHaveLength(1);
+    expect(labels(slots[0]!)).toEqual(['Buy']);
+    expect(ul.querySelector('p')!.textContent).toBe('Offer');
   });
 
   it('tells a slot whose key holds the separators from two slots', () => {
