@@ -26,9 +26,16 @@ the config plugin block.
   replay runs, and a change to the README changes both.
 - A file the project lacks is written, opened with `wx` so that a file that appeared in the meantime is
   not overwritten. A file the project has is never changed: if it equals the block it counts as in
-  place, otherwise the block is printed to merge by hand and the exit code is 3. A page of the site
+  place, otherwise the block is printed to merge by hand and the exit code is 3. The same holds for a
+  module of the same name under another extension (`.ts`, `.mts`, `.cts`, `.tsx`, `.js`, `.mjs`,
+  `.cjs`, `.jsx`): a project with `astro.config.ts` gets the `astro.config.mjs` block printed, because
+  Astro loads `.mjs` first and a second config would replace the project's own. A page of the site
   (under `src/pages/`, a SvelteKit `+page`, a Next.js `page`) is printed and never written, because
   the routes are the project's.
+- A file that imports a package `package.json` does not name is printed, not written, with the
+  package named, and the exit code is 3: the Astro block imports `@astrojs/node`, and a site on
+  another adapter would get a config that does not load. Relative paths, Node's modules, SvelteKit's
+  `$app` modules and this package itself are not counted; without a `package.json` nothing is.
 - A Next.js project that keeps its App Router in `src/app/` and has no `app/` gets the layout in
   `src/app/`: Next.js reads a root `app/` first, and one written beside `src/app/` would take over every
   route.
@@ -37,7 +44,8 @@ the config plugin block.
   keeps the README's), and with the environment variables the files read (names ending in `_ORIGIN` or
   `_URL`).
 - No network, no prompt, no install. The exit codes follow `pll migrate`: 0 when every file is in
-  place, 1 for a usage error, a refused project or an I/O error, 3 when a person has to merge.
+  place, 1 for a usage error, a refused project or an I/O error, 3 when a person has to merge or
+  install first.
 
 ## Consequences
 

@@ -1,7 +1,7 @@
 /**
  * `pll init [--framework <name>] [--dry-run]`, hosted by the `pll` binary.
  * Exit codes: 0 every file of the quick start is in place, 1 usage or I/O
- * error, 3 at least one file the project has needs the printed block added.
+ * error, 3 at least one printed block is left for the reader to place.
  */
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -26,9 +26,11 @@ Usage:
 Run it in the site's project. The framework is read from package.json; name
 it with --framework when there is none or more than one. Each file the quick
 start adds is written where the project has none. A file the project already
-has is never changed: the block to add to it is printed. A page of the site
-is shown as an example, never written. The block for the Payload config and
-the environment variables the files read are printed last.
+has, under the quick start's name or the same name with another module
+extension, is never changed: the block to add to it is printed. A file that
+imports a package package.json does not name is printed, not written. A page
+of the site is shown as an example, never written. The block for the Payload
+config and the environment variables the files read are printed last.
 
 Options:
       --framework <name>  ${Object.keys(FRAMEWORKS).join(', ')}
@@ -38,7 +40,8 @@ Options:
 Exit codes:
   0  every file of the quick start is in place
   1  usage error, no framework found, or a file could not be read or written
-  3  at least one existing file needs the printed block added
+  3  at least one printed block is left to place: an existing file to merge
+     into, or a file that needs a package first
 `;
 
 interface InitArgs {
@@ -98,7 +101,7 @@ export function runInitCommand(argv: readonly string[], options: InitOptions = {
     const plan = planInit(project, framework, source.readme);
     if (!args.dryRun) applyInit(project, plan);
     out(report(plan, source.version, args.dryRun));
-    return plan.files.some((action) => action.kind === 'merge') ? 3 : 0;
+    return plan.files.some((action) => action.kind === 'merge' || action.kind === 'needs') ? 3 : 0;
   } catch (error) {
     err(`pll init: ${error instanceof Error ? error.message : String(error)}\n`);
     return 1;
@@ -144,9 +147,20 @@ function report(plan: InitPlan, version: string, dryRun: boolean): string {
   if (written.length > 0) lines.push(dryRun ? 'Would write:' : 'Wrote:', ...paths(written), '');
   const same = of('same');
   if (same.length > 0) lines.push('Already as the quick start has it:', ...paths(same), '');
-  for (const action of of('merge')) {
+  for (const action of plan.files) {
+    if (action.kind !== 'merge') continue;
+    const named = action.existing === action.file.path ? '' : ` (${action.file.path})`;
     lines.push(
-      `${action.file.path} exists and was left as it is. The quick start's version, to merge into it by hand:`,
+      `${action.existing} exists and was left as it is. The quick start's version${named}, to merge into it by hand:`,
+      '',
+      fenced(action.file.content),
+      '',
+    );
+  }
+  for (const action of plan.files) {
+    if (action.kind !== 'needs') continue;
+    lines.push(
+      `${action.file.path} was not written: it imports ${action.packages.join(', ')}, which package.json does not name. Add the package and run pll init again, or set the file up by hand from the quick start's version:`,
       '',
       fenced(action.file.content),
       '',

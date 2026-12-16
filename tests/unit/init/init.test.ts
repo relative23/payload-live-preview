@@ -143,7 +143,7 @@ describe('pll init writes what a project lacks', () => {
   });
 
   it('writes nothing on a dry run and says what it would write', () => {
-    const root = project({ 'package.json': manifest({ next: '16.5.1' }) });
+    const root = project({ 'package.json': manifest({ next: '16.5.1', react: '^19.2.0' }) });
     const { code, out } = init(root, '--dry-run');
     expect(code).toBe(0);
     expect(files(root)).toEqual([]);
@@ -158,7 +158,7 @@ describe('pll init leaves what a project has', () => {
   it('Next.js: a project that keeps its App Router in src/app gets the layout there', () => {
     const own = 'export default function RootLayout({ children }) { return children; }\n';
     const root = project({
-      'package.json': manifest({ next: '16.5.1' }),
+      'package.json': manifest({ next: '16.5.1', react: '^19.2.0' }),
       'src/app/layout.tsx': own,
       'src/app/page.tsx': 'export default function Page() { return null; }\n',
     });
@@ -167,7 +167,10 @@ describe('pll init leaves what a project has', () => {
     expect(files(root)).toEqual(['src/app/layout.tsx', 'src/app/page.tsx']);
     expect(readFileSync(join(root, 'src/app/layout.tsx'), 'utf8')).toBe(own);
     expect(out).toContain('src/app/layout.tsx exists and was left as it is.');
-    const fresh = project({ 'package.json': manifest({ next: '16.5.1' }), 'src/app/page.tsx': '' });
+    const fresh = project({
+      'package.json': manifest({ next: '16.5.1', react: '^19.2.0' }),
+      'src/app/page.tsx': '',
+    });
     expect(init(fresh).code).toBe(0);
     expect(files(fresh)).toEqual(['src/app/layout.tsx', 'src/app/page.tsx']);
   });
@@ -195,6 +198,41 @@ describe('pll init leaves what a project has', () => {
       'Already as the quick start has it:\n  src/env.ts\n  src/hooks.server.ts\n  src/routes/+layout.svelte\n',
     );
     expect(again.out).toContain("baseUrl: process.env.FRONTEND_URL ?? 'http://localhost:5173',");
+  });
+
+  it('a module the project has under another extension is its own: printed, never doubled', () => {
+    const config = "export default { site: 'https://example.com' };\n";
+    const hook = 'export const handle = ({ event, resolve }) => resolve(event);\n';
+    const astro = project({
+      'package.json': manifest({ astro: '^7.2.8', '@astrojs/node': '^10.0.0' }),
+      'astro.config.ts': config,
+    });
+    const { code, out } = init(astro);
+    expect(code).toBe(3);
+    expect(files(astro)).toEqual(['astro.config.ts', 'src/live-preview.ts']);
+    expect(readFileSync(join(astro, 'astro.config.ts'), 'utf8')).toBe(config);
+    expect(out).toContain(
+      "astro.config.ts exists and was left as it is. The quick start's version (astro.config.mjs), to merge into it by hand:\n\n```\n// astro.config.mjs\n",
+    );
+    const kit = project({
+      'package.json': manifest({ '@sveltejs/kit': '^3.0.0' }),
+      'src/hooks.server.js': hook,
+    });
+    expect(init(kit).code).toBe(3);
+    expect(files(kit)).toEqual(['src/env.ts', 'src/hooks.server.js', 'src/routes/+layout.svelte']);
+  });
+
+  it('a file that imports a package the manifest does not name is printed, not written', () => {
+    const root = project({
+      'package.json': manifest({ astro: '^7.2.8', '@astrojs/vercel': '^9.0.0' }),
+    });
+    const { code, out } = init(root);
+    expect(code).toBe(3);
+    expect(files(root)).toEqual(['src/live-preview.ts']);
+    expect(out).toContain('Wrote:\n  src/live-preview.ts\n');
+    expect(out).toContain(
+      "astro.config.mjs was not written: it imports @astrojs/node, which package.json does not name. Add the package and run pll init again, or set the file up by hand from the quick start's version:\n\n```\n// astro.config.mjs\n",
+    );
   });
 });
 

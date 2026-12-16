@@ -6,7 +6,8 @@
  * printed for the reader to place (ADR 0033).
  */
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { dirname, isAbsolute, join, normalize, resolve, sep } from 'node:path';
+import { builtinModules } from 'node:module';
+import { dirname, extname, isAbsolute, join, normalize, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { payloadPluginBlock, quickstartFiles, type QuickstartFile } from './quickstart-blocks';
 
@@ -81,8 +82,13 @@ export type FileAction =
   | { readonly kind: 'write'; readonly file: QuickstartFile }
   /** The project has the file as the quick start has it. */
   | { readonly kind: 'same'; readonly file: QuickstartFile }
-  /** The project has its own file; the block is printed for the reader to merge. */
-  | { readonly kind: 'merge'; readonly file: QuickstartFile }
+  /**
+   * The project has its own file, at the path or under another module
+   * extension (`existing`); the block is printed for the reader to merge.
+   */
+  | { readonly kind: 'merge'; readonly file: QuickstartFile; readonly existing: string }
+  /** The file imports packages the project's manifest does not name; printed, not written. */
+  | { readonly kind: 'needs'; readonly file: QuickstartFile; readonly packages: readonly string[] }
   /** A route: printed as an example, never written. */
   | { readonly kind: 'example'; readonly file: QuickstartFile };
 
@@ -100,14 +106,20 @@ const ENVIRONMENT_NAME = /\b[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)*_(?:ORIGIN|URL)\b/gu;
 
 export function planInit(project: string, framework: Framework, readme: string): InitPlan {
   const { heading, origin } = FRAMEWORKS[framework];
+  const named = manifestPackages(project);
   const files = quickstartFiles(readme, heading).map((block): FileAction => {
     const file = { ...block, path: placed(project, framework, block.path) };
     const target = inside(project, file.path);
     if (isRoute(file.path)) return { kind: 'example', file };
-    if (!existsSync(target)) return { kind: 'write', file };
-    return readFileSync(target, 'utf8') === file.content
-      ? { kind: 'same', file }
-      : { kind: 'merge', file };
+    if (existsSync(target)) {
+      return readFileSync(target, 'utf8') === file.content
+        ? { kind: 'same', file }
+        : { kind: 'merge', file, existing: file.path };
+    }
+    const existing = sibling(project, file.path);
+    if (existing !== undefined) return { kind: 'merge', file, existing };
+    const packages = named === undefined ? [] : unnamedImports(file.content, named);
+    return packages.length > 0 ? { kind: 'needs', file, packages } : { kind: 'write', file };
   });
   const environment = new Set<string>();
   for (const { file, kind } of files) {
@@ -118,6 +130,56 @@ export function planInit(project: string, framework: Framework, readme: string):
   const payload =
     origin === undefined ? block : block.replace("'http://localhost:3000'", `'${origin}'`);
   return { framework, files, payload, environment: [...environment] };
+}
+
+/** The extensions a framework loads a config, hook or layout module under. */
+const MODULE_EXTENSIONS = ['.ts', '.mts', '.cts', '.tsx', '.js', '.mjs', '.cjs', '.jsx'];
+
+/**
+ * The project's module of the same name under another extension: Astro loads
+ * `astro.config.mjs` before `astro.config.ts`, so a second config written beside
+ * the project's would silently replace it.
+ */
+function sibling(project: string, path: string): string | undefined {
+  const extension = extname(path);
+  if (!MODULE_EXTENSIONS.includes(extension)) return undefined;
+  const stem = path.slice(0, -extension.length);
+  return MODULE_EXTENSIONS.map((other) => `${stem}${other}`).find((candidate) =>
+    existsSync(inside(project, candidate)),
+  );
+}
+
+/** The packages the project's manifest names, or undefined when it has none to read. */
+function manifestPackages(project: string): ReadonlySet<string> | undefined {
+  let manifest: unknown;
+  try {
+    manifest = JSON.parse(readFileSync(join(project, 'package.json'), 'utf8'));
+  } catch {
+    return undefined;
+  }
+  const keys = ['dependencies', 'devDependencies', 'peerDependencies', 'optionalDependencies'];
+  return new Set(keys.flatMap((key) => Object.keys(section(manifest, key))));
+}
+
+const IMPORTED = /\bfrom\s*['"]([^'"]+)['"]|\bimport\s*\(?\s*['"]([^'"]+)['"]/gu;
+
+/**
+ * The packages a file imports that the manifest does not name: the Astro
+ * block's `@astrojs/node` in a site on another adapter, whose config would not
+ * load. Relative paths, Node's modules, SvelteKit's `$app` and this package
+ * itself (run through npx, it need not be installed yet) are not counted.
+ */
+function unnamedImports(content: string, named: ReadonlySet<string>): string[] {
+  const missing = new Set<string>();
+  for (const match of content.matchAll(IMPORTED)) {
+    const specifier = match[1] ?? match[2] ?? '';
+    if (/^[./$]/u.test(specifier) || specifier.startsWith('node:')) continue;
+    const segments = specifier.split('/');
+    const name = specifier.startsWith('@') ? segments.slice(0, 2).join('/') : (segments[0] ?? '');
+    if (name === 'payload-live-preview' || builtinModules.includes(name)) continue;
+    if (!named.has(name)) missing.add(name);
+  }
+  return [...missing];
 }
 
 /**
