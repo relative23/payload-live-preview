@@ -389,19 +389,30 @@ the slot was removed, the slot went into the dropped markup, and the items were
 out of view, while the applier counted the update as applied. Pairing by
 position had kept the second one and its slot, as it was before 3.0.1.
 
-Two rules keep the slot in view. In an item, an element without a key that
-holds a nested slot pairs first with the rendered element of the same tag that
-holds the slot of the same key; where two hold a slot of the same key, as a page
-that writes a list for a wide and a narrow screen does, the first pairs with the
-first, as the applier pairs the slots themselves. The rest is aligned as in §11.
-The element that held the slot is therefore kept, whole where it is protected,
-with its slot and its items. And a protected element is kept whole only where
-it holds the same slots as the rendered one, in the same order, counting a slot
-and not the slots inside its items; otherwise the rendered one replaces it and the slot goes
-there, where a page's markup put the slot elsewhere than its template does. A
-protected slot holds no slot of its own in this count: its key pairs it, and
-the slots its items hold would otherwise send it out of the page and back.
+Names keep every slot in view and its items in the slot they belong to. In an
+item, each nested slot is named by its key and its place among the item's slots
+of that key, as the applier pairs the live and the rendered slots, and each
+element around slots, up to the item, by the names of the slots it holds, in
+order and not counting the slots inside a slot's items. A named element pairs
+only with the rendered element of the same name, before its key attributes are
+read; one without its partner goes and the rendered one comes in, as a keyed
+element does (§5). The rest is aligned as in §11. A slot the morph keeps is
+therefore the one the applier fills, where the template has it: the element that
+held the slot is kept, whole where it is protected, and two copies of one list,
+as a page that writes a list for a wide and a narrow screen has, keep their own
+rows where the page orders the elements around them otherwise than the template.
+A name stands for one slot of the item, so copies side by side are no duplicate
+key (§5), as they were while the morph keyed a slot by its key alone. A
+protected element is kept whole only around the slots the rendered one holds;
+where a page's markup put a slot elsewhere than its template does, or holds a
+slot the template no longer has, the rendered element replaces it and the slots
+go there.
 
-The morph takes the first rule as an option, `anchorOf`, which only the applier
+An island the update takes out of the page, with an item it removes or an
+element it replaces, receives `astro:unmount` once, as one a fragment morph
+removes does (ADR 0021): the applier releases the islands that are no longer
+connected once every item and slot is placed.
+
+The morph takes the names as an option, `anchorOf`, which only the applier
 hands in; the morph of a fragment or a page has no slots and pairs as in §11.
 `tests/unit/core/structural-applier-slot-holders.test.ts` holds the cases.

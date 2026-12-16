@@ -4,12 +4,13 @@ import { diffArray } from '@schema/diff';
 import { store } from './structural-applier-harness';
 
 /**
- * The element around a nested slot (ADR 0008 §12): in an array item the morph
- * pairs the element that holds a slot with the rendered one that holds the same
- * slot, and keeps a protected element whole only around the slots the rendered
- * one has. Custom elements are protected; a case either swaps template classes
- * so that pairing by likeness alone would meet the wrong partner, or gives the
- * page markup its template does not have.
+ * The element around a nested slot (ADR 0008 §12): in an array item each slot
+ * is named by its key and its place among the slots of that key, and each
+ * element around slots by the names of those it holds; the morph pairs a named
+ * element only with the rendered one of the same name. Custom elements are
+ * protected; a case either swaps template classes so that pairing by likeness
+ * alone would meet the wrong partner, or gives the page markup its template
+ * does not have.
  */
 describe('applyStructuralPatches — the element around a nested slot', () => {
   const CTA_SLOT =
@@ -100,6 +101,66 @@ describe('applyStructuralPatches — the element around a nested slot', () => {
     expect(labels(slots[0]!)).toEqual(['Buy', 'Demo']);
   });
 
+  it('replaces a protected element that holds other slots than the one it is to hold, the last the same', () => {
+    const linkSlot =
+      '<ol data-payload-nested-key="links" data-payload-nested-template="&lt;a&gt;{{href}}&lt;/a&gt;"></ol>';
+    const tagSlot =
+      '<p data-payload-nested-key="tags" data-payload-nested-template="&lt;i&gt;{{name}}&lt;/i&gt;"></p>';
+    const { ul, apply } = listOf(
+      `<li><x-panel class="{{second}}">${linkSlot}${CTA_SLOT}</x-panel>${tagSlot}</li>`,
+    );
+    const ctas = [{ id: 'cta-1', label: 'Buy' }];
+    const links = [{ id: 'link-1', href: '/menu' }];
+    const tags = [{ id: 'tag-1', name: 'new' }];
+    const prev = [{ id: 1, second: 'right', ctas, links, tags }];
+    apply([], prev);
+    const card = ul.firstElementChild!;
+    // On the page the panel holds the tags before its list, and the links stand after it.
+    const [linkList, tagList] = [card.querySelector('ol')!, card.querySelector('p')!];
+    linkList.replaceWith(tagList);
+    card.append(linkList);
+
+    apply(prev, [{ ...prev[0], ctas: [...ctas, { id: 'cta-2', label: 'Demo' }] }]);
+    const inPanel = card.querySelectorAll('x-panel > [data-payload-nested-key="links"]');
+    expect(inPanel).toHaveLength(1);
+    expect(labels(inPanel[0]!)).toEqual(['/menu']);
+    expect(labels(card.querySelector('[data-payload-nested-key="tags"]')!)).toEqual(['new']);
+    expect(labels(card.querySelector('[data-payload-nested-key="ctas"]')!)).toEqual([
+      'Buy',
+      'Demo',
+    ]);
+  });
+
+  it('reports no duplicate key for copies of one list side by side', () => {
+    const copy = (screen: string): string =>
+      `<ul class="${screen}" data-payload-nested-key="ctas" data-payload-nested-template="&lt;a&gt;{{label}}&lt;/a&gt;"></ul>`;
+    const ul = document.createElement('ul');
+    const template = `<li>${copy('wide')}${copy('narrow')}${copy('print')}</li>`;
+    const reported: string[] = [];
+    const apply = (before: readonly unknown[], nextItems: readonly unknown[]): void => {
+      const patches = diffArray(before, nextItems);
+      applyStructuralPatches({
+        store,
+        template,
+        container: ul,
+        patches,
+        nextItems,
+        onDuplicateKey: (_owner, key) => reported.push(key),
+      });
+    };
+    const ctas = [{ id: 'cta-1', label: 'Buy' }];
+    const prev = [{ id: 1, ctas }];
+    apply([], prev);
+
+    apply(prev, [{ ...prev[0], ctas: [...ctas, { id: 'cta-2', label: 'Demo' }] }]);
+    expect(reported).toEqual([]);
+    expect(Array.from(ul.querySelectorAll('ul'), labels)).toEqual([
+      ['Buy', 'Demo'],
+      ['Buy', 'Demo'],
+      ['Buy', 'Demo'],
+    ]);
+  });
+
   it('pairs the elements that hold no slot as before, alike first', () => {
     const { ul, apply } = listOf(
       `<li><x-badge>{{title}}</x-badge><x-panel class="{{second}}">${CTA_SLOT}</x-panel></li>`,
@@ -109,15 +170,64 @@ describe('applyStructuralPatches — the element around a nested slot', () => {
     apply([], prev);
     const card = ul.firstElementChild!;
     const badge = card.querySelector('x-badge')!;
-    // The page has a badge before the one the template renders.
+    // The page has a badge after the one the template renders.
     const extra = document.createElement('x-badge');
     extra.textContent = 'Old';
-    badge.before(extra);
+    badge.after(extra);
 
     apply(prev, [{ ...prev[0], ctas: [...ctas, { id: 'cta-2', label: 'Demo' }] }]);
     expect(Array.from(card.querySelectorAll('x-badge'))).toEqual([badge]);
     expect(badge.textContent).toBe('Card');
     expect(labels(card.querySelector('ul')!)).toEqual(['Buy', 'Demo']);
+  });
+
+  it('keeps the rows of each copy of a list in that copy where the page orders their holders otherwise', () => {
+    // The slot plans pair the copies of one list in the item's order; the
+    // elements around them must pair by the same copies.
+    const copy = (tag: string): string =>
+      `<ul data-payload-nested-key="ctas" data-payload-nested-template="&lt;${tag}&gt;{{label}}&lt;/${tag}&gt;"></ul>`;
+    const linkSlot =
+      '<ol data-payload-nested-key="links" data-payload-nested-template="&lt;a&gt;{{href}}&lt;/a&gt;"></ol>';
+    const { ul, apply } = listOf(
+      `<li><div class="one">${copy('i')}</div><div class="two">${linkSlot}${copy('b')}</div></li>`,
+    );
+    const ctas = [{ id: 'cta-1', label: 'Buy' }];
+    const prev = [{ id: 1, ctas, links: [{ id: 'link-1', href: '/menu' }] }];
+    apply([], prev);
+    const card = ul.firstElementChild!;
+    // On the page the first holder has the links before its copy.
+    card.children[0]!.prepend(card.querySelector('ol')!);
+
+    apply(prev, [{ ...prev[0], ctas: [...ctas, { id: 'cta-2', label: 'Demo' }] }]);
+    const rows = Array.from(card.querySelectorAll('ul'), (copyOf) =>
+      Array.from(copyOf.children, (row) => row.tagName),
+    );
+    expect(rows).toEqual([
+      ['I', 'I'],
+      ['B', 'B'],
+    ]);
+  });
+
+  it('releases an island the update takes out of the page with the element around it', () => {
+    const { ul, apply } = listOf(
+      `<li><x-panel class="{{first}}">{{title}}</x-panel><x-panel class="{{second}}">${CTA_SLOT}</x-panel></li>`,
+    );
+    const ctas = [{ id: 'cta-1', label: 'Buy' }];
+    const prev = [{ id: 1, title: 'Card', first: 'left', second: 'right', ctas }];
+    apply([], prev);
+    // On the page the second panel also holds a hydrated island and a slot the template no longer has.
+    const panel = ul.querySelector('ul')!.parentElement!;
+    const island = document.createElement('astro-island');
+    const unmounts: Event[] = [];
+    island.addEventListener('astro:unmount', (event) => unmounts.push(event));
+    const stale = document.createElement('ol');
+    stale.setAttribute('data-payload-nested-key', 'links');
+    panel.append(island, stale);
+
+    apply(prev, [{ ...prev[0], ctas: [...ctas, { id: 'cta-2', label: 'Demo' }] }]);
+    expect(island.isConnected).toBe(false);
+    expect(unmounts).toHaveLength(1);
+    expect(labels(ul.querySelector('[data-payload-nested-key="ctas"]')!)).toEqual(['Buy', 'Demo']);
   });
 
   it('keeps a protected list in the page whose items hold lists of their own', () => {

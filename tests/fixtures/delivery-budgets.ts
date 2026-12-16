@@ -346,9 +346,9 @@ export const DELIVERY_BUDGETS: readonly DeliveryBudget[] = [
  * fragment prelude at +1069 bytes (fragment profile +2 247, runtime +1178).
  *
  * 2026-12-16 (a nested array stays in view where a custom element around its slot
- * changes its classes): 17 666 → 18 008. `FRAGMENT_SOURCE` carries `morph.ts`, which
- * pairs the element that holds a nested slot first: the paired inline profiles put
- * the fragment prelude at +342 bytes (fragment profile +907, runtime +565).
+ * changes its classes): 17 666 → 17 715. `FRAGMENT_SOURCE` carries `morph.ts`, which
+ * takes a name the applier gives a nested slot as a key: the paired inline profiles
+ * put the fragment prelude at +49 bytes (fragment profile +403, runtime +354).
  */
 export const AUTHORIZED_NEXT_DELIVERY: DeliveryBudget = {
   name: 'Next.js, script in the root layout, authorized editor',
@@ -357,7 +357,7 @@ export const AUTHORIZED_NEXT_DELIVERY: DeliveryBudget = {
   carries: 'runtime',
   bindings: true,
   scriptElements: 2,
-  overheadBytes: 18_008,
+  overheadBytes: 17_715,
   why: 'the same layout still hands an authorized editor the whole runtime — the zero above is a decision, not a broken adapter',
 };
 

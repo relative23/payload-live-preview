@@ -59,10 +59,10 @@ export interface MorphOptions {
    */
   readonly retainBoundary?: (live: Element, rendered: Element) => boolean;
   /**
-   * What an unkeyed child holds that the caller keeps track of, such as the
-   * key of a nested array's slot. Two children of the same tag that hold the
-   * same pair before the others are aligned, so the element around such a
-   * slot stays the one that holds it (ADR 0008 §12). The structural applier's.
+   * A name the caller gives a child before its key attributes are read, such
+   * as the nested array slots it is or holds: a named child pairs only with the
+   * rendered child of the same name, so a slot stays the one the caller plans
+   * for (ADR 0008 §12). The structural applier's.
    *
    * @internal
    */
@@ -187,16 +187,13 @@ interface Alignment {
  */
 function pairChildren(live: Element, rendered: Element, options: MorphOptions): ChildPairs {
   const pairs: ChildPairs = new Map();
-  const liveChildren = indexChildren(live, options.keyAttributes);
+  const liveChildren = indexChildren(live, options);
   // Only the live side reports: the page is what the author can look at.
   if (liveChildren.duplicate !== undefined) options.onDuplicateKey?.(live, liveChildren.duplicate);
-  const renderedChildren = indexChildren(rendered, options.keyAttributes);
+  const renderedChildren = indexChildren(rendered, options);
   for (const [key, next] of renderedChildren.keyed) {
     const candidate = liveChildren.keyed.get(key);
     if (candidate !== undefined) pairs.set(next, candidate);
-  }
-  if (options.anchorOf !== undefined) {
-    pairAnchored(liveChildren.unkeyed, renderedChildren.unkeyed, options.anchorOf, pairs);
   }
   alignSiblings(
     liveChildren.unkeyed,
@@ -207,34 +204,6 @@ function pairChildren(live: Element, rendered: Element, options: MorphOptions): 
   return pairs;
 }
 
-/**
- * Pair the unkeyed children of the same tag that hold the same anchor, the
- * first live holder with the first rendered one, and take them out of both lists.
- */
-function pairAnchored(
-  live: Element[],
-  rendered: Element[],
-  anchorOf: (element: Element) => string | undefined,
-  pairs: ChildPairs,
-): void {
-  const holders = new Map<string | undefined, Element[]>();
-  for (const candidate of live) {
-    const anchor = anchorOf(candidate);
-    if (anchor !== undefined) holders.set(anchor, [...(holders.get(anchor) ?? []), candidate]);
-  }
-  const taken = new Set<Element>();
-  for (const next of rendered) {
-    const candidate = holders.get(anchorOf(next))?.shift();
-    if (candidate === undefined || !isSameTag(candidate, next)) continue;
-    pairs.set(next, candidate);
-    taken.add(candidate).add(next);
-  }
-  for (const list of [live, rendered]) {
-    const rest = list.filter((element) => !taken.has(element));
-    list.splice(0, list.length, ...rest);
-  }
-}
-
 interface IndexedChildren {
   readonly keyed: ReadonlyMap<string, Element>;
   readonly unkeyed: Element[];
@@ -243,12 +212,12 @@ interface IndexedChildren {
 }
 
 /** First element per key; a later duplicate keeps its attributes and counts as unkeyed. */
-function indexChildren(parent: Element, keyAttributes: readonly string[]): IndexedChildren {
+function indexChildren(parent: Element, options: MorphOptions): IndexedChildren {
   const keyed = new Map<string, Element>();
   const unkeyed: Element[] = [];
   let duplicate: string | undefined;
   for (const child of Array.from(parent.children)) {
-    const key = keyOf(child, keyAttributes);
+    const key = keyOf(child, options);
     if (key !== undefined && !keyed.has(key.name)) {
       keyed.set(key.name, child);
     } else {
@@ -262,8 +231,10 @@ function indexChildren(parent: Element, keyAttributes: readonly string[]): Index
 /** Empty attribute values (boolean markers such as `data-payload-island`) are not keys. */
 function keyOf(
   element: Element,
-  keyAttributes: readonly string[],
+  { keyAttributes, anchorOf }: MorphOptions,
 ): { readonly name: string; readonly value: string } | undefined {
+  const anchor = anchorOf?.(element);
+  if (anchor !== undefined) return { name: anchor, value: anchor };
   for (const attribute of keyAttributes) {
     const value = element.getAttribute(attribute);
     if (value !== null && value.length > 0) return { name: `${attribute}=${value}`, value };
