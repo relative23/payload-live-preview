@@ -26,9 +26,10 @@ Usage:
 Run it in the site's project. The framework is read from package.json; name
 it with --framework when there is none or more than one. Each file the quick
 start adds is written where the project has none. A file the project already
-has, under the quick start's name or the same name with another module
-extension, is never changed: the block to add to it is printed. A file that
-imports a package package.json does not name is printed, not written. A page
+has, under the quick start's name, the same name with another module
+extension or as a folder's index, is never changed: the block to add to it is
+printed. A file that imports a package package.json does not name, or names a
+file of the quick start that was not written, is printed, not written. A page
 of the site is shown as an example, never written. The block for the Payload
 config and the environment variables the files read are printed last.
 
@@ -101,7 +102,7 @@ export function runInitCommand(argv: readonly string[], options: InitOptions = {
     const plan = planInit(project, framework, source.readme);
     if (!args.dryRun) applyInit(project, plan);
     out(report(plan, source.version, args.dryRun));
-    return plan.files.some((action) => action.kind === 'merge' || action.kind === 'needs') ? 3 : 0;
+    return plan.files.some((action) => ['merge', 'needs', 'waits'].includes(action.kind)) ? 3 : 0;
   } catch (error) {
     err(`pll init: ${error instanceof Error ? error.message : String(error)}\n`);
     return 1;
@@ -152,6 +153,15 @@ function report(plan: InitPlan, version: string, dryRun: boolean): string {
     const named = action.existing === action.file.path ? '' : ` (${action.file.path})`;
     lines.push(
       `${action.existing} exists and was left as it is. The quick start's version${named}, to merge into it by hand:`,
+      '',
+      fenced(action.file.content),
+      '',
+    );
+  }
+  for (const action of plan.files) {
+    if (action.kind !== 'waits') continue;
+    lines.push(
+      `${action.file.path} was not written: it names ${action.on.join(', ')}, which pll init did not write. Set that up first and run pll init again, or merge the quick start's version by hand:`,
       '',
       fenced(action.file.content),
       '',

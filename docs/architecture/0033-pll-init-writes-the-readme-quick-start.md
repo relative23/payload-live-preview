@@ -28,14 +28,22 @@ the config plugin block.
   not overwritten. A file the project has is never changed: if it equals the block it counts as in
   place, otherwise the block is printed to merge by hand and the exit code is 3. The same holds for a
   module of the same name under another extension (`.ts`, `.mts`, `.cts`, `.tsx`, `.js`, `.mjs`,
-  `.cjs`, `.jsx`): a project with `astro.config.ts` gets the `astro.config.mjs` block printed, because
-  Astro loads `.mjs` first and a second config would replace the project's own. A page of the site
+  `.cjs`, `.jsx`) or as a folder's index: a project with `astro.config.ts` gets the `astro.config.mjs`
+  block printed, because Astro loads `.mjs` first and a second config would replace the project's own,
+  and one with `server/utils/live-preview-auth/index.ts` gets no `server/utils/live-preview-auth.ts`,
+  because Nuxt would resolve the config's extensionless reference to the new file and replace the
+  site's own authorizer. A page of the site
   (under `src/pages/`, a SvelteKit `+page`, a Next.js `page`) is printed and never written, because
   the routes are the project's.
 - A file that imports a package `package.json` does not name is printed, not written, with the
   package named, and the exit code is 3: the Astro block imports `@astrojs/node`, and a site on
   another adapter would get a config that does not load. Relative paths, Node's modules, SvelteKit's
   `$app` modules and this package itself are not counted; without a `package.json` nothing is.
+- A file that names another file of the quick start by its path (the Astro config's
+  `authorizePreviewModule: './src/live-preview.ts'`, the Nuxt config's `./server/utils/live-preview-auth`)
+  is written only when that file is written or already in place; otherwise it is printed with the file
+  named, and the exit code is 3. Such a file is written last, so a failed earlier write leaves no config
+  that names a missing module.
 - A Next.js project that keeps its App Router in `src/app/` and has no `app/` gets the layout in
   `src/app/`: Next.js reads a root `app/` first, and one written beside `src/app/` would take over every
   route.

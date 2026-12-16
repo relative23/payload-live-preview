@@ -89,6 +89,8 @@ export type FileAction =
   | { readonly kind: 'merge'; readonly file: QuickstartFile; readonly existing: string }
   /** The file imports packages the project's manifest does not name; printed, not written. */
   | { readonly kind: 'needs'; readonly file: QuickstartFile; readonly packages: readonly string[] }
+  /** The file names a file of the quick start that is not written; printed, not written. */
+  | { readonly kind: 'waits'; readonly file: QuickstartFile; readonly on: readonly string[] }
   /** A route: printed as an example, never written. */
   | { readonly kind: 'example'; readonly file: QuickstartFile };
 
@@ -107,7 +109,7 @@ const ENVIRONMENT_NAME = /\b[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)*_(?:ORIGIN|URL)\b/gu;
 export function planInit(project: string, framework: Framework, readme: string): InitPlan {
   const { heading, origin } = FRAMEWORKS[framework];
   const named = manifestPackages(project);
-  const files = quickstartFiles(readme, heading).map((block): FileAction => {
+  const planned = quickstartFiles(readme, heading).map((block): FileAction => {
     const file = { ...block, path: placed(project, framework, block.path) };
     const target = inside(project, file.path);
     if (isRoute(file.path)) return { kind: 'example', file };
@@ -120,6 +122,16 @@ export function planInit(project: string, framework: Framework, readme: string):
     if (existing !== undefined) return { kind: 'merge', file, existing };
     const packages = named === undefined ? [] : unnamedImports(file.content, named);
     return packages.length > 0 ? { kind: 'needs', file, packages } : { kind: 'write', file };
+  });
+  const files = planned.map((action): FileAction => {
+    if (action.kind !== 'write') return action;
+    const on = planned
+      .filter(
+        (other) => other.kind !== 'write' && other.kind !== 'same' && other.kind !== 'example',
+      )
+      .filter((other) => names(action.file.content, other.file.path))
+      .map((other) => other.file.path);
+    return on.length > 0 ? { kind: 'waits', file: action.file, on } : action;
   });
   const environment = new Set<string>();
   for (const { file, kind } of files) {
@@ -136,17 +148,29 @@ export function planInit(project: string, framework: Framework, readme: string):
 const MODULE_EXTENSIONS = ['.ts', '.mts', '.cts', '.tsx', '.js', '.mjs', '.cjs', '.jsx'];
 
 /**
- * The project's module of the same name under another extension: Astro loads
- * `astro.config.mjs` before `astro.config.ts`, so a second config written beside
- * the project's would silently replace it.
+ * The project's module of the same name under another extension or as a
+ * folder's index: Astro loads `astro.config.mjs` before `astro.config.ts`, so a
+ * second config written beside the project's would silently replace it.
  */
 function sibling(project: string, path: string): string | undefined {
   const extension = extname(path);
   if (!MODULE_EXTENSIONS.includes(extension)) return undefined;
   const stem = path.slice(0, -extension.length);
-  return MODULE_EXTENSIONS.map((other) => `${stem}${other}`).find((candidate) =>
-    existsSync(inside(project, candidate)),
-  );
+  // A folder's index too: Nuxt resolves `./server/utils/live-preview-auth` to
+  // `server/utils/live-preview-auth/index.ts`, and a file written beside the
+  // folder would take its place.
+  const candidates = MODULE_EXTENSIONS.flatMap((other) => [
+    `${stem}${other}`,
+    `${stem}/index${other}`,
+  ]);
+  return candidates.find((candidate) => existsSync(inside(project, candidate)));
+}
+
+/** The content names the quick start file by its path, with or without its extension: `./src/live-preview.ts`. */
+function names(content: string, path: string): boolean {
+  const stem = path.slice(0, path.length - extname(path).length);
+  const escaped = stem.replace(/[.*+?^${}()|[\]\\]/gu, '\\$&');
+  return new RegExp(`['"\`]\\./${escaped}(?:\\.[a-z]+)?['"\`]`, 'u').test(content);
 }
 
 /** The packages the project's manifest names, or undefined when it has none to read. */
@@ -199,8 +223,11 @@ function placed(project: string, framework: Framework, path: string): string {
 /** Writes what the plan says to write; returns the paths written. */
 export function applyInit(project: string, plan: InitPlan): string[] {
   const written: string[] = [];
-  for (const action of plan.files) {
-    if (action.kind !== 'write') continue;
+  const writes = plan.files.filter((action) => action.kind === 'write');
+  const naming = (action: FileAction): boolean =>
+    writes.some((other) => other !== action && names(action.file.content, other.file.path));
+  // A config that names a module goes last: when an earlier write fails, it is not written.
+  for (const action of [...writes.filter((a) => !naming(a)), ...writes.filter(naming)]) {
     const target = inside(project, action.file.path);
     mkdirSync(dirname(target), { recursive: true });
     // `wx`: a file that appeared since the plan was made is not overwritten.

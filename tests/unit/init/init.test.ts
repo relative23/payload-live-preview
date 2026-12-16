@@ -8,7 +8,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join, relative } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { runInitCommand } from '@/tools/init/cli';
-import { detectFrameworks, isRoute, packageReadme, planInit } from '@/tools/init/init';
+import { applyInit, detectFrameworks, isRoute, packageReadme, planInit } from '@/tools/init/init';
 import { run } from '@doctor/cli';
 
 const README = readFileSync('README.md', 'utf8');
@@ -220,6 +220,50 @@ describe('pll init leaves what a project has', () => {
     });
     expect(init(kit).code).toBe(3);
     expect(files(kit)).toEqual(['src/env.ts', 'src/hooks.server.js', 'src/routes/+layout.svelte']);
+  });
+
+  it("a folder's index under the quick start's name is the project's: no file beside it", () => {
+    const own = 'export default () => ({ allowed: false });\n';
+    const root = project({
+      'package.json': manifest({ nuxt: '^4.0.0' }),
+      'server/utils/live-preview-auth/index.ts': own,
+    });
+    const { code, out } = init(root);
+    expect(code).toBe(3);
+    expect(files(root)).toEqual(['server/utils/live-preview-auth/index.ts']);
+    expect(readFileSync(join(root, 'server/utils/live-preview-auth/index.ts'), 'utf8')).toBe(own);
+    expect(out).toContain(
+      "server/utils/live-preview-auth/index.ts exists and was left as it is. The quick start's version (server/utils/live-preview-auth.ts), to merge into it by hand:",
+    );
+    expect(out).toContain(
+      'nuxt.config.ts was not written: it names server/utils/live-preview-auth.ts, which pll init did not write.',
+    );
+  });
+
+  it('a config that names a module the project has in its own form is printed, not written', () => {
+    const own = 'export default () => true;\n';
+    const root = project({
+      'package.json': manifest({ astro: '^7.2.8', '@astrojs/node': '^10.0.0' }),
+      'src/live-preview.js': own,
+    });
+    const { code, out } = init(root);
+    expect(code).toBe(3);
+    expect(files(root)).toEqual(['src/live-preview.js']);
+    expect(out).toContain(
+      "astro.config.mjs was not written: it names src/live-preview.ts, which pll init did not write. Set that up first and run pll init again, or merge the quick start's version by hand:\n\n```\n// astro.config.mjs\n",
+    );
+  });
+
+  it('writes the module a config names first, so a failed write leaves no config behind', () => {
+    const root = project({
+      'package.json': manifest({ astro: '^7.2.8', '@astrojs/node': '^10.0.0' }),
+    });
+    const plan = planInit(root, 'astro', README);
+    expect(plan.files.map((action) => action.kind)).toEqual(['write', 'write', 'example']);
+    mkdirSync(join(root, 'src'));
+    writeFileSync(join(root, 'src/live-preview.ts'), 'appeared after the plan\n');
+    expect(() => applyInit(root, plan)).toThrow('EEXIST');
+    expect(files(root)).toEqual(['src/live-preview.ts']);
   });
 
   it('a file that imports a package the manifest does not name is printed, not written', () => {
