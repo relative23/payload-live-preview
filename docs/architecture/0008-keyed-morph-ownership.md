@@ -390,8 +390,9 @@ position, as before §11, had kept the second one and its slot.
 Names keep every slot in view and its items in the slot they belong to. In an
 item, each nested slot is named by its key and its place among the item's slots
 of that key, as the applier pairs the live and the rendered slots, and each
-element around slots, up to the item, by the names of the slots it holds, in
-order and not counting the slots inside a slot's items. A named element pairs
+element around slots, the item included, by the names of the slots it holds, in
+order and not counting the slots inside a slot's items; a name is written so
+that no key, whatever characters it has, reads as two. A named element pairs
 only with the rendered element of the same name, before its key attributes are
 read; one without its partner goes and the rendered one comes in, as a keyed
 element does (§5). The rest is aligned as in §11. A slot the morph keeps is
@@ -401,10 +402,10 @@ as a page that writes a list for a wide and a narrow screen has, keep their own
 rows where the page orders the elements around them otherwise than the template.
 A name stands for one slot of the item, so copies side by side are no duplicate
 key (§5), as they were while the morph keyed a slot by its key alone. A
-protected element is kept whole only around the slots the rendered one holds;
-where a page's markup put a slot elsewhere than its template does, or holds a
-slot the template no longer has, the rendered element replaces it and the slots
-go there.
+protected element, a protected item included, is kept whole only around the
+slots the rendered one holds; where a page's markup put a slot elsewhere than
+its template does, or holds a slot the template no longer has, the rendered
+element replaces it and the slots go there.
 
 An island the update takes out of the page, with an item it removes or an
 element it replaces, receives `astro:unmount` once, as one a fragment morph
