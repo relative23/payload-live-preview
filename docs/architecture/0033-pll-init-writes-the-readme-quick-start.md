@@ -27,7 +27,8 @@ the config plugin block.
 - A file the project lacks is written whole beside its path and then linked there: a write that fails
   halfway leaves nothing at the path, where a second run would take the part for the project's own
   file, and the link, as `wx` would, does not replace a file that appeared in the meantime. A file the project has is never changed: if it equals the block it counts as in
-  place, otherwise the block is printed to merge by hand and the exit code is 3. The same holds for a
+  place, otherwise the block is printed to merge by hand and the exit code is 3. A link at the path
+  counts as the project's file, one that leads nowhere included, since the link onto it would fail. The same holds for a
   module of the same name under another extension (`.ts`, `.mts`, `.cts`, `.tsx`, `.js`, `.mjs`,
   `.cjs`, `.jsx`) or as a folder's index: a project with `astro.config.ts` gets the `astro.config.mjs`
   block printed, because Astro loads `.mjs` first and a second config would replace the project's own,
@@ -46,8 +47,10 @@ the config plugin block.
   project's own at that very path. Otherwise it is printed with the file named, and the exit code is 3.
   The configs import that file's default and call it, so the project's own counts only where it exports
   a function as its default, written there (`export default function`, `export default async function`,
-  an arrow); a file of named helpers would stop the next start, and the config is printed saying so.
-  Such a file is written last, so a failed earlier write leaves no config that names a missing module.
+  an arrow, in parentheses or with a type-only `as` or `satisfies` after them, but not called or joined
+  to a value by a comma); a file of named helpers would stop the next start, and the config is printed
+  saying so. Such a file is written last, so a failed earlier write leaves no config that names a
+  missing module, and the error of a failed write names the files written before it.
 - The SvelteKit hook reads `PAYLOAD_URL` and `PUBLIC_PAYLOAD_ADMIN_ORIGIN` from `$app/env/private`, which
   exports what `src/env.ts` declares without `public: true`; `$app/env/public` exports the others. When
   the project keeps its own `src/env.ts`, the hook is written only if its

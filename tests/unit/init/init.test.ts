@@ -9,6 +9,7 @@ import {
   mkdtempSync,
   readdirSync,
   readFileSync,
+  readlinkSync,
   rmSync,
   symlinkSync,
   writeFileSync,
@@ -197,6 +198,18 @@ describe('pll init leaves what a project has', () => {
     expect(out).toContain("baseUrl: process.env.FRONTEND_URL ?? 'http://localhost:3000',");
   });
 
+  it("takes a link at the quick start's path that leads nowhere for the project's own file", () => {
+    const root = project({ 'package.json': manifest({ nuxt: '^4.0.0' }) });
+    symlinkSync(join(root, 'shared/nuxt.config.ts'), join(root, 'nuxt.config.ts'));
+    const { code, out } = init(root);
+    expect(code).toBe(3);
+    expect(readlinkSync(join(root, 'nuxt.config.ts'))).toBe(join(root, 'shared/nuxt.config.ts'));
+    expect(files(root)).toEqual(['nuxt.config.ts', 'server/utils/live-preview-auth.ts']);
+    expect(out).toContain(
+      "nuxt.config.ts exists and was left as it is. The quick start's version, to merge into it by hand:",
+    );
+  });
+
   it('counts a file that is already the quick start as in place', () => {
     const root = project({ 'package.json': manifest({ '@sveltejs/kit': '^3.0.0' }) });
     init(root);
@@ -266,6 +279,11 @@ describe('pll init leaves what a project has', () => {
   it.each([
     ['an arrow', 'export default () => true;\n'],
     ['an arrow in parentheses', 'export default (() => true);\n'],
+    [
+      'an arrow in parentheses that satisfies a type',
+      'type Authorizer = () => boolean;\nexport default (() => true) satisfies Authorizer;\n',
+    ],
+    ['an arrow in parentheses cast to a type', 'export default (() => true) as Authorizer;\n'],
   ])(
     'a config that names a module the project has at that very path, whose default is %s, is written',
     (_, own) => {
@@ -446,6 +464,19 @@ describe('pll init leaves what a project has', () => {
     writeFileSync(join(root, 'src/live-preview.ts'), 'appeared after the plan\n');
     expect(() => applyInit(root, plan)).toThrow('EEXIST');
     expect(files(root)).toEqual(['src/live-preview.ts']);
+  });
+
+  it('names the files it wrote before a write that fails', () => {
+    const root = project({
+      'package.json': manifest({ astro: '^7.2.8', '@astrojs/node': '^10.0.0' }),
+    });
+    const plan = planInit(root, 'astro', README);
+    writeFileSync(join(root, 'astro.config.mjs'), 'appeared after the plan\n');
+    expect(() => applyInit(root, plan)).toThrow(
+      /^EEXIST: .*; written before it: src\/live-preview\.ts$/u,
+    );
+    expect(readFileSync(join(root, 'astro.config.mjs'), 'utf8')).toBe('appeared after the plan\n');
+    expectReadmeBlock(root, 'src/live-preview.ts');
   });
 
   it('a file that imports a package the manifest does not name is printed, not written', () => {
