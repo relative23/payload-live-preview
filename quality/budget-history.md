@@ -3,6 +3,10 @@
 Chronological ledger of why each inline, package-entry, tree-shaking, and whole-file byte budget moved.
 Moved out of the TypeScript budget modules on 2026-12-02 (`v3.0.0-rc.6`) so contributors never hit ESLint's 600-line file cap when recording a new budget change.
 
+## 2026-12-16 (`pll init` reads a regular expression as no string, and a default in parentheses only before an arrow)
+
+- **Package entries (`scripts/entry-budgets.ts`):** `doctor-cli.js` carries the scan of a regular expression literal and the narrower default-function check: `+515` raw, `+260` gzip, `+234` Brotli, the same in nine builds at the commit times of the 2026-12-15 measurement (98_413 / 33_493 / 29_003). The archive by the same raw difference, gzip `+261` (216_409..216_429) and Brotli `+204` at the top of the range (187_621..187_767). No other row moved.
+
 ## 2026-12-16 (`pll init` reads the export SvelteKit reads, wires only an authorizer with a default function, and writes a file whole)
 
 - **Package entries (`scripts/entry-budgets.ts`):** `doctor-cli.js` carries the source with its strings blanked, the check of the site's own authorizer for a default function and the write beside the path that is then linked in: `+899` raw, `+357` gzip, `+286` Brotli, the same in nine builds at the commit times of the 2026-12-15 measurement (97_898 / 33_233 / 28_769). The archive by the same raw difference, gzip `+353` (216_148..216_168) and Brotli `+307` at the top of the range (187_417..187_563). No other row moved.

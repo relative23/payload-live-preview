@@ -275,19 +275,24 @@ describe('pll init leaves what a project has', () => {
     expect(readFileSync(join(root, 'src/live-preview.ts'), 'utf8')).toBe(own);
   });
 
-  it('a config that names a module the project has at that very path without a default function is printed, not written', () => {
-    const own = 'export const authorize = () => true;\n';
-    const root = project({
-      'package.json': manifest({ astro: '^7.2.8', '@astrojs/node': '^10.0.0' }),
-      'src/live-preview.ts': own,
-    });
-    const { code, out } = init(root);
-    expect(code).toBe(3);
-    expect(files(root)).toEqual(['src/live-preview.ts']);
-    expect(out).toContain(
-      "astro.config.mjs was not written: it names src/live-preview.ts, which has no default export written as a function. Set that up first and run pll init again, or merge the quick start's version by hand:\n\n```\n// astro.config.mjs\n",
-    );
-  });
+  it.each([
+    ['has only a named export', 'export const authorize = () => true;\n'],
+    ['exports a value in parentheses as its default', 'export default (false);\n'],
+  ])(
+    'a config that names a module the project has at that very path, which %s, is printed, not written',
+    (_, own) => {
+      const root = project({
+        'package.json': manifest({ astro: '^7.2.8', '@astrojs/node': '^10.0.0' }),
+        'src/live-preview.ts': own,
+      });
+      const { code, out } = init(root);
+      expect(code).toBe(3);
+      expect(files(root)).toEqual(['src/live-preview.ts']);
+      expect(out).toContain(
+        "astro.config.mjs was not written: it names src/live-preview.ts, which has no default export written as a function. Set that up first and run pll init again, or merge the quick start's version by hand:\n\n```\n// astro.config.mjs\n",
+      );
+    },
+  );
 
   it.each([
     [
@@ -365,6 +370,24 @@ describe('pll init leaves what a project has', () => {
     expect(files(root)).toEqual(['src/env.ts', 'src/hooks.server.ts', 'src/routes/+layout.svelte']);
     expect(out).toContain('Wrote:\n  src/hooks.server.ts\n  src/routes/+layout.svelte\n');
     expect(readFileSync(join(root, 'src/env.ts'), 'utf8')).toBe(own);
+  });
+
+  it("writes the SvelteKit hook where a regular expression with a quote stands before src/env.ts's declaration", () => {
+    const own = [
+      "const apostrophe = /'/;",
+      'export const variables = defineEnvVars({',
+      '  PAYLOAD_URL: {},',
+      '  PUBLIC_PAYLOAD_ADMIN_ORIGIN: {},',
+      '});',
+      '',
+    ].join('\n');
+    const root = project({
+      'package.json': manifest({ '@sveltejs/kit': '^3.0.0' }),
+      'src/env.ts': own,
+    });
+    const { code } = init(root);
+    expect(code).toBe(3);
+    expect(files(root)).toEqual(['src/env.ts', 'src/hooks.server.ts', 'src/routes/+layout.svelte']);
   });
 
   it('writes no file through a folder that links out of the project', () => {

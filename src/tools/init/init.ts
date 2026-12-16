@@ -214,7 +214,7 @@ function inPlace(action: FileAction): boolean {
  * the authorizer module's default and call it.
  */
 const DEFAULT_FUNCTION =
-  /\bexport\s+default\s+(?:async\s+)?(?:function\b|\(|[A-Za-z_$][\w$]*\s*=>)/u;
+  /\bexport\s+default\s+(?:async\s+)?(?:function\b|\([^()]*\)\s*(?::[^=;]*)?=>|[A-Za-z_$][\w$]*\s*=>)/u;
 
 /**
  * Whether a file in place does what the quick start's does for a file that
@@ -336,12 +336,47 @@ function blanked(source: string): { readonly text: string; readonly code: string
       text += ' ';
       code += ' ';
     } else {
+      const end = char === '/' ? patternEnd(source, index, code) : undefined;
+      if (end !== undefined) {
+        // A regular expression is no string: a quote in it opens none.
+        text += source.slice(index, end);
+        code += ' '.repeat(end - index);
+        index = end - 1;
+        continue;
+      }
       if (char === '"' || char === "'" || char === '`') quote = char;
       text += char;
       code += char;
     }
   }
   return { text, code };
+}
+
+/**
+ * Where a regular expression that opens at `start` ends, its flags included;
+ * undefined where the `/` divides, as it does after a value, or where no
+ * closing `/` follows on its line.
+ */
+function patternEnd(source: string, start: number, code: string): number | undefined {
+  const before = code.trimEnd();
+  const opens =
+    /(?:^|[(,=:[!&|?{};+\-*%<>~^])$/u.test(before) ||
+    /\b(?:return|typeof|case|delete|void|throw|in|of|new|yield|await)$/u.test(before);
+  if (!opens) return undefined;
+  let inClass = false;
+  for (let index = start + 1; index < source.length; index += 1) {
+    const char = source.charAt(index);
+    if (char === '\\') index += 1;
+    else if (char === '\n') return undefined;
+    else if (char === '[') inClass = true;
+    else if (char === ']') inClass = false;
+    else if (char === '/' && !inClass) {
+      let end = index + 1;
+      while (/[a-z]/u.test(source.charAt(end))) end += 1;
+      return end;
+    }
+  }
+  return undefined;
 }
 
 /**
