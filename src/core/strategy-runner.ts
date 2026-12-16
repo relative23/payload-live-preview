@@ -6,7 +6,7 @@
 import type { PayloadLivePreviewData } from '@/types/payload-protocol';
 import { trustedHtml } from '@security/trusted-types';
 import { isBindingInScope } from './binding-owner';
-import { resolveBindingOwner } from './cache';
+import { coveringBoundaries, inOwnerScope, resolveBindingOwner } from './cache';
 import { reportUnboundChange } from './fidelity';
 import { bindingValue } from './field-value';
 import {
@@ -183,6 +183,7 @@ export class StrategyRunner {
     }
     deps.log('route', 'LP0807', `field "${first}" has no binding; refreshing the route`);
     state.escalatedCount += answered;
+    state.routeEditedSinceSave = true;
     return true;
   }
 
@@ -405,11 +406,15 @@ export class StrategyRunner {
     forSave: boolean,
   ): void {
     const { state } = this;
-    if (state.routeRetry !== null) clearTimeout(state.routeRetry);
+    state.dropRouteRetry();
+    state.routeRetryForSave = forSave;
     state.routeRetry = setTimeout(() => {
       state.routeRetry = null;
-      if (!state.isCurrent(transaction)) return;
-      this.runRoute(transaction, data, strategy, forSave).catch((error: unknown) => {
+      // A save's render shows what the server saved, whichever revision is current
+      // now, so it runs for that one; a stop or a navigation clears it first.
+      const target = forSave ? (state.activeUpdate ?? transaction) : transaction;
+      if (!state.isCurrent(target)) return;
+      this.runRoute(target, data, strategy, forSave).catch((error: unknown) => {
         this.routeFailed(error);
       });
     }, delayMs);
@@ -433,6 +438,9 @@ export class StrategyRunner {
       state.display.shortfall(transaction, { kind: 'route-saved' });
       return;
     }
+    // It renders the server as it is now, so it replaces a trailing run a window
+    // still holds back; if the window refuses it too, it arms its own.
+    state.dropRouteRetry();
     const stats = state.routeStats;
     const controller = new AbortController();
     state.routeController?.abort();
@@ -449,7 +457,10 @@ export class StrategyRunner {
         log: (code, detail) => {
           deps.log('route', code, detail);
         },
+        // Only while this refresh is in flight: one that settled, was replaced or ended with the
+        // page cleared the controller, and one being aborted says so on its signal first.
         retryAfter: (delayMs) => {
+          if (!lands() || state.routeController !== controller) return;
           this.armRouteRetry(transaction, data, strategy, delayMs, forSave);
         },
       });
@@ -481,7 +492,10 @@ export class StrategyRunner {
     if (outcome === 'refreshed' || outcome === 'partial') {
       stats.refreshes += 1;
       if (outcome === 'partial') stats.partial += 1;
-      state.routeAwaitsSave = outcome === 'partial' && !forSave;
+      // Payload saves the form as it stood when the save began and again for what came since; its
+      // event names neither: after an unbound edit, a save's render waits for one more (ADR 0018).
+      state.routeAwaitsSave = outcome === 'partial' && (!forSave || state.routeEditedSinceSave);
+      if (forSave) state.routeEditedSinceSave = false;
       // Route markup has no local application identities; every prior stamp is stale.
       state.lastAppliedIdentity = new WeakMap();
       // The fresh markup carries no stamp: the guesses go back on before the
@@ -553,22 +567,6 @@ export class StrategyRunner {
       }
     }
   }
-}
-
-/** The distinct boundaries around `targets`, or `undefined` when one sits outside them all. */
-function coveringBoundaries(targets: readonly CachedElement[]): Element[] | undefined {
-  const boundaries: Element[] = [];
-  for (const target of targets) {
-    const boundary = target.fragmentBoundary;
-    if (boundary === undefined) return undefined;
-    if (!boundaries.includes(boundary)) boundaries.push(boundary);
-  }
-  return boundaries;
-}
-
-/** Whether the document that owns `element` is inside the update's owner scope. */
-function inOwnerScope(element: Element, ownerKeys: OwnerScope): boolean {
-  return ownerKeys === false || isBindingInScope(resolveBindingOwner(element), ownerKeys);
 }
 
 /**

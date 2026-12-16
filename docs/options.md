@@ -172,7 +172,7 @@ Notes on the rows that need one:
   once it finds itself in a preview context. The current Next.js fixture's
   delivery, held by `tests/e2e/specs/public-response.spec.ts`, is 1 344 bytes
   in its direct script element, including the arming for React's first commit
-  (ADR 0015), against 170 859 for authorized inline delivery. It fetches one
+  (ADR 0015), against 171 250 for authorized inline delivery. It fetches one
   response the browser may
   keep for a year, because the file name is the hash of its contents. It needs
   the asset route mounted, which each adapter page shows; the caching, the
@@ -216,7 +216,7 @@ Notes on the rows that need one:
   script into; on any other response, such as `NextResponse.next()`, it keeps
   `frame-ancestors` and warns once in development.
 - `runtime` chooses which artifact the page carries. The default is the full
-  one; `LEAN_RUNTIME` from `payload-live-preview/lean` is about 37 KiB gzip
+  one; `LEAN_RUNTIME` from `payload-live-preview/lean` is about 39 KiB gzip
   against 48 KiB for the default inline script — it leaves out the fragment and route strategies, the keyed
   morph, the structural arrays, the item templates, the screen-reader
   announcer and auto-binding, and reports LP0104 when a page needs one of them
@@ -249,7 +249,9 @@ true`.
   refresh receives no live-preview fields, so the built-in strategy reports a
   successful render as `partial`. The runtime reapplies reachable bindings;
   server-derived or unbound output may still reflect saved data until Payload
-  reports the save, which renders such a route once more
+  reports the save, which renders such a route once more. The save after it
+  renders the route again, because Payload saves an edit that reached its form
+  during a save only in the next one
   ([ADR 0018](architecture/0018-route-refresh-fidelity.md)).
 - `onUnfaithfulPatch` decides what happens when the runtime knows a patch cannot
   reach what the server would have drawn: a value no renderer can represent, a

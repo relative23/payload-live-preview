@@ -634,9 +634,11 @@ route. The built-in strategy reapplies every reachable binding; server-owned
 output stays saved unless the host renderer knows the unsaved revision, so an
 unbound field still shows its saved value at that point. Once Payload reports the
 save (`payload-document-event`, after every save, the autosave included), the
-route renders once more and shows it; a second save with nothing new in between
-renders nothing more. Without a save, the edit stays out of the preview until
-the next one. Where a binding exists the page is still patched in place, with
+route renders once more and shows it. An edit that reached the form while
+Payload was saving is in Payload's next save, and the event does not say which
+save holds it, so the save after that renders the route once more as well. A
+third save with nothing new in between renders nothing. Without a save, the
+edit stays out of the preview until the next one. Where a binding exists the page is still patched in place, with
 focus and scroll intact.
 
 That first render costs a server render per unbound edit and shows nothing the
