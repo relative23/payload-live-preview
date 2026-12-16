@@ -28,6 +28,26 @@ describe('applyStructuralPatches — the element around a nested slot', () => {
     return { ul, apply };
   }
 
+  function templatedList(): {
+    readonly ul: HTMLUListElement;
+    readonly apply: (
+      template: string,
+      before: readonly unknown[],
+      nextItems: readonly unknown[],
+    ) => void;
+  } {
+    const ul = document.createElement('ul');
+    const apply = (
+      template: string,
+      before: readonly unknown[],
+      nextItems: readonly unknown[],
+    ): void => {
+      const patches = diffArray(before, nextItems);
+      applyStructuralPatches({ store, template, container: ul, patches, nextItems });
+    };
+    return { ul, apply };
+  }
+
   function labels(slot: Element): (string | null)[] {
     return Array.from(slot.children).map((child) => child.textContent);
   }
@@ -232,43 +252,6 @@ describe('applyStructuralPatches — the element around a nested slot', () => {
     ]);
   });
 
-  it('releases an island the update takes out of the page with the element around it', () => {
-    const { ul, apply } = listOf(
-      `<li><x-panel class="{{first}}">{{title}}</x-panel><x-panel class="{{second}}">${CTA_SLOT}</x-panel></li>`,
-    );
-    document.body.append(ul);
-    try {
-      const ctas = [{ id: 'cta-1', label: 'Buy' }];
-      const prev = [{ id: 1, title: 'Card', first: 'left', second: 'right', ctas }];
-      apply([], prev);
-      // On the page the second panel also holds a hydrated island and a slot
-      // the template no longer has; the first panel, kept whole, holds another.
-      const [first, panel] = [ul.querySelector('x-panel')!, ul.querySelector('ul')!.parentElement!];
-      const unmounts: string[] = [];
-      const islandIn = (holder: Element, name: string): Element => {
-        const island = document.createElement('astro-island');
-        island.addEventListener('astro:unmount', () => unmounts.push(name));
-        holder.append(island);
-        return island;
-      };
-      const [kept, island] = [islandIn(first, 'kept'), islandIn(panel, 'removed')];
-      const stale = document.createElement('ol');
-      stale.setAttribute('data-payload-nested-key', 'links');
-      panel.append(stale);
-      expect(island.isConnected).toBe(true);
-
-      apply(prev, [{ ...prev[0], ctas: [...ctas, { id: 'cta-2', label: 'Demo' }] }]);
-      expect([kept.isConnected, island.isConnected]).toEqual([true, false]);
-      expect(unmounts).toEqual(['removed']);
-      expect(labels(ul.querySelector('[data-payload-nested-key="ctas"]')!)).toEqual([
-        'Buy',
-        'Demo',
-      ]);
-    } finally {
-      ul.remove();
-    }
-  });
-
   it('replaces a protected item that holds other slots than the rendered one', () => {
     const { ul, apply } = listOf(
       '<x-card><ol data-payload-nested-key="{{which}}" data-payload-nested-template="&lt;a&gt;{{label}}&lt;/a&gt;"></ol></x-card>',
@@ -333,22 +316,9 @@ describe('applyStructuralPatches — the element around a nested slot', () => {
   it('gives a slot in a protected element it keeps the template its rows now come from', () => {
     const slotOf = (tag: string): string =>
       `<x-panel><ul data-payload-nested-key="ctas" data-payload-nested-template="&lt;${tag}&gt;{{label}}&lt;/${tag}&gt;"></ul></x-panel>`;
-    const ul = document.createElement('ul');
+    const { ul, apply } = templatedList();
     const ctas = [{ id: 'cta-1', label: 'Buy' }];
     const prev = [{ id: 1, ctas }];
-    const apply = (
-      template: string,
-      before: readonly unknown[],
-      nextItems: readonly unknown[],
-    ): void => {
-      applyStructuralPatches({
-        store,
-        template,
-        container: ul,
-        patches: diffArray(before, nextItems),
-        nextItems,
-      });
-    };
     apply(`<li>${slotOf('a')}</li>`, [], prev);
     const panel = ul.querySelector('x-panel')!;
 
@@ -382,20 +352,7 @@ describe('applyStructuralPatches — the element around a nested slot', () => {
   it('replaces a protected element whose own key changes around a slot of another tag', () => {
     const panelOf = (tag: string): string =>
       `<li><x-panel data-payload-key="{{panel}}"><${tag} data-payload-nested-key="ctas" data-payload-nested-template="&lt;li&gt;{{label}}&lt;/li&gt;"></${tag}></x-panel></li>`;
-    const ul = document.createElement('ul');
-    const apply = (
-      template: string,
-      before: readonly unknown[],
-      nextItems: readonly unknown[],
-    ): void => {
-      applyStructuralPatches({
-        store,
-        template,
-        container: ul,
-        patches: diffArray(before, nextItems),
-        nextItems,
-      });
-    };
+    const { ul, apply } = templatedList();
     const ctas = [{ id: 'cta-1', label: 'Buy' }];
     const prev = [{ id: 1, panel: 'list', ctas }];
     apply(panelOf('ul'), [], prev);
@@ -411,20 +368,7 @@ describe('applyStructuralPatches — the element around a nested slot', () => {
   it('gives a slot it moves into a new element around it the rendered attributes', () => {
     const slotOf = (tag: string, extra: string): string =>
       `<li><div data-payload-key="{{panel}}"><ul${extra} data-payload-nested-key="ctas" data-payload-nested-template="&lt;${tag}&gt;{{label}}&lt;/${tag}&gt;"></ul></div></li>`;
-    const ul = document.createElement('ul');
-    const apply = (
-      template: string,
-      before: readonly unknown[],
-      nextItems: readonly unknown[],
-    ): void => {
-      applyStructuralPatches({
-        store,
-        template,
-        container: ul,
-        patches: diffArray(before, nextItems),
-        nextItems,
-      });
-    };
+    const { ul, apply } = templatedList();
     const ctas = [{ id: 'cta-1', label: 'Buy' }];
     const prev = [{ id: 1, panel: 'list', ctas }];
     apply(slotOf('a', ' class="old"'), [], prev);
@@ -441,6 +385,68 @@ describe('applyStructuralPatches — the element around a nested slot', () => {
     expect(Array.from(slot.children, (row) => `${row.localName} ${row.textContent}`)).toEqual([
       'b Buy',
     ]);
+  });
+
+  it("keeps the visitor's state of a slot it moves into a new element around it", () => {
+    const { ul, apply } = templatedList();
+    const details =
+      '<details data-payload-nested-key="ctas" data-payload-nested-template="&lt;b&gt;{{label}}&lt;/b&gt;"></details>';
+    const links =
+      '<ol data-payload-nested-key="links" data-payload-nested-template="&lt;i&gt;{{label}}&lt;/i&gt;"></ol>';
+    const ctas = [{ id: 'cta-1', label: 'Buy' }];
+    const prev = [{ id: 1, title: 'Card', ctas, links: [] }];
+    apply(`<li><div>${details}${links}</div><p>{{title}}</p></li>`, [], prev);
+    const slot = ul.querySelector('details')!;
+    slot.setAttribute('open', '');
+
+    apply(`<li><div>${details}</div><p>{{title}}</p></li>`, prev, [{ ...prev[0], title: 'Offer' }]);
+    expect(ul.querySelector('p')!.textContent).toBe('Offer');
+    expect(ul.querySelector('ol')).toBeNull();
+    expect(ul.querySelector('details')).toBe(slot);
+    expect(slot.hasAttribute('open')).toBe(true);
+    expect(labels(slot)).toEqual(['Buy']);
+  });
+
+  it('leaves the attributes a protected list set on itself where the morph keeps it', () => {
+    const { ul, apply } = listOf(
+      '<li><x-list data-payload-nested-key="ctas" data-payload-nested-template="&lt;b&gt;{{label}}&lt;/b&gt;"></x-list><p>{{title}}</p></li>',
+    );
+    const ctas = [{ id: 'cta-1', label: 'Buy' }];
+    const prev = [{ id: 1, title: 'Card', ctas }];
+    apply([], prev);
+    const list = ul.querySelector('x-list')!;
+    // The component marks itself once it has started.
+    list.classList.add('ready');
+    const writes = new MutationObserver(() => undefined);
+    writes.observe(list, { attributes: true });
+
+    apply(prev, [{ id: 1, title: 'Offer', ctas: [...ctas, { id: 'cta-2', label: 'Demo' }] }]);
+    expect(ul.querySelector('x-list')).toBe(list);
+    expect(writes.takeRecords()).toEqual([]);
+    expect(list.className).toBe('ready');
+    expect(labels(list)).toEqual(['Buy', 'Demo']);
+  });
+
+  it('replaces a protected list whose own key changes where its template turns static', () => {
+    const { ul, apply } = templatedList();
+    const ctas = [{ id: 'cta-1', label: 'Buy' }];
+    const prev = [{ id: 1, variant: 'list', ctas }];
+    apply(
+      '<li><x-list data-payload-key="{{variant}}" data-payload-nested-key="ctas" data-payload-nested-template="&lt;b&gt;{{label}}&lt;/b&gt;"></x-list></li>',
+      [],
+      prev,
+    );
+    const list = ul.querySelector('x-list')!;
+
+    apply(
+      '<li><x-list data-payload-key="{{variant}}" data-payload-nested-key="ctas"><p>None yet</p></x-list></li>',
+      prev,
+      [{ id: 1, variant: 'empty', ctas }],
+    );
+    const now = ul.querySelector('x-list')!;
+    expect(now).not.toBe(list);
+    expect(now.getAttribute('data-payload-key')).toBe('empty');
+    expect(labels(now)).toEqual(['None yet']);
   });
 
   it('tells a slot whose key holds the separators from two slots', () => {

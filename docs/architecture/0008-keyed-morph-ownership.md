@@ -394,8 +394,9 @@ item, each nested slot is named by its key and its place among the item's slots
 of that key, as the applier pairs the live and the rendered slots, and each
 element around slots, the item included, by its own key and the names of the
 slots it holds, in order and not counting the slots inside a slot's items; a name is written so
-that no key, whatever characters it has, reads as two, and a slot's own name is
-not that of an element around it, which may share its tag. A named element pairs
+that no key, whatever characters it has, reads as two, and a slot's own name,
+which starts with its own key as well, is not that of an element around it,
+which may share its tag. A named element pairs
 only with the rendered element of the same name, before its key attributes are
 read; one without its partner goes and the rendered one comes in, as a keyed
 element does (§5). The rest is aligned as in §11. A slot the morph keeps is
@@ -409,14 +410,19 @@ protected element, a protected item included, is kept whole only around the
 slots the rendered one holds; where a page's markup put a slot elsewhere than
 its template does, or holds a slot the template no longer has, the rendered
 element replaces it and the slots go there. A slot inside a protected element
-the morph kept takes the rendered slot's attributes from the applier, its nested
-template included, by the rule of §3 for the visitor's state, and the morph reads a slot whose nested template is empty as
-the applier's plan does: as static content the rendered item decides (ADR 0004).
+the morph kept, or one that is itself protected, takes from the applier only its
+nested template, which its rows come from; what else it carries stays as the
+page has it, as everything inside a protected element does. A slot the applier
+moves into a rendered element takes the rendered attributes by the rule of §3
+for the visitor's state, as a slot the morph edits does. The morph reads a slot
+whose nested template is empty as the applier's plan does: as static content
+the rendered item decides (ADR 0004).
 
 An island the update takes out of the page, with an item it removes or an
 element it replaces, receives `astro:unmount` once, as one a fragment morph
-removes does (ADR 0021): the applier releases the islands that are no longer
-connected once every item and slot is placed.
+removes does (ADR 0021): the applier releases the islands that were connected
+before the update and are no longer once every item and slot is placed. A list
+the page holds out of the document for a moment releases none.
 
 The morph takes the names as an option, `anchorOf`, which only the applier
 hands in; the morph of a fragment or a page has no slots and pairs as in §11.

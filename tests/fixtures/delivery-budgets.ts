@@ -348,7 +348,7 @@ export const DELIVERY_BUDGETS: readonly DeliveryBudget[] = [
  * 2026-12-16 (a nested array stays in view where a custom element around its slot
  * changes its classes): 17 666 → 17 715. `FRAGMENT_SOURCE` carries `morph.ts`, which
  * takes a name the applier gives a nested slot as a key: the paired inline profiles
- * put the fragment prelude at +49 bytes (fragment profile +563, runtime +514).
+ * put the fragment prelude at +49 bytes (fragment profile +504, runtime +455).
  */
 export const AUTHORIZED_NEXT_DELIVERY: DeliveryBudget = {
   name: 'Next.js, script in the root layout, authorized editor',
