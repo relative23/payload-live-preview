@@ -363,6 +363,86 @@ describe('applyStructuralPatches — the element around a nested slot', () => {
     ]);
   });
 
+  it("keeps the visitor's state of a slot in a protected element it keeps", () => {
+    const { ul, apply } = listOf(
+      '<li><x-panel><details data-payload-nested-key="ctas" data-payload-nested-template="&lt;a&gt;{{label}}&lt;/a&gt;"></details></x-panel><p>{{title}}</p></li>',
+    );
+    const ctas = [{ id: 'cta-1', label: 'Buy' }];
+    const prev = [{ id: 1, title: 'Card', ctas }];
+    apply([], prev);
+    const details = ul.querySelector('details')!;
+    details.setAttribute('open', '');
+
+    apply(prev, [{ id: 1, title: 'Offer', ctas }]);
+    expect(ul.querySelector('p')!.textContent).toBe('Offer');
+    expect(ul.querySelector('details')).toBe(details);
+    expect(details.hasAttribute('open')).toBe(true);
+  });
+
+  it('replaces a protected element whose own key changes around a slot of another tag', () => {
+    const panelOf = (tag: string): string =>
+      `<li><x-panel data-payload-key="{{panel}}"><${tag} data-payload-nested-key="ctas" data-payload-nested-template="&lt;li&gt;{{label}}&lt;/li&gt;"></${tag}></x-panel></li>`;
+    const ul = document.createElement('ul');
+    const apply = (
+      template: string,
+      before: readonly unknown[],
+      nextItems: readonly unknown[],
+    ): void => {
+      applyStructuralPatches({
+        store,
+        template,
+        container: ul,
+        patches: diffArray(before, nextItems),
+        nextItems,
+      });
+    };
+    const ctas = [{ id: 'cta-1', label: 'Buy' }];
+    const prev = [{ id: 1, panel: 'list', ctas }];
+    apply(panelOf('ul'), [], prev);
+
+    apply(panelOf('ol'), prev, [
+      { id: 1, panel: 'steps', ctas: [...ctas, { id: 'cta-2', label: 'Demo' }] },
+    ]);
+    const slots = ul.querySelectorAll('[data-payload-nested-key="ctas"]');
+    expect(Array.from(slots, (slot) => slot.localName)).toEqual(['ol']);
+    expect(labels(slots[0]!)).toEqual(['Buy', 'Demo']);
+  });
+
+  it('gives a slot it moves into a new element around it the rendered attributes', () => {
+    const slotOf = (tag: string, extra: string): string =>
+      `<li><div data-payload-key="{{panel}}"><ul${extra} data-payload-nested-key="ctas" data-payload-nested-template="&lt;${tag}&gt;{{label}}&lt;/${tag}&gt;"></ul></div></li>`;
+    const ul = document.createElement('ul');
+    const apply = (
+      template: string,
+      before: readonly unknown[],
+      nextItems: readonly unknown[],
+    ): void => {
+      applyStructuralPatches({
+        store,
+        template,
+        container: ul,
+        patches: diffArray(before, nextItems),
+        nextItems,
+      });
+    };
+    const ctas = [{ id: 'cta-1', label: 'Buy' }];
+    const prev = [{ id: 1, panel: 'list', ctas }];
+    apply(slotOf('a', ' class="old"'), [], prev);
+    const slot = ul.querySelector('[data-payload-nested-key="ctas"]')!;
+
+    apply(slotOf('b', ' title="new"'), prev, [{ id: 1, panel: 'steps', ctas }]);
+    expect(ul.querySelector('[data-payload-nested-key="ctas"]')).toBe(slot);
+    expect(slot.getAttributeNames().sort()).toEqual([
+      'data-payload-nested-key',
+      'data-payload-nested-template',
+      'title',
+    ]);
+    expect(slot.getAttribute('data-payload-nested-template')).toBe('<b>{{label}}</b>');
+    expect(Array.from(slot.children, (row) => `${row.localName} ${row.textContent}`)).toEqual([
+      'b Buy',
+    ]);
+  });
+
   it('tells a slot whose key holds the separators from two slots', () => {
     const slot = (key: string): string =>
       `<ol data-payload-nested-key="${key}" data-payload-nested-template="&lt;a&gt;{{label}}&lt;/a&gt;"></ol>`;

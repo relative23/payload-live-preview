@@ -23,7 +23,7 @@ import {
   releaseDisconnectedIslands,
   retainIslandBoundary,
 } from './islands';
-import { captureFocus, isSameKind, restoreFocus, morphElement } from './morph';
+import { captureFocus, isSameKind, restoreFocus, morphElement, syncAttributes } from './morph';
 import { templateSanitizeOptions } from './template-sanitize';
 
 /** @internal */
@@ -125,8 +125,8 @@ function isManagedNestedSlot(_live: Element, rendered: Element): boolean {
 /**
  * Name each nested slot of an item by its key and its place among the item's
  * slots of that key, as the slot plans pair them (`prepareNestedSlots`), and
- * each element around slots, the item included, by the names of those it
- * holds: the morph pairs a named element only with the rendered one of the
+ * each element around slots, the item included, by its own key and the names
+ * of those it holds: the morph pairs a named element only with the rendered one of the
  * same name, so the slot it keeps is the one its plan fills (ADR 0008 §12).
  */
 function nameSlots(item: Element, names: Map<Element, string>): void {
@@ -141,7 +141,10 @@ function nameSlots(item: Element, names: Map<Element, string>): void {
     names.set(slot, `=${name}`);
     // A direct slot lies inside the item, so its ancestors reach it.
     for (let holder = slot.parentElement ?? item; ; holder = holder.parentElement ?? item) {
-      names.set(holder, `${names.get(holder) ?? ''}${name}`);
+      // A holder's name starts with its own key, which tells it apart where it
+      // holds slots as where it holds none.
+      const start = names.get(holder) ?? JSON.stringify(holder.getAttribute(KEY_ATTRIBUTE));
+      names.set(holder, `${start}${name}`);
       if (holder === item) break;
     }
   }
@@ -206,9 +209,10 @@ function commitStructuralPlan(
       for (const [liveSlot, renderedSlot, children] of nestedSlots) {
         let slot = liveSlot ?? renderedSlot;
         // The morph keeps a slot, unless it replaced the slot or an element around it;
-        // inside a protected element it kept whole, the slot's attributes follow here.
+        // inside a protected element it kept whole, the slot's attributes follow here,
+        // by the morph's rule for the visitor's state.
         if (liveSlot !== null && retained && live.contains(liveSlot)) {
-          synchronizeAttributes(liveSlot, renderedSlot);
+          syncAttributes(liveSlot, renderedSlot);
         } else if (liveSlot !== null) {
           if (isSameKind(liveSlot, renderedSlot)) {
             synchronizeAttributes(liveSlot, renderedSlot);
