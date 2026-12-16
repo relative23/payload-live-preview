@@ -157,7 +157,8 @@ export function planInit(project: string, framework: Framework, readme: string):
     if (existing !== undefined) return { kind: 'merge', file, existing };
     const through = linkedOut(project, file.path);
     if (through !== undefined) return { kind: 'linked', file, through };
-    const packages = named === undefined ? [] : unnamedImports(file.content, named);
+    // Without a manifest to read, no package is known to be there.
+    const packages = unnamedImports(file.content, named ?? new Set());
     return packages.length > 0 ? { kind: 'needs', file, packages } : { kind: 'write', file };
   });
   const files = planned.map((action): FileAction => {
@@ -281,7 +282,7 @@ function names(content: string, path: string): boolean {
   return new RegExp(`['"\`]\\./${escaped}(?:\\.[a-z]+)?['"\`]`, 'u').test(content);
 }
 
-/** The packages the project's manifest names, or undefined when it has none to read. */
+/** The packages the project's manifest names, or undefined when there is none to read or it does not parse. */
 function manifestPackages(project: string): ReadonlySet<string> | undefined {
   let manifest: unknown;
   try {

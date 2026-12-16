@@ -365,6 +365,16 @@ describe('pll init leaves what a project has', () => {
       "astro.config.mjs was not written: it imports @astrojs/node, which package.json does not name. Add the package and run pll init again, or set the file up by hand from the quick start's version:\n\n```\n// astro.config.mjs\n",
     );
   });
+
+  it('a named framework with a package.json that does not parse writes no file that imports a package', () => {
+    const root = project({ 'package.json': '{ "dependencies": { "astro": "^7.2.8" ' });
+    const { code, out } = init(root, '--framework', 'astro');
+    expect(code).toBe(3);
+    expect(files(root)).toEqual(['src/live-preview.ts']);
+    expect(out).toContain(
+      'astro.config.mjs was not written: it imports @astrojs/node, astro, which package.json does not name.',
+    );
+  });
 });
 
 describe('pll init refuses what it cannot place', () => {

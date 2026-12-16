@@ -15,11 +15,19 @@ const TYPE_ONLY_END =
   /^[ \t]*(?:(?:as|satisfies)[ \t]+[A-Za-z_$][\w$.]*(?:<[\w$.,\s<>[\]|]*>)?[ \t]*)?(?:;|$|\r?\n(?=\s*(?:$|(?!(?:in|instanceof|as|satisfies)\b)[A-Za-z_$@])))/u;
 
 /**
- * Type arguments right before a call, two levels deep, as TypeScript reads
- * `f<A, B>(x)`: the commas in them are no expression's. A comparison is none,
- * since only a list whose `>` closes it and a parenthesis follows is taken.
+ * Type arguments right before a call, as TypeScript reads `f<A, B>(x)`: names,
+ * joined by `,`, `|` or `&` and nested two levels deep, between a `<` and the
+ * `>` that closes it, with a parenthesis after them; the commas in them are no
+ * expression's. A comparison is none: `a < 2 || b, c > (d)` holds a number
+ * and `||`, which no type argument does, so its comma stays.
  */
-const TYPE_ARGUMENTS = /<(?:[\w$.,\s[\]|&]|<(?:[\w$.,\s[\]|&]|<[\w$.,\s[\]|&]*>)*>)*>(?=\s*\()/gu;
+const TYPE_NAME = String.raw`[A-Za-z_$][\w$.]*(?:\[\])*`;
+const typeList = (type: string): string => String.raw`<\s*${type}(?:\s*[,|&]\s*${type})*\s*>`;
+const TYPE_ARGUMENTS = new RegExp(
+  typeList(`${TYPE_NAME}(?:${typeList(`${TYPE_NAME}(?:${typeList(TYPE_NAME)})?`)})?`) +
+    String.raw`(?=\s*\()`,
+  'gu',
+);
 
 /** A function or an arrow at the start of an expression. */
 const FUNCTION_START =
@@ -89,7 +97,8 @@ function closingParenthesis(code: string): number | undefined {
  * `$app/env/public` for `public: true`, `$app/env/private` otherwise.
  * Undefined where the declarations cannot be read off the text: no such
  * export outside strings and comments, a spread or a computed key, a name
- * bound elsewhere, a `public` that is not a literal, an option's key with an
+ * bound elsewhere, a `public` that is not a literal (an accessor or a method
+ * named `public` included), an option's key with an
  * escape in it (`'\u0070ublic'` is `public`).
  */
 export function declaredEnvironment(source: string): Map<string, string> | undefined {
@@ -113,7 +122,13 @@ export function declaredEnvironment(source: string): Map<string, string> | undef
         return undefined;
       }
       const setting = /^(?:(['"])public\1|public)\s*(?::\s*([\s\S]*))?$/u.exec(option);
-      if (setting === null) continue;
+      if (setting === null) {
+        // `get public() { … }` or `public() { … }` sets it too, as no literal.
+        if (/^(?:(?:get|set|async)\s+|\*\s*)*(?:(['"])public\1|public)\s*\(/u.test(option)) {
+          return undefined;
+        }
+        continue;
+      }
       if (setting[2] === 'true') module = '$app/env/public';
       else if (setting[2] !== 'false') return undefined;
     }

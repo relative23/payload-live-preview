@@ -78,6 +78,10 @@ describe('pll init reads the modules a file it writes depends on', () => {
       'export default ((request, locals) => authorize<Map<string, Array<number>>, Locals>(request, locals));\n',
     ],
     [
+      'an arrow in parentheses that calls with a union, an array and an intersection as type arguments',
+      'export default ((request) => check<Request | URL[], Locals & Session>(request));\n',
+    ],
+    [
       'a function in parentheses with an object as its return type',
       'export default (function (r): { a: 1 } { return { a: 1 }; });\n',
     ],
@@ -128,6 +132,14 @@ describe('pll init reads the modules a file it writes depends on', () => {
       'export default (() => a < b, f<T>(c));\n',
     ],
     ['compares twice in an arrow joined by a comma', 'export default (() => a < b, c > d);\n'],
+    [
+      'joins comparisons around a number and an `||` by a comma',
+      'export default (() => 1 < 2 || 3, 4 > (5));\n',
+    ],
+    [
+      'joins comparisons around an `||` of names by a comma',
+      'export default (() => a < b || c, d > (e));\n',
+    ],
   ])(
     'a config that names a module the project has at that very path, which %s, is printed, not written',
     (_, own) => {
@@ -178,6 +190,16 @@ describe('pll init reads the modules a file it writes depends on', () => {
     [
       'sets an option under a computed key, which may make it public',
       "const flag = 'public';\nexport const variables = defineEnvVars({\n  PUBLIC_PAYLOAD_ADMIN_ORIGIN: { schema: (v) => v ?? '' },\n  PAYLOAD_URL: { [flag]: true, schema: (v) => v ?? '' },\n});\n",
+      'PAYLOAD_URL for $app/env/private, PUBLIC_PAYLOAD_ADMIN_ORIGIN for $app/env/private',
+    ],
+    [
+      'sets `public` through an accessor',
+      "export const variables = defineEnvVars({\n  PUBLIC_PAYLOAD_ADMIN_ORIGIN: {\n    get public() { return true; },\n    schema: (v) => v ?? '',\n  },\n  PAYLOAD_URL: { schema: (v) => v ?? '' },\n});\n",
+      'PAYLOAD_URL for $app/env/private, PUBLIC_PAYLOAD_ADMIN_ORIGIN for $app/env/private',
+    ],
+    [
+      'sets `public` through a method',
+      "export const variables = defineEnvVars({\n  PUBLIC_PAYLOAD_ADMIN_ORIGIN: { schema: (v) => v ?? '' },\n  PAYLOAD_URL: { public() { return true; }, schema: (v) => v ?? '' },\n});\n",
       'PAYLOAD_URL for $app/env/private, PUBLIC_PAYLOAD_ADMIN_ORIGIN for $app/env/private',
     ],
     [

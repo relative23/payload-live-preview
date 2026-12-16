@@ -40,7 +40,9 @@ the config plugin block.
 - A file that imports a package `package.json` does not name is printed, not written, with the
   package named, and the exit code is 3: the Astro block imports `@astrojs/node`, and a site on
   another adapter would get a config that does not load. Relative paths, Node's modules, SvelteKit's
-  `$app` modules and this package itself are not counted; without a `package.json` nothing is.
+  `$app` modules and this package itself are not counted. Without a `package.json` that reads as
+  JSON, which `--framework` does not need, every other package counts as not named: the check that
+  keeps such a config back cannot run, so the config is printed.
 - A file that names another file of the quick start by its path (the Astro config's
   `authorizePreviewModule: './src/live-preview.ts'`, the Nuxt config's `./server/utils/live-preview-auth`)
   is written only when that file is in place: written now, already as the quick start has it, or the
@@ -50,7 +52,8 @@ the config plugin block.
   an arrow, or one function alone in parentheses with nothing after them but a type-only `as` or
   `satisfies` of one named type, not called and not joined to a value by a comma or an operator, on
   that line or the next; type arguments before a call, as in `authorize<A, B>(request)`, and an
-  object as a function's return type are read as TypeScript reads them); a file of named helpers would stop the next start, and the config is printed
+  object as a function's return type are read as TypeScript reads them, a comparison as no type
+  argument); a file of named helpers would stop the next start, and the config is printed
   saying so. Such a file is written last, so a failed earlier write leaves no config that names a
   missing module, and the error of a failed write names the files written before it, one included
   whose draft beside it could not be removed once it was in place.
@@ -61,8 +64,8 @@ the config plugin block.
   the module the hook imports it from. A name in a comment, a call in a string and a brace or a comma in
   a regular expression declare nothing, and a
   declaration that cannot be read off the text (under another export, a spread, a name bound elsewhere,
-  a `public` that is not `true` or `false`, an option's key with an escape in it, which may spell
-  `public`) counts as missing. Otherwise the hook is printed with the
+  a `public` that is not `true` or `false`, an accessor or a method named `public` among them, an
+  option's key with an escape in it, which may spell `public`) counts as missing. Otherwise the hook is printed with the
   missing names, exit 3, so the next build does not meet an import its declarations cannot satisfy.
 - A file whose folder is, or lies below, a link that leads out of the project is printed and not
   written, with the folder named, exit 3: it would land in another checkout while the report named it
