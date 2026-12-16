@@ -124,8 +124,9 @@ function isManagedNestedSlot(_live: Element, rendered: Element): boolean {
 }
 
 /**
- * Name each nested slot of an item by its key and its place among the item's
- * slots of that key under the same keyed elements, as the slot plans pair them
+ * Name each nested slot of an item by its scope (its nested key and the
+ * `data-payload-key` of the slot and of the elements around it) and its place
+ * among the item's slots of that scope, as the slot plans pair them
  * (`prepareNestedSlots`), and
  * each element around slots, the item included, by its own key and the names
  * of those it holds: the morph pairs a named element only with the rendered one of the
@@ -134,11 +135,11 @@ function isManagedNestedSlot(_live: Element, rendered: Element): boolean {
 function nameSlots(item: Element, names: Map<Element, string>): void {
   const places = new Map<string, number>();
   for (const [slot, scope] of scopedSlots(item)) {
-    const key = slot.getAttribute(NESTED_KEY_ATTRIBUTE);
     const place = places.get(scope) ?? 0;
     places.set(scope, place + 1);
-    // JSON keeps a key's own characters apart from what joins the names.
-    const name = JSON.stringify([place, key]);
+    // JSON keeps a key's own characters apart from what joins the names; the scope
+    // keeps slots of one place under other keys apart, as the plans pair them.
+    const name = JSON.stringify([scope, place]);
     // The slot is named apart from the elements around it, which may share its tag,
     // and by its own key, as a holder is: a protected slot rekeyed is replaced.
     names.set(slot, `${JSON.stringify(slot.getAttribute(KEY_ATTRIBUTE))}=${name}`);
@@ -383,15 +384,19 @@ function prepareNestedSlots(
   return plans;
 }
 
-/** A slot with the key of the elements around it and its own, then with its own key alone. */
+/**
+ * A slot with its scope (the `data-payload-key` of the slot and of the elements
+ * around it, then its nested key), then with its nested key alone.
+ */
 type ScopedSlot = readonly [slot: Element, scope: string, key: string];
 
 function scopedSlots(item: Element): readonly ScopedSlot[] {
   return findDirectNestedSlots(item).map((slot) => {
     const key = JSON.stringify(slot.getAttribute(NESTED_KEY_ATTRIBUTE));
     const around: (string | null)[] = [];
+    // The slot's own key counts: copies that carry keys of their own stay apart.
     // A direct slot lies inside the item, so its ancestors reach it.
-    for (let element = slot.parentElement ?? item; element !== item;) {
+    for (let element: Element = slot; element !== item;) {
       if (element.hasAttribute(KEY_ATTRIBUTE)) around.push(element.getAttribute(KEY_ATTRIBUTE));
       element = element.parentElement ?? item;
     }
