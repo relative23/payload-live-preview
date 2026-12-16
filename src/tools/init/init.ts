@@ -209,12 +209,37 @@ function inPlace(action: FileAction): boolean {
   return action.kind === 'merge' && action.existing === action.file.path;
 }
 
+/** A function or an arrow at the start of an expression. */
+const FUNCTION_START =
+  /^(?:async\s+)?(?:function\b|\([^()]*\)\s*(?::[^=;]*)?=>|[A-Za-z_$][\w$]*\s*=>)/u;
+
 /**
- * A default export written as a function: the Astro and Nuxt configs import
- * the authorizer module's default and call it.
+ * Whether the code's default export is written as a function: the Astro and
+ * Nuxt configs import the authorizer module's default and call it. Parentheses
+ * around the whole function are read past; one that something follows, a call
+ * as in `(() => false)()` or a comma, exports another value.
  */
-const DEFAULT_FUNCTION =
-  /\bexport\s+default\s+(?:\(\s*)*(?:async\s+)?(?:function\b|\([^()]*\)\s*(?::[^=;]*)?=>|[A-Za-z_$][\w$]*\s*=>)/u;
+function exportsDefaultFunction(code: string): boolean {
+  const found = /\bexport\s+default\s+/u.exec(code);
+  if (found === null) return false;
+  let rest = code.slice(found.index + found[0].length);
+  while (!FUNCTION_START.test(rest) && rest.startsWith('(')) {
+    const close = closingParenthesis(rest);
+    if (close === undefined || !/^[ \t]*(?:;|$|\r?\n)/u.test(rest.slice(close + 1))) return false;
+    rest = rest.slice(1, close).trim();
+  }
+  return FUNCTION_START.test(rest);
+}
+
+/** Where the parenthesis that opens `code` closes, in code with strings blanked. */
+function closingParenthesis(code: string): number | undefined {
+  let depth = 0;
+  for (let index = 0; index < code.length; index += 1) {
+    if (code.charAt(index) === '(') depth += 1;
+    else if (code.charAt(index) === ')' && --depth === 0) return index;
+  }
+  return undefined;
+}
 
 /**
  * Whether a file in place does what the quick start's does for a file that
@@ -223,10 +248,10 @@ const DEFAULT_FUNCTION =
  * fails at the next start.
  */
 function serves(project: string, action: FileAction): boolean {
-  if (action.kind !== 'merge' || !DEFAULT_FUNCTION.test(blanked(action.file.content).code)) {
+  if (action.kind !== 'merge' || !exportsDefaultFunction(blanked(action.file.content).code)) {
     return true;
   }
-  return DEFAULT_FUNCTION.test(
+  return exportsDefaultFunction(
     blanked(readFileSync(inside(project, action.existing), 'utf8')).code,
   );
 }

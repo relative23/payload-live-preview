@@ -283,6 +283,8 @@ describe('pll init leaves what a project has', () => {
   it.each([
     ['has only a named export', 'export const authorize = () => true;\n'],
     ['exports a value in parentheses as its default', 'export default (false);\n'],
+    ['exports what an arrow in parentheses returns', 'export default (() => false)();\n'],
+    ['exports an arrow and a value joined by a comma', 'export default ((() => true), false);\n'],
   ])(
     'a config that names a module the project has at that very path, which %s, is printed, not written',
     (_, own) => {

@@ -60,7 +60,8 @@ import type { BundleBudget } from './bundle-measure';
 // 2026-12-16: and the `variables` export alone, a default function in the site's own authorizer, and a file
 // written whole before it is linked into place: the same rows again.
 // 2026-12-16: and a regular expression read as no string, a default in parentheses only before an arrow: the
-// same rows again; and a parenthesised arrow, a division after a postfix operator, a computed key: again.
+// same rows again; and a parenthesised arrow, a division after a postfix operator, a computed key: again;
+// and the whole default expression read, so a called or comma-joined arrow is refused: again.
 // See `quality/budget-history.md`.
 export const ENTRY_BUDGETS: Readonly<Record<string, BundleBudget>> = {
   'adapters/astro/index.js': { raw: 238_969, gzip: 75_632, brotli: 63_260 },
@@ -79,7 +80,7 @@ export const ENTRY_BUDGETS: Readonly<Record<string, BundleBudget>> = {
   'codegen-astro.js': { raw: 13_902, gzip: 4_840, brotli: 4_443 },
   'codegen-cli.js': { raw: 26_085, gzip: 9_135, brotli: 8_300 },
   'codegen.js': { raw: 12_390, gzip: 4_204, brotli: 3_881 },
-  'doctor-cli.js': { raw: 98_674, gzip: 33_604, brotli: 29_279 },
+  'doctor-cli.js': { raw: 99_031, gzip: 33_736, brotli: 29_444 },
   'fragment.js': { raw: 39_277, gzip: 13_990, brotli: 12_568 },
   'index.js': { raw: 405_896, gzip: 128_120, brotli: 84_720 },
   'lexical.js': { raw: 21_940, gzip: 7_545, brotli: 6_890 },
@@ -89,7 +90,7 @@ export const ENTRY_BUDGETS: Readonly<Record<string, BundleBudget>> = {
 
 /** Every JavaScript file under `dist/` once, each measured by itself and the sizes added: what the archive carries. */
 export const ALL_JAVASCRIPT_BUDGET: BundleBudget = {
-  raw: 601_058,
-  gzip: 216_629,
-  brotli: 187_992,
+  raw: 601_415,
+  gzip: 216_762,
+  brotli: 188_116,
 };
