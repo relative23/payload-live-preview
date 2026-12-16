@@ -390,8 +390,8 @@ position, as before §11, had kept the second one and its slot.
 Names keep every slot in view and its items in the slot they belong to. In an
 item, each nested slot is named by its key and its place among the item's slots
 of that key, as the applier pairs the live and the rendered slots, and each
-element around slots, the item included, by the names of the slots it holds, in
-order and not counting the slots inside a slot's items; a name is written so
+element around slots, the item included, by its own key and the names of the
+slots it holds, in order and not counting the slots inside a slot's items; a name is written so
 that no key, whatever characters it has, reads as two, and a slot's own name is
 not that of an element around it, which may share its tag. A named element pairs
 only with the rendered element of the same name, before its key attributes are
@@ -408,7 +408,7 @@ slots the rendered one holds; where a page's markup put a slot elsewhere than
 its template does, or holds a slot the template no longer has, the rendered
 element replaces it and the slots go there. A slot inside a protected element
 the morph kept takes the rendered slot's attributes from the applier, its nested
-template included, and the morph reads a slot whose nested template is empty as
+template included, by the rule of §3 for the visitor's state, and the morph reads a slot whose nested template is empty as
 the applier's plan does: as static content the rendered item decides (ADR 0004).
 
 An island the update takes out of the page, with an item it removes or an
