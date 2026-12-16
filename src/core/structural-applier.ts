@@ -110,10 +110,15 @@ interface CommitOptions {
   readonly onDuplicateKey: ((container: Element, key: string) => void) | undefined;
 }
 
-/** A rendered slot that still carries a nested template keeps its children for its own plan. */
+/**
+ * A rendered slot with a nested template keeps its children for its own plan;
+ * one whose template is empty shows its rendered static content, as the plan
+ * reads it (`prepareNestedSlots`).
+ */
 function isManagedNestedSlot(_live: Element, rendered: Element): boolean {
   return (
-    rendered.hasAttribute(NESTED_KEY_ATTRIBUTE) && rendered.hasAttribute(NESTED_TEMPLATE_ATTRIBUTE)
+    rendered.hasAttribute(NESTED_KEY_ATTRIBUTE) &&
+    Boolean(rendered.getAttribute(NESTED_TEMPLATE_ATTRIBUTE))
   );
 }
 
@@ -200,8 +205,11 @@ function commitStructuralPlan(
         options.morph && !replace && live !== null && morphItem(live, rendered, options);
       for (const [liveSlot, renderedSlot, children] of nestedSlots) {
         let slot = liveSlot ?? renderedSlot;
-        // The morph keeps a slot, unless it replaced the slot or an element around it.
-        if (liveSlot !== null && !(retained && live.contains(liveSlot))) {
+        // The morph keeps a slot, unless it replaced the slot or an element around it;
+        // inside a protected element it kept whole, the slot's attributes follow here.
+        if (liveSlot !== null && retained && live.contains(liveSlot)) {
+          synchronizeAttributes(liveSlot, renderedSlot);
+        } else if (liveSlot !== null) {
           if (isSameKind(liveSlot, renderedSlot)) {
             synchronizeAttributes(liveSlot, renderedSlot);
             renderedSlot.replaceWith(liveSlot);

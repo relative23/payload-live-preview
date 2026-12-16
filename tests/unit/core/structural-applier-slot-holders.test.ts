@@ -319,6 +319,50 @@ describe('applyStructuralPatches — the element around a nested slot', () => {
     expect(ul.querySelector('p')!.textContent).toBe('Offer');
   });
 
+  it('shows the static content of a slot whose nested template is empty as rendered', () => {
+    const { ul, apply } = listOf(
+      '<li><div data-payload-nested-key="notes" data-payload-nested-template=""><p>{{note}}</p></div></li>',
+    );
+    const prev = [{ id: 1, note: 'Old' }];
+    apply([], prev);
+
+    apply(prev, [{ id: 1, note: 'New' }]);
+    expect(ul.querySelector('[data-payload-nested-key="notes"]')!.textContent).toBe('New');
+  });
+
+  it('gives a slot in a protected element it keeps the template its rows now come from', () => {
+    const slotOf = (tag: string): string =>
+      `<x-panel><ul data-payload-nested-key="ctas" data-payload-nested-template="&lt;${tag}&gt;{{label}}&lt;/${tag}&gt;"></ul></x-panel>`;
+    const ul = document.createElement('ul');
+    const ctas = [{ id: 'cta-1', label: 'Buy' }];
+    const prev = [{ id: 1, ctas }];
+    const apply = (
+      template: string,
+      before: readonly unknown[],
+      nextItems: readonly unknown[],
+    ): void => {
+      applyStructuralPatches({
+        store,
+        template,
+        container: ul,
+        patches: diffArray(before, nextItems),
+        nextItems,
+      });
+    };
+    apply(`<li>${slotOf('a')}</li>`, [], prev);
+    const panel = ul.querySelector('x-panel')!;
+
+    const next = [{ id: 1, ctas: [...ctas, { id: 'cta-2', label: 'Demo' }] }];
+    apply(`<li>${slotOf('b')}</li>`, prev, next);
+    expect(ul.querySelector('x-panel')).toBe(panel);
+    const slot = panel.querySelector('ul')!;
+    expect(slot.getAttribute('data-payload-nested-template')).toBe('<b>{{label}}</b>');
+    expect(Array.from(slot.children, (row) => `${row.localName} ${row.textContent}`)).toEqual([
+      'b Buy',
+      'b Demo',
+    ]);
+  });
+
   it('tells a slot whose key holds the separators from two slots', () => {
     const slot = (key: string): string =>
       `<ol data-payload-nested-key="${key}" data-payload-nested-template="&lt;a&gt;{{label}}&lt;/a&gt;"></ol>`;
