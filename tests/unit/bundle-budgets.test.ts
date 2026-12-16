@@ -54,10 +54,12 @@ describe('release bundle budgets', () => {
     // +2856/+1269/+982 route, +2858/+1235/+937 fragments; reserves unchanged.
     // 2026-12-16 (2.5.2, a save holds what came while Payload saved): +391/+95/+96 default,
     // +239/+46/+50 lean, +391/+97/+69 route, +391/+96/+151 fragments; reserves unchanged.
-    expect(INLINE_BUDGET).toEqual({ raw: 155_841, gzip: 49_479, brotli: 43_517 });
+    // 2026-12-16 (2.5.2, each copy of a nested list keeps its own rows): −211/−54/−60 default,
+    // −505/−181/−52 route, −504/−153/−151 fragments; reserves unchanged.
+    expect(INLINE_BUDGET).toEqual({ raw: 155_630, gzip: 49_425, brotli: 43_457 });
     expect(INLINE_LEAN_BUDGET).toEqual({ raw: 124_881, gzip: 39_463, brotli: 34_656 });
-    expect(INLINE_ROUTE_BUDGET).toEqual({ raw: 165_697, gzip: 52_892, brotli: 45_818 });
-    expect(INLINE_FRAGMENT_BUDGET).toEqual({ raw: 171_284, gzip: 54_751, brotli: 47_662 });
+    expect(INLINE_ROUTE_BUDGET).toEqual({ raw: 165_192, gzip: 52_711, brotli: 45_766 });
+    expect(INLINE_FRAGMENT_BUDGET).toEqual({ raw: 170_780, gzip: 54_598, brotli: 47_511 });
   });
 
   it('keeps the lean profile a saving, and names how much of one', () => {

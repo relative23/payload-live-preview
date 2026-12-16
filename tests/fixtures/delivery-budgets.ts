@@ -335,6 +335,12 @@ export const DELIVERY_BUDGETS: readonly DeliveryBudget[] = [
  * and the runtime at +1 595, so this row moves by +1 263. CI's browser run on
  * the branch measured 15 230 before the element that holds a nested slot
  * paired first (§12), which is +342 of it.
+ *
+ * 2026-12-16 (2.5.2, each copy of a nested list keeps its own rows, ADR 0008
+ * §12): 15 572 → 15 279. The morph takes a name the applier gives a nested slot
+ * as a key, in place of the first-slot pairing: the paired inline profiles put
+ * the fragment profile at −504 bytes and the runtime at −211, so this row moves
+ * by −293.
  */
 export const AUTHORIZED_NEXT_DELIVERY: DeliveryBudget = {
   name: 'Next.js, script in the root layout, authorized editor',
@@ -343,7 +349,7 @@ export const AUTHORIZED_NEXT_DELIVERY: DeliveryBudget = {
   carries: 'runtime',
   bindings: true,
   scriptElements: 2,
-  overheadBytes: 15_572,
+  overheadBytes: 15_279,
   why: 'the same layout still hands an authorized editor the whole runtime — the zero above is a decision, not a broken adapter',
 };
 
