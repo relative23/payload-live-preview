@@ -55,8 +55,8 @@ export const TREE_SHAKING_FIXTURES: readonly Fixture[] = [
     from: 'payload-live-preview',
     symbol: 'initLivePreview',
     use: 'export const out = initLivePreview({});',
-    // 2026-12-16, a nested array stays in view where a custom element around its slot changes its classes: +183 B gzip; reserve kept.
-    gzip: 57_293,
+    // 2026-12-16, a nested array stays in view where a custom element around its slot changes its classes: +191 B gzip; reserve kept.
+    gzip: 57_301,
     why: 'the client with its built-in renderers from the root barrel, on par with payload-live-preview/client',
   },
   {
@@ -79,8 +79,8 @@ export const TREE_SHAKING_FIXTURES: readonly Fixture[] = [
     from: 'payload-live-preview',
     symbol: 'generateInlineScript',
     use: 'export const out = generateInlineScript({});',
-    // 2026-12-16, a nested array stays in view where a custom element around its slot changes its classes: +180 B gzip; reserve kept.
-    gzip: 59_621,
+    // 2026-12-16, a nested array stays in view where a custom element around its slot changes its classes: +182 B gzip; reserve kept.
+    gzip: 59_623,
     why: 'the generator carries the inline runtime source and nothing of the client',
   },
   {
@@ -103,8 +103,8 @@ export const TREE_SHAKING_FIXTURES: readonly Fixture[] = [
     from: 'payload-live-preview/client',
     symbol: 'initLivePreview',
     use: 'export const out = initLivePreview({});',
-    // 2026-12-16, a nested array stays in view where a custom element around its slot changes its classes: +189 B gzip; reserve kept.
-    gzip: 57_307,
+    // 2026-12-16, a nested array stays in view where a custom element around its slot changes its classes: +197 B gzip; reserve kept.
+    gzip: 57_315,
     why: 'the client from the browser entry: the same code, the same size',
   },
   {

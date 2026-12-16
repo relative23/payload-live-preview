@@ -290,9 +290,9 @@ size.
 | ---------------------------------------------------------------- | ------------ |
 | `escapeHtml` from `payload-live-preview`                         | 223 B        |
 | `lexicalToHtml` from `payload-live-preview`                      | 6,420 B      |
-| `initLivePreview` from `payload-live-preview`                    | 57,293 B     |
-| `generateInlineScript` from `payload-live-preview`               | 59,621 B     |
-| `initLivePreview` from `payload-live-preview/client`             | 57,307 B     |
+| `initLivePreview` from `payload-live-preview`                    | 57,301 B     |
+| `generateInlineScript` from `payload-live-preview`               | 59,623 B     |
+| `initLivePreview` from `payload-live-preview/client`             | 57,315 B     |
 | `lexicalToHtml` from `payload-live-preview/lexical`              | 6,420 B      |
 | `morphElement` from `payload-live-preview/client`                | 2,071 B      |
 | `createLivePreviewMiddleware` from `payload-live-preview/nextjs` | 65,917 B     |
@@ -316,7 +316,7 @@ chunk boundary around every module that defines a public name
 | `PluginManager`                                    | 10,240 B    |
 | `morphElement`                                     | 6,773 B     |
 | `createDocumentSession`                            | 19,700 B    |
-| `initLivePreview`                                  | 178,494 B   |
+| `initLivePreview`                                  | 178,519 B   |
 
 Before this gate existed, every row was 64 KB gzip: the root barrel
 did not tree-shake at all. Three causes, all fixed in the same change:

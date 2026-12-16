@@ -408,7 +408,10 @@ key (§5), as they were while the morph keyed a slot by its key alone. A
 protected element, a protected item included, is kept whole only around the
 slots the rendered one holds; where a page's markup put a slot elsewhere than
 its template does, or holds a slot the template no longer has, the rendered
-element replaces it and the slots go there.
+element replaces it and the slots go there. A slot inside a protected element
+the morph kept takes the rendered slot's attributes from the applier, its nested
+template included, and the morph reads a slot whose nested template is empty as
+the applier's plan does: as static content the rendered item decides (ADR 0004).
 
 An island the update takes out of the page, with an item it removes or an
 element it replaces, receives `astro:unmount` once, as one a fragment morph
