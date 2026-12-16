@@ -263,17 +263,22 @@ describe('pll init leaves what a project has', () => {
     );
   });
 
-  it('a config that names a module the project has at that very path is written', () => {
-    const own = 'export default () => true;\n';
-    const root = project({
-      'package.json': manifest({ astro: '^7.2.8', '@astrojs/node': '^10.0.0' }),
-      'src/live-preview.ts': own,
-    });
-    const { code } = init(root);
-    expect(code).toBe(3);
-    expect(files(root)).toEqual(['astro.config.mjs', 'src/live-preview.ts']);
-    expect(readFileSync(join(root, 'src/live-preview.ts'), 'utf8')).toBe(own);
-  });
+  it.each([
+    ['an arrow', 'export default () => true;\n'],
+    ['an arrow in parentheses', 'export default (() => true);\n'],
+  ])(
+    'a config that names a module the project has at that very path, whose default is %s, is written',
+    (_, own) => {
+      const root = project({
+        'package.json': manifest({ astro: '^7.2.8', '@astrojs/node': '^10.0.0' }),
+        'src/live-preview.ts': own,
+      });
+      const { code } = init(root);
+      expect(code).toBe(3);
+      expect(files(root)).toEqual(['astro.config.mjs', 'src/live-preview.ts']);
+      expect(readFileSync(join(root, 'src/live-preview.ts'), 'utf8')).toBe(own);
+    },
+  );
 
   it.each([
     ['has only a named export', 'export const authorize = () => true;\n'],
@@ -326,6 +331,11 @@ describe('pll init leaves what a project has', () => {
       'PUBLIC_PAYLOAD_ADMIN_ORIGIN for $app/env/private',
     ],
     [
+      'sets an option under a computed key, which may make it public',
+      "const flag = 'public';\nexport const variables = defineEnvVars({\n  PUBLIC_PAYLOAD_ADMIN_ORIGIN: { schema: (v) => v ?? '' },\n  PAYLOAD_URL: { [flag]: true, schema: (v) => v ?? '' },\n});\n",
+      'PAYLOAD_URL for $app/env/private, PUBLIC_PAYLOAD_ADMIN_ORIGIN for $app/env/private',
+    ],
+    [
       'declares both under another export than the `variables` SvelteKit reads',
       "export const env = defineEnvVars({\n  PUBLIC_PAYLOAD_ADMIN_ORIGIN: { schema: (v) => v ?? '' },\n  PAYLOAD_URL: { schema: (v) => v ?? '' },\n});\n",
       'PAYLOAD_URL for $app/env/private, PUBLIC_PAYLOAD_ADMIN_ORIGIN for $app/env/private',
@@ -372,9 +382,15 @@ describe('pll init leaves what a project has', () => {
     expect(readFileSync(join(root, 'src/env.ts'), 'utf8')).toBe(own);
   });
 
-  it("writes the SvelteKit hook where a regular expression with a quote stands before src/env.ts's declaration", () => {
+  it.each([
+    ['a regular expression with a quote', ["const apostrophe = /'/;"]],
+    [
+      'a division after a postfix increment',
+      ['let count = 1;', "const ratio = count++ / 'a/b'.length;"],
+    ],
+  ])("writes the SvelteKit hook where %s stands before src/env.ts's declaration", (_, before) => {
     const own = [
-      "const apostrophe = /'/;",
+      ...before,
       'export const variables = defineEnvVars({',
       '  PAYLOAD_URL: {},',
       '  PUBLIC_PAYLOAD_ADMIN_ORIGIN: {},',

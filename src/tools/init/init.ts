@@ -214,7 +214,7 @@ function inPlace(action: FileAction): boolean {
  * the authorizer module's default and call it.
  */
 const DEFAULT_FUNCTION =
-  /\bexport\s+default\s+(?:async\s+)?(?:function\b|\([^()]*\)\s*(?::[^=;]*)?=>|[A-Za-z_$][\w$]*\s*=>)/u;
+  /\bexport\s+default\s+(?:\(\s*)*(?:async\s+)?(?:function\b|\([^()]*\)\s*(?::[^=;]*)?=>|[A-Za-z_$][\w$]*\s*=>)/u;
 
 /**
  * Whether a file in place does what the quick start's does for a file that
@@ -273,8 +273,8 @@ function undeclaredEnvironment(
  * export SvelteKit reads, each with the module that exports it:
  * `$app/env/public` for `public: true`, `$app/env/private` otherwise.
  * Undefined where the declarations cannot be read off the text: no such
- * export outside strings and comments, a spread, a name bound elsewhere, a
- * `public` that is not a literal.
+ * export outside strings and comments, a spread or a computed key, a name
+ * bound elsewhere, a `public` that is not a literal.
  */
 function declaredEnvironment(source: string): Map<string, string> | undefined {
   const { text, code } = blanked(source);
@@ -289,7 +289,7 @@ function declaredEnvironment(source: string): Map<string, string> | undefined {
     if (name === undefined || options === undefined) return undefined;
     let module = '$app/env/private';
     for (const option of options) {
-      if (option.startsWith('...')) return undefined;
+      if (option.startsWith('...') || option.startsWith('[')) return undefined;
       const setting = /^(?:(['"])public\1|public)\s*(?::\s*([\s\S]*))?$/u.exec(option);
       if (setting === null) continue;
       if (setting[2] === 'true') module = '$app/env/public';
@@ -359,6 +359,8 @@ function blanked(source: string): { readonly text: string; readonly code: string
  */
 function patternEnd(source: string, start: number, code: string): number | undefined {
   const before = code.trimEnd();
+  // A postfix `++` or `--` ends a value, so a slash after it divides.
+  if (/(?:\+\+|--)$/u.test(before)) return undefined;
   const opens =
     /(?:^|[(,=:[!&|?{};+\-*%<>~^])$/u.test(before) ||
     /\b(?:return|typeof|case|delete|void|throw|in|of|new|yield|await)$/u.test(before);
