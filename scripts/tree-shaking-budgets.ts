@@ -55,8 +55,8 @@ export const TREE_SHAKING_FIXTURES: readonly Fixture[] = [
     from: 'payload-live-preview',
     symbol: 'initLivePreview',
     use: 'export const out = initLivePreview({});',
-    // 2026-12-16, a nested array stays in view where a custom element around its slot changes its classes: +397 B gzip; reserve kept.
-    gzip: 57_507,
+    // 2026-12-16, a nested array stays in view where a custom element around its slot changes its classes: +388 B gzip; reserve kept.
+    gzip: 57_498,
     why: 'the client with its built-in renderers from the root barrel, on par with payload-live-preview/client',
   },
   {
@@ -79,8 +79,8 @@ export const TREE_SHAKING_FIXTURES: readonly Fixture[] = [
     from: 'payload-live-preview',
     symbol: 'generateInlineScript',
     use: 'export const out = generateInlineScript({});',
-    // 2026-12-16, a nested array stays in view where a custom element around its slot changes its classes: +280 B gzip; reserve kept.
-    gzip: 59_721,
+    // 2026-12-16, a nested array stays in view where a custom element around its slot changes its classes: +267 B gzip; reserve kept.
+    gzip: 59_708,
     why: 'the generator carries the inline runtime source and nothing of the client',
   },
   {
@@ -103,8 +103,8 @@ export const TREE_SHAKING_FIXTURES: readonly Fixture[] = [
     from: 'payload-live-preview/client',
     symbol: 'initLivePreview',
     use: 'export const out = initLivePreview({});',
-    // 2026-12-16, a nested array stays in view where a custom element around its slot changes its classes: +400 B gzip; reserve kept.
-    gzip: 57_518,
+    // 2026-12-16, a nested array stays in view where a custom element around its slot changes its classes: +391 B gzip; reserve kept.
+    gzip: 57_509,
     why: 'the client from the browser entry: the same code, the same size',
   },
   {
@@ -144,8 +144,8 @@ export const TREE_SHAKING_FIXTURES: readonly Fixture[] = [
     from: 'payload-live-preview/nextjs',
     symbol: 'createLivePreviewMiddleware',
     use: 'export const out = createLivePreviewMiddleware({});',
-    // 2026-12-16, a nested array stays in view where a custom element around its slot changes its classes: +282 B gzip; reserve kept.
-    gzip: 66_009,
+    // 2026-12-16, a nested array stays in view where a custom element around its slot changes its classes: +270 B gzip; reserve kept.
+    gzip: 65_997,
     why: 'the Next.js middleware without the fragment endpoint: ~2.4 KB gzip less than the whole entry, so a project that registers no fragment ships none of it. It does carry the bootstrap source, because delivery is decided where the script body is built',
   },
   {

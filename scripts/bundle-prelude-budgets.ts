@@ -46,8 +46,8 @@
 // 2026-12-15 (a refresh being aborted asks for no retry):
 // measured 161_228 raw / 51_499 gzip / 44_574 brotli (+6 / +5 / +9); reserves unchanged.
 // 2026-12-16 (a nested array stays in view where a custom element around its slot changes its classes):
-// measured 162_198 raw / 51_832 gzip / 44_827 brotli (+970 / +333 / +294); reserves unchanged.
-export const INLINE_FRAGMENT_BUDGET = { raw: 162_240, gzip: 51_870, brotli: 45_042 } as const;
+// measured 162_160 raw / 51_824 gzip / 44_807 brotli (+932 / +325 / +274); reserves unchanged.
+export const INLINE_FRAGMENT_BUDGET = { raw: 162_202, gzip: 51_862, brotli: 45_022 } as const;
 
 /**
  * The inline script with the route prelude and no fragment endpoint: the
@@ -92,5 +92,5 @@ export const INLINE_FRAGMENT_BUDGET = { raw: 162_240, gzip: 51_870, brotli: 45_0
 // 2026-12-15 (a refresh being aborted asks for no retry):
 // measured 155_655 raw / 49_604 gzip / 42_881 brotli (+6 / +5 / −48); reserves unchanged.
 // 2026-12-16 (a nested array stays in view where a custom element around its slot changes its classes):
-// measured 156_625 raw / 49_948 gzip / 43_249 brotli (+970 / +344 / +266); reserves unchanged.
-export const INLINE_ROUTE_BUDGET = { raw: 156_652, gzip: 49_973, brotli: 43_271 } as const;
+// measured 156_587 raw / 49_939 gzip / 43_182 brotli (+932 / +335 / +199); reserves unchanged.
+export const INLINE_ROUTE_BUDGET = { raw: 156_614, gzip: 49_964, brotli: 43_204 } as const;

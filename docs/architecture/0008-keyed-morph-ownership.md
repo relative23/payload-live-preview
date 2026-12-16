@@ -390,9 +390,9 @@ out of view, while the applier counted the update as applied. Pairing by
 position had kept the second one and its slot, as it was before 3.0.1.
 
 Names keep every slot in view and its items in the slot they belong to. In an
-item, each nested slot is named by its key and its place among the item's slots
-of that key under elements of the same keys, as the applier pairs the live and
-the rendered slots, and each
+item, each nested slot is named by its key, the keys of the slot and of the
+elements around it, and its place among the item's slots under the same keys, as
+the applier pairs the live and the rendered slots, and each
 element around slots, the item included, by its own key and the names of the
 slots it holds, in order and not counting the slots inside a slot's items; a name is written so
 that no key, whatever characters it has, reads as two, and a slot's own name,
@@ -405,10 +405,10 @@ therefore the one the applier fills, where the template has it: the element that
 held the slot is kept, whole where it is protected, and two copies of one list,
 as a page that writes a list for a wide and a narrow screen has, keep their own
 rows where the page orders the elements around them otherwise than the template,
-and a copy inside an element with a key of its own stays with that element where
-the template reverses such elements. The applier pairs a rendered slot first
-with a live one of its key under elements of the same keys, then with one of its
-key left over, in order, so a copy whose keyed element changed its key gives its
+and a copy that carries a key of its own, or lies inside an element with one,
+stays with its rows where the template reverses such copies or elements. The
+applier pairs a rendered slot first with a live one of its key under the same
+keys, its own included, then with one of its key left over, in order, so a copy whose keyed element changed its key gives its
 rows to the copy rendered there.
 A name stands for one slot of the item, so copies side by side are no duplicate
 key (§5), as they were while the morph keyed a slot by its key alone. A

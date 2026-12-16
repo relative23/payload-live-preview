@@ -150,6 +150,62 @@ describe('applyStructuralPatches — copies of one nested list', () => {
     expect([wide.tagName, narrow.tagName]).toEqual(['B', 'I']);
   });
 
+  it('keeps the rows of copies that carry keys of their own with those copies where the template reverses them', () => {
+    const { ul, apply } = templatedList();
+    const keyed = (key: string): string =>
+      `<ul data-payload-key="${key}" data-payload-nested-key="ctas" data-payload-nested-template="&lt;b&gt;{{label}}&lt;/b&gt;"></ul>`;
+    const items = [{ id: 1, title: 'Card', ctas: [{ id: 'cta-1', label: 'Buy' }] }];
+    apply(`<li>${keyed('wide')}${keyed('narrow')}<p>{{title}}</p></li>`, [], items);
+    const card = ul.firstElementChild!;
+    const [wide, narrow] = ['wide', 'narrow'].map((key) =>
+      card.querySelector(`[data-payload-key="${key}"]`)!,
+    );
+    const [wideRow, narrowRow] = [wide!.firstElementChild, narrow!.firstElementChild];
+
+    apply(`<li>${keyed('narrow')}${keyed('wide')}<p>{{title}}</p></li>`, items, [
+      { ...items[0], title: 'Offer' },
+    ]);
+    expect(card.children[0]).toBe(narrow);
+    expect(card.children[1]).toBe(wide);
+    expect(wide!.firstElementChild).toBe(wideRow);
+    expect(narrow!.firstElementChild).toBe(narrowRow);
+  });
+
+  it('updates the copy whose custom element stays where the template drops the one around the other copy', () => {
+    const { ul, apply } = templatedList();
+    // Unkeyed custom elements around keyed holders: only the keys below tell the copies apart.
+    const panel = (key: string): string => `<x-panel>${holder(key, 'b')}</x-panel>`;
+    const prev = [{ id: 1, ctas: [{ id: 'cta-1', label: 'Buy' }] }];
+    apply(`<li>${panel('wide')}${panel('narrow')}</li>`, [], prev);
+    const card = ul.firstElementChild!;
+    const narrow = card.children[1]!;
+
+    apply(`<li>${panel('narrow')}</li>`, prev, [{ id: 1, ctas: [{ id: 'cta-1', label: 'Demo' }] }]);
+    expect(card.children).toHaveLength(1);
+    expect(card.children[0]).toBe(narrow);
+    expect(labels(narrow.querySelector('ul')!)).toEqual(['Demo']);
+  });
+
+  it('fills a copy the template adds in a custom element of its own beside the one it keeps', () => {
+    const { ul, apply } = templatedList();
+    const panel = (key: string): string => `<x-panel>${holder(key, 'b')}</x-panel>`;
+    const prev = [{ id: 1, title: 'Card', ctas: [{ id: 'cta-1', label: 'Buy' }] }];
+    apply(`<li>${panel('wide')}<p>{{title}}</p></li>`, [], prev);
+    const card = ul.firstElementChild!;
+    const wide = card.children[0]!;
+    const row = rowOf(card, 'wide');
+
+    apply(`<li>${panel('narrow')}${panel('wide')}<p>{{title}}</p></li>`, prev, [
+      { ...prev[0], title: 'Offer' },
+    ]);
+    expect(card.children[1]).toBe(wide);
+    expect(rowOf(card, 'wide')).toBe(row);
+    expect(Array.from(card.querySelectorAll('ul'), (slot) => labels(slot))).toEqual([
+      ['Buy'],
+      ['Buy'],
+    ]);
+  });
+
   it('gives the rows of a copy whose keyed holder changes its key to the copy rendered there', () => {
     const { ul, apply } = templatedList();
     const prev = [{ id: 1, title: 'Card', ctas: [{ id: 'cta-1', label: 'Buy' }] }];
