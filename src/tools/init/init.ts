@@ -5,9 +5,9 @@
  * file the project has is never changed and a route is never written: both are
  * printed for the reader to place (ADR 0033).
  */
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import { builtinModules } from 'node:module';
-import { dirname, extname, isAbsolute, join, normalize, resolve, sep } from 'node:path';
+import { dirname, extname, isAbsolute, join, normalize, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { payloadPluginBlock, quickstartFiles, type QuickstartFile } from './quickstart-blocks';
 
@@ -91,8 +91,8 @@ export type FileAction =
   | { readonly kind: 'needs'; readonly file: QuickstartFile; readonly packages: readonly string[] }
   /**
    * The file names a file of the quick start that is not in place, or reads
-   * environment names (`undeclared`) the project's `src/env.ts` does not
-   * declare; printed, not written.
+   * environment names (`undeclared`, each with the module it reads it from)
+   * the project's `src/env.ts` does not declare there; printed, not written.
    */
   | {
       readonly kind: 'waits';
@@ -100,6 +100,8 @@ export type FileAction =
       readonly on: readonly string[];
       readonly undeclared?: readonly string[];
     }
+  /** A folder on the file's way (`through`) links out of the project; printed, not written. */
+  | { readonly kind: 'linked'; readonly file: QuickstartFile; readonly through: string }
   /** A route: printed as an example, never written. */
   | { readonly kind: 'example'; readonly file: QuickstartFile };
 
@@ -129,6 +131,8 @@ export function planInit(project: string, framework: Framework, readme: string):
     }
     const existing = sibling(project, file.path);
     if (existing !== undefined) return { kind: 'merge', file, existing };
+    const through = linkedOut(project, file.path);
+    if (through !== undefined) return { kind: 'linked', file, through };
     const packages = named === undefined ? [] : unnamedImports(file.content, named);
     return packages.length > 0 ? { kind: 'needs', file, packages } : { kind: 'write', file };
   });
@@ -185,34 +189,127 @@ function inPlace(action: FileAction): boolean {
 /** SvelteKit's `$app/env/*` modules export what `defineEnvVars` declares in this file. */
 const ENVIRONMENT_DECLARATIONS = 'src/env.ts';
 const ENVIRONMENT_IMPORT =
-  /\bimport\s*\{([^}]*)\}\s*from\s*['"]\$app\/env\/(?:private|public)['"]/gu;
+  /\bimport\s*\{([^}]*)\}\s*from\s*['"](\$app\/env\/(?:private|public))['"]/gu;
 
 /**
  * The names the content imports from `$app/env/*` that the project's own
- * `src/env.ts` does not declare. Nothing is missing when the quick start's
- * declarations are written or already there.
+ * `src/env.ts` does not declare for that module, as `NAME for $app/env/private`.
+ * Nothing is missing when the quick start's declarations are written or
+ * already there.
  */
 function undeclaredEnvironment(
   project: string,
   content: string,
   planned: readonly FileAction[],
 ): string[] {
-  const imported = [...content.matchAll(ENVIRONMENT_IMPORT)].flatMap(([, list = '']) =>
+  const imported = [...content.matchAll(ENVIRONMENT_IMPORT)].flatMap(([, list = '', module = '']) =>
     list
       .split(',')
       .map((entry) => entry.trim().split(/\s+as\s+/u)[0] ?? '')
-      .filter((name) => name.length > 0),
+      .filter((name) => name.length > 0)
+      .map((name) => ({ name, module })),
   );
   if (imported.length === 0) return [];
   const declarations = planned.find((action) => action.file.path === ENVIRONMENT_DECLARATIONS);
   if (declarations === undefined || declarations.kind === 'write' || declarations.kind === 'same') {
     return [];
   }
-  const own =
+  const declared =
     declarations.kind === 'merge'
-      ? readFileSync(inside(project, declarations.existing), 'utf8')
-      : '';
-  return imported.filter((name) => !new RegExp(`\\b${name}\\b`, 'u').test(own));
+      ? declaredEnvironment(readFileSync(inside(project, declarations.existing), 'utf8'))
+      : undefined;
+  return imported
+    .filter(({ name, module }) => declared?.get(name) !== module)
+    .map(({ name, module }) => `${name} for ${module}`);
+}
+
+/**
+ * The variables `defineEnvVars({...})` declares, each with the module that
+ * exports it: `$app/env/public` for `public: true`, `$app/env/private`
+ * otherwise. Undefined where the declarations cannot be read off the text: no
+ * call, a spread, a name bound elsewhere, a `public` that is not a literal.
+ */
+function declaredEnvironment(source: string): Map<string, string> | undefined {
+  const text = withoutComments(source);
+  const call = /\bdefineEnvVars\s*\(\s*\{/u.exec(text);
+  const variables = call === null ? undefined : entries(text, call.index + call[0].length - 1);
+  if (variables === undefined) return undefined;
+  const declared = new Map<string, string>();
+  for (const variable of variables) {
+    const [, , quoted, bare, value = ''] = KEYED.exec(variable) ?? [];
+    const name = quoted ?? bare;
+    const options = value.startsWith('{') ? entries(value, 0) : undefined;
+    if (name === undefined || options === undefined) return undefined;
+    let module = '$app/env/private';
+    for (const option of options) {
+      if (option.startsWith('...')) return undefined;
+      const setting = /^(?:(['"])public\1|public)\s*(?::\s*([\s\S]*))?$/u.exec(option);
+      if (setting === null) continue;
+      if (setting[2] === 'true') module = '$app/env/public';
+      else if (setting[2] !== 'false') return undefined;
+    }
+    declared.set(name, module);
+  }
+  return declared;
+}
+
+/** `NAME: value` or `'NAME': value`. */
+const KEYED = /^(?:(['"])([\w$]+)\1|([A-Za-z_$][\w$]*))\s*:\s*([\s\S]*)$/u;
+
+/** The source with its comments blanked and its strings kept, so a word in a comment declares nothing. */
+function withoutComments(source: string): string {
+  let text = '';
+  let quote: string | undefined;
+  for (let index = 0; index < source.length; index += 1) {
+    const char = source.charAt(index);
+    const next = source.charAt(index + 1);
+    if (quote !== undefined) {
+      text += char;
+      if (char === '\\') {
+        index += 1;
+        text += source.charAt(index);
+      } else if (char === quote) quote = undefined;
+    } else if (char === '/' && next === '/') {
+      const end = source.indexOf('\n', index);
+      index = end === -1 ? source.length : end - 1;
+      text += ' ';
+    } else if (char === '/' && next === '*') {
+      const end = source.indexOf('*/', index + 2);
+      index = end === -1 ? source.length : end + 1;
+      text += ' ';
+    } else {
+      if (char === '"' || char === "'" || char === '`') quote = char;
+      text += char;
+    }
+  }
+  return text;
+}
+
+/**
+ * The entries of the object or call whose bracket opens at `open`, split at
+ * its own commas; undefined when the bracket does not close.
+ */
+function entries(text: string, open: number): string[] | undefined {
+  const found: string[] = [];
+  let depth = 0;
+  let quote: string | undefined;
+  let start = open + 1;
+  for (let index = open; index < text.length; index += 1) {
+    const char = text.charAt(index);
+    if (quote !== undefined) {
+      if (char === '\\') index += 1;
+      else if (char === quote) quote = undefined;
+      continue;
+    }
+    if (char === '"' || char === "'" || char === '`') quote = char;
+    else if ('{(['.includes(char)) depth += 1;
+    else if ('})]'.includes(char)) depth -= 1;
+    if (depth !== 0 && (char !== ',' || depth !== 1)) continue;
+    found.push(text.slice(start, index).trim());
+    start = index + 1;
+    if (depth === 0) return found.filter((entry) => entry.length > 0);
+  }
+  return undefined;
 }
 
 /** The content names the quick start file by its path, with or without its extension: `./src/live-preview.ts`. */
@@ -278,6 +375,12 @@ export function applyInit(project: string, plan: InitPlan): string[] {
   // A config that names a module goes last: when an earlier write fails, it is not written.
   for (const action of [...writes.filter((a) => !naming(a)), ...writes.filter(naming)]) {
     const target = inside(project, action.file.path);
+    const through = linkedOut(project, action.file.path);
+    if (through !== undefined) {
+      throw new Error(
+        `${through} leads out of the project through a link; nothing was written there`,
+      );
+    }
     mkdirSync(dirname(target), { recursive: true });
     // `wx`: a file that appeared since the plan was made is not overwritten.
     writeFileSync(target, action.file.content, { flag: 'wx' });
@@ -293,6 +396,19 @@ function inside(project: string, path: string): string {
     throw new Error(`the quick start names a path outside the project: ${path}`);
   }
   return target;
+}
+
+/**
+ * The folder on the way to a path that leads out of the project through a
+ * link: a file written there would land in another checkout under a name the
+ * report gives as the project's own.
+ */
+function linkedOut(project: string, path: string): string | undefined {
+  const root = realpathSync(project);
+  let folder = dirname(inside(project, path));
+  while (!existsSync(folder)) folder = dirname(folder);
+  const real = realpathSync(folder);
+  return real === root || real.startsWith(root + sep) ? undefined : relative(project, folder);
 }
 
 export interface PackageReadme {

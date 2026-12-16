@@ -3,7 +3,16 @@
  * the README word for word, a file the project has stays as it was, a page is
  * shown and never written, and a project it cannot place is refused unchanged.
  */
-import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, relative } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -266,19 +275,100 @@ describe('pll init leaves what a project has', () => {
     expect(readFileSync(join(root, 'src/live-preview.ts'), 'utf8')).toBe(own);
   });
 
-  it("a SvelteKit hook whose environment names the project's src/env.ts lacks is printed, not written", () => {
-    const own =
-      "export const variables = defineEnvVars({ PAYLOAD_URL: { schema: (v) => v ?? '' } });\n";
+  it.each([
+    [
+      'lacks a name',
+      "export const variables = defineEnvVars({ PAYLOAD_URL: { schema: (v) => v ?? '' } });\n",
+      'PUBLIC_PAYLOAD_ADMIN_ORIGIN for $app/env/private',
+    ],
+    [
+      'names one only in a comment',
+      "// PUBLIC_PAYLOAD_ADMIN_ORIGIN comes with the admin.\nexport const variables = defineEnvVars({ PAYLOAD_URL: { schema: (v) => v ?? '' } });\n",
+      'PUBLIC_PAYLOAD_ADMIN_ORIGIN for $app/env/private',
+    ],
+    [
+      'declares one for the public module the hook does not read it from',
+      "export const variables = defineEnvVars({\n  PUBLIC_PAYLOAD_ADMIN_ORIGIN: { public: true, schema: (v) => v ?? '' },\n  PAYLOAD_URL: { schema: (v) => v ?? '' },\n});\n",
+      'PUBLIC_PAYLOAD_ADMIN_ORIGIN for $app/env/private',
+    ],
+    [
+      'spreads options into a declaration, which may make it public',
+      "export const variables = defineEnvVars({\n  PUBLIC_PAYLOAD_ADMIN_ORIGIN: { ...exposed, schema: (v) => v ?? '' },\n  PAYLOAD_URL: { schema: (v) => v ?? '' },\n});\n",
+      'PAYLOAD_URL for $app/env/private, PUBLIC_PAYLOAD_ADMIN_ORIGIN for $app/env/private',
+    ],
+    [
+      'spreads declarations it does not show',
+      "export const variables = defineEnvVars({ ...shared, PAYLOAD_URL: { schema: (v) => v ?? '' } });\n",
+      'PAYLOAD_URL for $app/env/private, PUBLIC_PAYLOAD_ADMIN_ORIGIN for $app/env/private',
+    ],
+  ])(
+    "a SvelteKit hook is printed, not written, where the project's src/env.ts %s",
+    (_, own, missing) => {
+      const root = project({
+        'package.json': manifest({ '@sveltejs/kit': '^3.0.0' }),
+        'src/env.ts': own,
+      });
+      const { code, out } = init(root);
+      expect(code).toBe(3);
+      expect(files(root)).toEqual(['src/env.ts', 'src/routes/+layout.svelte']);
+      expect(out).toContain(
+        `src/hooks.server.ts was not written: src/env.ts does not declare ${missing}. Set that up first and run pll init again, or merge the quick start's version by hand:`,
+      );
+    },
+  );
+
+  it("writes the SvelteKit hook where the project's own src/env.ts declares both names for the private module", () => {
+    const own = [
+      "import { defineEnvVars } from '@sveltejs/kit/env';",
+      '',
+      'export const variables = defineEnvVars({',
+      '  // Read on the server only, never `public: true`.',
+      "  'PUBLIC_PAYLOAD_ADMIN_ORIGIN': { public: false, schema: (input) => input ?? '' },",
+      '  PAYLOAD_URL: {',
+      '    schema(input) {',
+      "      return input ?? 'http://localhost:3000';",
+      '    },',
+      '  },',
+      '});',
+      '',
+    ].join('\n');
     const root = project({
       'package.json': manifest({ '@sveltejs/kit': '^3.0.0' }),
       'src/env.ts': own,
     });
     const { code, out } = init(root);
     expect(code).toBe(3);
-    expect(files(root)).toEqual(['src/env.ts', 'src/routes/+layout.svelte']);
+    expect(files(root)).toEqual(['src/env.ts', 'src/hooks.server.ts', 'src/routes/+layout.svelte']);
+    expect(out).toContain('Wrote:\n  src/hooks.server.ts\n  src/routes/+layout.svelte\n');
+    expect(readFileSync(join(root, 'src/env.ts'), 'utf8')).toBe(own);
+  });
+
+  it('writes no file through a folder that links out of the project', () => {
+    const elsewhere = project({});
+    const root = project({
+      'package.json': manifest({ astro: '^7.2.8', '@astrojs/node': '^10.0.0' }),
+    });
+    symlinkSync(elsewhere, join(root, 'src'));
+    const { code, out } = init(root);
+    expect(code).toBe(3);
+    expect(readdirSync(elsewhere)).toEqual([]);
+    expect(existsSync(join(root, 'astro.config.mjs'))).toBe(false);
     expect(out).toContain(
-      "src/hooks.server.ts was not written: it imports PUBLIC_PAYLOAD_ADMIN_ORIGIN, which src/env.ts does not declare. Set that up first and run pll init again, or merge the quick start's version by hand:",
+      "src/live-preview.ts was not written: src leads out of the project through a link. Set the file up by hand from the quick start's version:",
     );
+  });
+
+  it('writes nothing through a folder that came to link out of the project after the plan', () => {
+    const elsewhere = project({});
+    const root = project({
+      'package.json': manifest({ astro: '^7.2.8', '@astrojs/node': '^10.0.0' }),
+    });
+    const plan = planInit(root, 'astro', README);
+    symlinkSync(elsewhere, join(root, 'src'));
+    expect(() => applyInit(root, plan)).toThrow(
+      'src leads out of the project through a link; nothing was written there',
+    );
+    expect(readdirSync(elsewhere)).toEqual([]);
   });
 
   it('writes the module a config names first, so a failed write leaves no config behind', () => {

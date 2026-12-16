@@ -178,7 +178,7 @@ After a save the page is rendered again and the changes appear in place. To have
 
 The snippets read the admin origin the browser sees from `PUBLIC_PAYLOAD_ADMIN_ORIGIN` and, where they authorize, Payload's own origin from `PAYLOAD_URL`; the Next.js layout also needs the site's own origin as `SITE_ORIGIN`. The `payload-session` strategy accepts an editor signed in to that admin ([docs/authorization.md](docs/authorization.md)).
 
-`npx pll init`, run in the site's project, writes the files of its framework's guide below where the project has none. For a file the project already has (under that name, another module extension or as a folder's index), for a file that imports a package `package.json` does not name or depends on a file or an environment name the project does not have in place, and for the example page it prints the block instead, and it ends with the config plugin block for Payload. It reads the framework off `package.json` (`--framework` names it, `--dry-run` writes nothing) and never changes a file that exists.
+`npx pll init`, run in the site's project, writes the files of its framework's guide below where the project has none. For a file the project already has (under that name, another module extension or as a folder's index), for a file that imports a package `package.json` does not name or depends on a file or an environment name the project does not have in place, for a file whose folder links out of the project, and for the example page it prints the block instead, and it ends with the config plugin block for Payload. It reads the framework off `package.json` (`--framework` names it, `--dry-run` writes nothing) and never changes a file that exists.
 
 ### Astro
 
