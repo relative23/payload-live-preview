@@ -120,9 +120,9 @@ function isManagedNestedSlot(_live: Element, rendered: Element): boolean {
 /**
  * Name each nested slot of an item by its key and its place among the item's
  * slots of that key, as the slot plans pair them (`prepareNestedSlots`), and
- * each element around slots by the names of those it holds: the morph pairs a
- * named element only with the rendered one of the same name, so the slot it
- * keeps is the one its plan fills (ADR 0008 §12).
+ * each element around slots, the item included, by the names of those it
+ * holds: the morph pairs a named element only with the rendered one of the
+ * same name, so the slot it keeps is the one its plan fills (ADR 0008 §12).
  */
 function nameSlots(item: Element, names: Map<Element, string>): void {
   const places = new Map<string | null, number>();
@@ -130,9 +130,12 @@ function nameSlots(item: Element, names: Map<Element, string>): void {
     const key = slot.getAttribute(NESTED_KEY_ATTRIBUTE);
     const place = places.get(key) ?? 0;
     places.set(key, place + 1);
+    // JSON keeps a key's own characters apart from what joins the names.
+    const name = JSON.stringify([place, key]);
     // A direct slot lies inside the item, so its ancestors reach it.
-    for (let holder: Element = slot; holder !== item; holder = holder.parentElement ?? item) {
-      names.set(holder, `${names.get(holder) ?? ''}${place}:${key};`);
+    for (let holder: Element = slot; ; holder = holder.parentElement ?? item) {
+      names.set(holder, `${names.get(holder) ?? ''}${name}`);
+      if (holder === item) break;
     }
   }
 }
@@ -142,6 +145,8 @@ function morphItem(live: Element, rendered: Element, options: CommitOptions): bo
   const names = new Map<Element, string>();
   nameSlots(live, names);
   nameSlots(rendered, names);
+  // The morph keeps a protected item whole without reading its children.
+  if (isMorphBoundary(live) && names.get(live) !== names.get(rendered)) return false;
   return (
     morphElement(live, rendered, {
       keyAttributes: [KEY_ATTRIBUTE, NESTED_KEY_ATTRIBUTE],
