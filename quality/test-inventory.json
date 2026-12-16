@@ -22,7 +22,7 @@
   "totals": {
     "files": 559,
     "suites": 1083,
-    "tests": 5014,
+    "tests": 5015,
     "benchmarks": 13
   },
   "groups": {
@@ -65,7 +65,7 @@
     "unit": {
       "files": 454,
       "suites": 971,
-      "tests": 4580,
+      "tests": 4581,
       "benchmarks": 0
     }
   },
@@ -2671,7 +2671,7 @@
       "path": "tests/unit/init/init-publish.test.ts",
       "group": "unit",
       "suites": 0,
-      "tests": 1,
+      "tests": 2,
       "benchmarks": 0
     },
     {

@@ -13,7 +13,8 @@ import { applyInit, planInit } from '@/tools/init/init';
 vi.mock('node:fs', async (importOriginal) => {
   const real = await importOriginal<typeof Fs>();
   const writeFileSync = vi.fn(real.writeFileSync);
-  return { ...real, writeFileSync, default: { ...real, writeFileSync } };
+  const rmSync = vi.fn(real.rmSync);
+  return { ...real, writeFileSync, rmSync, default: { ...real, writeFileSync, rmSync } };
 });
 
 const README = fs.readFileSync('README.md', 'utf8');
@@ -42,4 +43,21 @@ it('leaves no part of a file whose write failed, and writes it whole on the next
   for (const { file } of plan.files.filter((action) => action.kind === 'write')) {
     expect(fs.readFileSync(join(root, file.path), 'utf8')).toBe(file.content);
   }
+});
+
+it('names a file it placed whose draft beside it stays', () => {
+  root = fs.mkdtempSync(join(tmpdir(), 'pll-init-'));
+  fs.writeFileSync(
+    join(root, 'package.json'),
+    JSON.stringify({ dependencies: { astro: '^7.2.8', '@astrojs/node': '^10.0.0' } }),
+  );
+  const plan = planInit(root, 'astro', README);
+  vi.mocked(fs.rmSync).mockImplementationOnce(() => {
+    throw Object.assign(new Error('EBUSY: resource busy or locked, unlink'), { code: 'EBUSY' });
+  });
+  expect(() => applyInit(root, plan)).toThrow(
+    /^EBUSY: resource busy or locked, unlink; written before it: src\/live-preview\.ts$/u,
+  );
+  const placed = plan.files.find((action) => action.file.path === 'src/live-preview.ts');
+  expect(fs.readFileSync(join(root, 'src/live-preview.ts'), 'utf8')).toBe(placed!.file.content);
 });

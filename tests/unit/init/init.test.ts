@@ -284,6 +284,14 @@ describe('pll init leaves what a project has', () => {
       'type Authorizer = () => boolean;\nexport default (() => true) satisfies Authorizer;\n',
     ],
     ['an arrow in parentheses cast to a type', 'export default (() => true) as Authorizer;\n'],
+    [
+      'an arrow that satisfies a type in another pair of parentheses',
+      'export default ((() => true) satisfies Authorizer);\n',
+    ],
+    [
+      'a function in parentheses that satisfies a generic type, before another export',
+      'export default (async function check(request, locals) {\n  return locals.user !== undefined;\n}) satisfies Authorizer<Request>\nexport const name = "check";\n',
+    ],
   ])(
     'a config that names a module the project has at that very path, whose default is %s, is written',
     (_, own) => {
@@ -303,6 +311,25 @@ describe('pll init leaves what a project has', () => {
     ['exports a value in parentheses as its default', 'export default (false);\n'],
     ['exports what an arrow in parentheses returns', 'export default (() => false)();\n'],
     ['exports an arrow and a value joined by a comma', 'export default ((() => true), false);\n'],
+    ['joins an arrow to a value inside a cast', 'export default (() => false, 1) as any;\n'],
+    ['joins a cast arrow to a value', 'export default ((() => true) as any, false);\n'],
+    [
+      'joins a cast arrow to a value by an operator',
+      'export default (() => true) as Authorizer && false;\n',
+    ],
+    [
+      'joins a cast arrow to a value on the next line',
+      'export default (() => true) as Authorizer\n  && false;\n',
+    ],
+    [
+      'tests an arrow in parentheses against a class on the next line',
+      'export default (() => true)\n  instanceof Function;\n',
+    ],
+    ['calls an arrow in parentheses on the next line', 'export default (() => true)\n(1);\n'],
+    [
+      'adds a function in parentheses to a string',
+      "export default (function () { return true; } + '');\n",
+    ],
   ])(
     'a config that names a module the project has at that very path, which %s, is printed, not written',
     (_, own) => {
@@ -354,6 +381,11 @@ describe('pll init leaves what a project has', () => {
       'sets an option under a computed key, which may make it public',
       "const flag = 'public';\nexport const variables = defineEnvVars({\n  PUBLIC_PAYLOAD_ADMIN_ORIGIN: { schema: (v) => v ?? '' },\n  PAYLOAD_URL: { [flag]: true, schema: (v) => v ?? '' },\n});\n",
       'PAYLOAD_URL for $app/env/private, PUBLIC_PAYLOAD_ADMIN_ORIGIN for $app/env/private',
+    ],
+    [
+      'has a regular expression that reads like a second declaration',
+      "export const variables = defineEnvVars({\n  PAYLOAD_URL: {\n    schema: (v) =>\n      /},PUBLIC_PAYLOAD_ADMIN_ORIGIN:{/.test(v ?? '') ? v ?? '' : '',\n  },\n});\n",
+      'PUBLIC_PAYLOAD_ADMIN_ORIGIN for $app/env/private',
     ],
     [
       'declares both under another export than the `variables` SvelteKit reads',

@@ -6,10 +6,13 @@
  */
 
 /**
- * What may follow parentheses around the whole default: the end of the
- * statement, after a type-only `as` or `satisfies`, which leaves the value as it is.
+ * What may follow parentheses around the whole default: a type-only `as` or
+ * `satisfies` with one named type, which leaves the value as it is, then the
+ * end of the statement. A line break ends it only before a word that is no
+ * operator: a call, an operator or a comma on the next line continues it.
  */
-const TYPE_ONLY_END = /^[ \t]*(?:(?:as|satisfies)\b[^;\n]*)?(?:;|$|\r?\n)/u;
+const TYPE_ONLY_END =
+  /^[ \t]*(?:(?:as|satisfies)[ \t]+[A-Za-z_$][\w$.]*(?:<[\w$.,\s<>[\]|]*>)?[ \t]*)?(?:;|$|\r?\n(?=\s*(?:$|(?!(?:in|instanceof|as|satisfies)\b)[A-Za-z_$@])))/u;
 
 /** A function or an arrow at the start of an expression. */
 const FUNCTION_START =
@@ -17,21 +20,47 @@ const FUNCTION_START =
 
 /**
  * Whether the code's default export is written as a function: the Astro and
- * Nuxt configs import the authorizer module's default and call it. Parentheses
- * around the whole function are read past; one that something follows, a call
- * as in `(() => false)()` or a comma, exports another value.
+ * Nuxt configs import the authorizer module's default and call it. A function
+ * right after `export default` is the whole default, as the grammar has it.
+ * Parentheses around it are read past where they hold one function and only a
+ * cast follows them; a call as in `(() => false)()`, a comma or an operator
+ * exports another value.
  */
 export function exportsDefaultFunction(source: string): boolean {
   const { code } = blanked(source);
   const found = /\bexport\s+default\s+/u.exec(code);
   if (found === null) return false;
-  let rest = code.slice(found.index + found[0].length);
-  while (!FUNCTION_START.test(rest) && rest.startsWith('(')) {
-    const close = closingParenthesis(rest);
-    if (close === undefined || !TYPE_ONLY_END.test(rest.slice(close + 1))) return false;
-    rest = rest.slice(1, close).trim();
+  const rest = code.slice(found.index + found[0].length);
+  return FUNCTION_START.test(rest) || parenthesizedFunction(rest);
+}
+
+/** Whether `code` opens with parentheses around one function that only a cast follows. */
+function parenthesizedFunction(code: string): boolean {
+  const close = code.startsWith('(') ? closingParenthesis(code) : undefined;
+  if (close === undefined || !TYPE_ONLY_END.test(code.slice(close + 1))) return false;
+  const inner = code.slice(1, close).trim();
+  return wholeFunction(inner) || parenthesizedFunction(inner);
+}
+
+/**
+ * Whether `code`, read to its end, is one function: an arrow's body reaches to
+ * a comma of its own level, and a function's ends with its brace, after which
+ * anything makes another value of it.
+ */
+function wholeFunction(code: string): boolean {
+  const start = FUNCTION_START.exec(code);
+  if (start === null) return false;
+  const arrow = start[0].endsWith('=>');
+  let depth = 0;
+  for (let index = start[0].length; index < code.length; index += 1) {
+    const char = code.charAt(index);
+    if ('([{'.includes(char)) depth += 1;
+    else if (char === ',' && depth === 0) return false;
+    else if (')]}'.includes(char) && --depth === 0 && char === '}' && !arrow) {
+      return code.slice(index + 1).trim() === '';
+    }
   }
-  return FUNCTION_START.test(rest);
+  return arrow;
 }
 
 /** Where the parenthesis that opens `code` closes, in code with strings blanked. */
@@ -80,9 +109,10 @@ export function declaredEnvironment(source: string): Map<string, string> | undef
 const KEYED = /^(?:(['"])([\w$]+)\1|([A-Za-z_$][\w$]*))\s*:\s*([\s\S]*)$/u;
 
 /**
- * The source with its comments blanked, its strings kept (`text`) and, at the
- * same places, its strings blanked too (`code`): a word in a comment declares
- * nothing, and a call in a string is no call.
+ * The source with its comments and regular expressions blanked, its strings
+ * kept (`text`) and, at the same places, its strings blanked too (`code`): a
+ * word in a comment declares nothing, a call in a string is no call, and a
+ * brace or a comma in a pattern is no object's.
  */
 function blanked(source: string): { readonly text: string; readonly code: string } {
   let text = '';
@@ -115,7 +145,7 @@ function blanked(source: string): { readonly text: string; readonly code: string
       const end = char === '/' ? patternEnd(source, index, code) : undefined;
       if (end !== undefined) {
         // A regular expression is no string: a quote in it opens none.
-        text += source.slice(index, end);
+        text += ' '.repeat(end - index);
         code += ' '.repeat(end - index);
         index = end - 1;
         continue;

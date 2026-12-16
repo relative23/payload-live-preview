@@ -345,8 +345,7 @@ export function applyInit(project: string, plan: InitPlan): string[] {
         );
       }
       mkdirSync(dirname(target), { recursive: true });
-      publish(target, action.file.content);
-      written.push(action.file.path);
+      publish(target, action.file.content, () => written.push(action.file.path));
     }
   } catch (error) {
     if (written.length === 0) throw error;
@@ -363,11 +362,13 @@ export function applyInit(project: string, plan: InitPlan): string[] {
  * project's own file; and the link, like `wx`, does not replace a file that
  * appeared since the plan was made.
  */
-function publish(target: string, content: string): void {
+function publish(target: string, content: string, placed: () => void): void {
   const draft = join(dirname(target), `.${basename(target)}.${randomUUID()}.pll-init`);
   try {
     writeFileSync(draft, content, { flag: 'wx' });
     linkSync(draft, target);
+    // The file is in place before its draft goes: the report names it if that fails.
+    placed();
   } finally {
     rmSync(draft, { force: true });
   }

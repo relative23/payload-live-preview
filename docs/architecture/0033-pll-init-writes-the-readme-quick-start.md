@@ -47,15 +47,18 @@ the config plugin block.
   project's own at that very path. Otherwise it is printed with the file named, and the exit code is 3.
   The configs import that file's default and call it, so the project's own counts only where it exports
   a function as its default, written there (`export default function`, `export default async function`,
-  an arrow, in parentheses or with a type-only `as` or `satisfies` after them, but not called or joined
-  to a value by a comma); a file of named helpers would stop the next start, and the config is printed
+  an arrow, or one function alone in parentheses with nothing after them but a type-only `as` or
+  `satisfies` of one named type, not called and not joined to a value by a comma or an operator, on
+  that line or the next); a file of named helpers would stop the next start, and the config is printed
   saying so. Such a file is written last, so a failed earlier write leaves no config that names a
-  missing module, and the error of a failed write names the files written before it.
+  missing module, and the error of a failed write names the files written before it, one included
+  whose draft beside it could not be removed once it was in place.
 - The SvelteKit hook reads `PAYLOAD_URL` and `PUBLIC_PAYLOAD_ADMIN_ORIGIN` from `$app/env/private`, which
   exports what `src/env.ts` declares without `public: true`; `$app/env/public` exports the others. When
   the project keeps its own `src/env.ts`, the hook is written only if its
   `export const variables = defineEnvVars({...})`, the export SvelteKit reads, declares each name for
-  the module the hook imports it from. A name in a comment and a call in a string declare nothing, and a
+  the module the hook imports it from. A name in a comment, a call in a string and a brace or a comma in
+  a regular expression declare nothing, and a
   declaration that cannot be read off the text (under another export, a spread, a name bound elsewhere,
   a `public` that is not `true` or `false`) counts as missing. Otherwise the hook is printed with the
   missing names, exit 3, so the next build does not meet an import its declarations cannot satisfy.
