@@ -14,6 +14,13 @@
 const TYPE_ONLY_END =
   /^[ \t]*(?:(?:as|satisfies)[ \t]+[A-Za-z_$][\w$.]*(?:<[\w$.,\s<>[\]|]*>)?[ \t]*)?(?:;|$|\r?\n(?=\s*(?:$|(?!(?:in|instanceof|as|satisfies)\b)[A-Za-z_$@])))/u;
 
+/**
+ * Type arguments right before a call, two levels deep, as TypeScript reads
+ * `f<A, B>(x)`: the commas in them are no expression's. A comparison is none,
+ * since only a list whose `>` closes it and a parenthesis follows is taken.
+ */
+const TYPE_ARGUMENTS = /<(?:[\w$.,\s[\]|&]|<(?:[\w$.,\s[\]|&]|<[\w$.,\s[\]|&]*>)*>)*>(?=\s*\()/gu;
+
 /** A function or an arrow at the start of an expression. */
 const FUNCTION_START =
   /^(?:async\s+)?(?:function\b|\([^()]*\)\s*(?::[^=;]*)?=>|[A-Za-z_$][\w$]*\s*=>)/u;
@@ -45,9 +52,11 @@ function parenthesizedFunction(code: string): boolean {
 /**
  * Whether `code`, read to its end, is one function: an arrow's body reaches to
  * a comma of its own level, and a function's ends with its brace, after which
- * anything makes another value of it.
+ * anything makes another value of it; a brace right after a brace closes a
+ * return type such as `: { a: 1 }` and opens the body.
  */
-function wholeFunction(code: string): boolean {
+function wholeFunction(source: string): boolean {
+  const code = source.replace(TYPE_ARGUMENTS, (list) => ' '.repeat(list.length));
   const start = FUNCTION_START.exec(code);
   if (start === null) return false;
   const arrow = start[0].endsWith('=>');
@@ -57,7 +66,8 @@ function wholeFunction(code: string): boolean {
     if ('([{'.includes(char)) depth += 1;
     else if (char === ',' && depth === 0) return false;
     else if (')]}'.includes(char) && --depth === 0 && char === '}' && !arrow) {
-      return code.slice(index + 1).trim() === '';
+      const after = code.slice(index + 1).trim();
+      if (!after.startsWith('{')) return after === '';
     }
   }
   return arrow;
@@ -79,7 +89,8 @@ function closingParenthesis(code: string): number | undefined {
  * `$app/env/public` for `public: true`, `$app/env/private` otherwise.
  * Undefined where the declarations cannot be read off the text: no such
  * export outside strings and comments, a spread or a computed key, a name
- * bound elsewhere, a `public` that is not a literal.
+ * bound elsewhere, a `public` that is not a literal, an option's key with an
+ * escape in it (`'\u0070ublic'` is `public`).
  */
 export function declaredEnvironment(source: string): Map<string, string> | undefined {
   const { text, code } = blanked(source);
@@ -94,7 +105,13 @@ export function declaredEnvironment(source: string): Map<string, string> | undef
     if (name === undefined || options === undefined) return undefined;
     let module = '$app/env/private';
     for (const option of options) {
-      if (option.startsWith('...') || option.startsWith('[')) return undefined;
+      if (
+        option.startsWith('...') ||
+        option.startsWith('[') ||
+        /^(?:['"][^'"]*|[\w$]*)\\/u.test(option)
+      ) {
+        return undefined;
+      }
       const setting = /^(?:(['"])public\1|public)\s*(?::\s*([\s\S]*))?$/u.exec(option);
       if (setting === null) continue;
       if (setting[2] === 'true') module = '$app/env/public';

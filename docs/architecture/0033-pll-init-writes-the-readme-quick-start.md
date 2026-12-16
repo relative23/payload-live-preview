@@ -49,7 +49,8 @@ the config plugin block.
   a function as its default, written there (`export default function`, `export default async function`,
   an arrow, or one function alone in parentheses with nothing after them but a type-only `as` or
   `satisfies` of one named type, not called and not joined to a value by a comma or an operator, on
-  that line or the next); a file of named helpers would stop the next start, and the config is printed
+  that line or the next; type arguments before a call, as in `authorize<A, B>(request)`, and an
+  object as a function's return type are read as TypeScript reads them); a file of named helpers would stop the next start, and the config is printed
   saying so. Such a file is written last, so a failed earlier write leaves no config that names a
   missing module, and the error of a failed write names the files written before it, one included
   whose draft beside it could not be removed once it was in place.
@@ -60,7 +61,8 @@ the config plugin block.
   the module the hook imports it from. A name in a comment, a call in a string and a brace or a comma in
   a regular expression declare nothing, and a
   declaration that cannot be read off the text (under another export, a spread, a name bound elsewhere,
-  a `public` that is not `true` or `false`) counts as missing. Otherwise the hook is printed with the
+  a `public` that is not `true` or `false`, an option's key with an escape in it, which may spell
+  `public`) counts as missing. Otherwise the hook is printed with the
   missing names, exit 3, so the next build does not meet an import its declarations cannot satisfy.
 - A file whose folder is, or lies below, a link that leads out of the project is printed and not
   written, with the folder named, exit 3: it would land in another checkout while the report named it
