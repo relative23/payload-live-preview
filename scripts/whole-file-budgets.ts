@@ -79,8 +79,8 @@ export const WHOLE_FILE_ROWS: readonly WholeFileRow[] = [
     // 2026-12-15, a later save's render replaces a held-back one, and a late retry is ignored: +70 B; reserve kept.
     // 2026-12-15, any later route render replaces a held-back one, and a settled refresh asks for no retry: −3 B; reserve kept.
     // 2026-12-15, a refresh being aborted asks for no retry: +5 B; reserve kept.
-    // 2026-12-16, a nested array stays in view where a custom element around its slot changes its classes: +563 B; reserve kept.
-    raw: 178_519,
+    // 2026-12-16, a nested array stays in view where a custom element around its slot changes its classes: +634 B; reserve kept.
+    raw: 178_590,
     why: 'the client with its renderers: what it needs, and not what the entry exports beside it',
   },
 ];
