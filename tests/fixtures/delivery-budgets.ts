@@ -344,6 +344,11 @@ export const DELIVERY_BUDGETS: readonly DeliveryBudget[] = [
  * 2026-12-14 (siblings without a key pair in order): 16 597 → 17 666, measured in
  * Chromium. `FRAGMENT_SOURCE` carries `morph.ts`: the paired inline profiles put the
  * fragment prelude at +1069 bytes (fragment profile +2 247, runtime +1178).
+ *
+ * 2026-12-16 (a nested array stays in view where a custom element around its slot
+ * changes its classes): 17 666 → 18 008. `FRAGMENT_SOURCE` carries `morph.ts`, which
+ * pairs the element that holds a nested slot first: the paired inline profiles put
+ * the fragment prelude at +342 bytes (fragment profile +907, runtime +565).
  */
 export const AUTHORIZED_NEXT_DELIVERY: DeliveryBudget = {
   name: 'Next.js, script in the root layout, authorized editor',
@@ -352,7 +357,7 @@ export const AUTHORIZED_NEXT_DELIVERY: DeliveryBudget = {
   carries: 'runtime',
   bindings: true,
   scriptElements: 2,
-  overheadBytes: 17_666,
+  overheadBytes: 18_008,
   why: 'the same layout still hands an authorized editor the whole runtime — the zero above is a decision, not a broken adapter',
 };
 

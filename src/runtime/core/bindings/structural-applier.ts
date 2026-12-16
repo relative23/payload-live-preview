@@ -108,6 +108,24 @@ function isManagedNestedSlot(_live: Element, rendered: Element): boolean {
   );
 }
 
+/** The keys of the nested slots an element holds, not those inside the items of one. */
+function heldSlots(element: Element): (string | null)[] {
+  return findDirectNestedSlots(element).map((slot) => slot.getAttribute(NESTED_KEY_ATTRIBUTE));
+}
+
+/**
+ * A protected element is kept whole only around the slots the rendered one
+ * has: kept around fewer, the rendered slot stays in markup that is dropped,
+ * and the items placed there are out of view (ADR 0008 §12).
+ */
+function holdsSameSlots(live: Element, rendered: Element): boolean {
+  // A slot's key pairs it; the slots inside its items are theirs.
+  if (live.hasAttribute(NESTED_KEY_ATTRIBUTE)) return true;
+  const held = heldSlots(live);
+  const wanted = heldSlots(rendered);
+  return held.length === wanted.length && held.every((key, index) => key === wanted[index]);
+}
+
 /** Materialise the whole recursive replacement tree before touching live DOM. */
 function prepareStructuralPlan(
   container: Element,
@@ -148,8 +166,11 @@ function commitStructuralPlan(
           ? morphElement(live, rendered, {
               keyAttributes: [KEY_ATTRIBUTE, NESTED_KEY_ATTRIBUTE],
               boundary: isMorphBoundary,
-              retainBoundary: retainIslandBoundary,
+              retainBoundary: (liveBoundary, renderedBoundary) =>
+                holdsSameSlots(liveBoundary, renderedBoundary) &&
+                retainIslandBoundary(liveBoundary, renderedBoundary),
               retainChildrenOf: isManagedNestedSlot,
+              anchorOf: (element) => heldSlots(element)[0] ?? undefined,
               ...(options.onDuplicateKey !== undefined
                 ? { onDuplicateKey: options.onDuplicateKey }
                 : {}),

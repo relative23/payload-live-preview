@@ -375,3 +375,33 @@ and 16.0 ms, 1,000 keyed items reversed 7.2 ms and 8.1 ms, and 100 siblings
 against 100 others with nothing alike, the most it compares, 7.7 ms and 0.5 ms.
 `tests/unit/core/morph-siblings.test.ts` holds the cases and
 `tests/unit/property/morph-keyed.property.test.ts` the promise for any list.
+
+### 12. The element around a nested slot (2026-12-16)
+
+The pairing of §11 let the element around the slot of a nested array meet
+another partner than the one that held the slot. That costs nothing where the
+element is edited: the rendered slot comes into the page with it, and the live
+slot hands it its items. A protected element (§4) is not edited but kept whole,
+and the rendered element is dropped with the slot inside it. Two custom elements
+of an item, the second holding the slot, whose classes change from `a b` to
+`c a`, paired the first live one with the second rendered one: the live one with
+the slot was removed, the slot went into the dropped markup, and the items were
+out of view, while the applier counted the update as applied. Pairing by
+position had kept the second one and its slot, as it was before 3.0.1.
+
+Two rules keep the slot in view. In an item, an element without a key that
+holds a nested slot pairs first with the rendered element of the same tag that
+holds the slot of the same key; where two hold a slot of the same key, as a page
+that writes a list for a wide and a narrow screen does, the first pairs with the
+first, as the applier pairs the slots themselves. The rest is aligned as in §11.
+The element that held the slot is therefore kept, whole where it is protected,
+with its slot and its items. And a protected element is kept whole only where
+it holds the same slots as the rendered one, in the same order, counting a slot
+and not the slots inside its items; otherwise the rendered one replaces it and the slot goes
+there, where a page's markup put the slot elsewhere than its template does. A
+protected slot holds no slot of its own in this count: its key pairs it, and
+the slots its items hold would otherwise send it out of the page and back.
+
+The morph takes the first rule as an option, `anchorOf`, which only the applier
+hands in; the morph of a fragment or a page has no slots and pairs as in §11.
+`tests/unit/core/structural-applier-slot-holders.test.ts` holds the cases.

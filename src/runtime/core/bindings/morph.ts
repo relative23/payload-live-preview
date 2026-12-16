@@ -58,6 +58,15 @@ export interface MorphOptions {
    * props through Astro's own handoff (ADR 0021).
    */
   readonly retainBoundary?: (live: Element, rendered: Element) => boolean;
+  /**
+   * What an unkeyed child holds that the caller keeps track of, such as the
+   * key of a nested array's slot. Two children of the same tag that hold the
+   * same pair before the others are aligned, so the element around such a
+   * slot stays the one that holds it (ADR 0008 §12). The structural applier's.
+   *
+   * @internal
+   */
+  readonly anchorOf?: (element: Element) => string | undefined;
 }
 
 /** Whether `live` can be edited toward `rendered` instead of being replaced by it, under `boundary` (the package's rule by default). @internal */
@@ -186,6 +195,9 @@ function pairChildren(live: Element, rendered: Element, options: MorphOptions): 
     const candidate = liveChildren.keyed.get(key);
     if (candidate !== undefined) pairs.set(next, candidate);
   }
+  if (options.anchorOf !== undefined) {
+    pairAnchored(liveChildren.unkeyed, renderedChildren.unkeyed, options.anchorOf, pairs);
+  }
   alignSiblings(
     liveChildren.unkeyed,
     renderedChildren.unkeyed,
@@ -193,6 +205,34 @@ function pairChildren(live: Element, rendered: Element, options: MorphOptions): 
     pairs,
   );
   return pairs;
+}
+
+/**
+ * Pair the unkeyed children of the same tag that hold the same anchor, the
+ * first live holder with the first rendered one, and take them out of both lists.
+ */
+function pairAnchored(
+  live: Element[],
+  rendered: Element[],
+  anchorOf: (element: Element) => string | undefined,
+  pairs: ChildPairs,
+): void {
+  const holders = new Map<string | undefined, Element[]>();
+  for (const candidate of live) {
+    const anchor = anchorOf(candidate);
+    if (anchor !== undefined) holders.set(anchor, [...(holders.get(anchor) ?? []), candidate]);
+  }
+  const taken = new Set<Element>();
+  for (const next of rendered) {
+    const candidate = holders.get(anchorOf(next))?.shift();
+    if (candidate === undefined || !isSameTag(candidate, next)) continue;
+    pairs.set(next, candidate);
+    taken.add(candidate).add(next);
+  }
+  for (const list of [live, rendered]) {
+    const rest = list.filter((element) => !taken.has(element));
+    list.splice(0, list.length, ...rest);
+  }
 }
 
 interface IndexedChildren {

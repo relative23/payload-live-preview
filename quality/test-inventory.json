@@ -20,9 +20,9 @@
     "vitest.stryker.config.ts"
   ],
   "totals": {
-    "files": 557,
-    "suites": 1078,
-    "tests": 4987,
+    "files": 558,
+    "suites": 1079,
+    "tests": 4994,
     "benchmarks": 13
   },
   "groups": {
@@ -63,9 +63,9 @@
       "benchmarks": 0
     },
     "unit": {
-      "files": 452,
-      "suites": 966,
-      "tests": 4553,
+      "files": 453,
+      "suites": 967,
+      "tests": 4560,
       "benchmarks": 0
     }
   },
@@ -2217,6 +2217,13 @@
       "group": "unit",
       "suites": 1,
       "tests": 1,
+      "benchmarks": 0
+    },
+    {
+      "path": "tests/unit/core/structural-applier-slot-holders.test.ts",
+      "group": "unit",
+      "suites": 1,
+      "tests": 7,
       "benchmarks": 0
     },
     {
