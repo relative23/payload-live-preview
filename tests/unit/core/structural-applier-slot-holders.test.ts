@@ -175,36 +175,6 @@ describe('applyStructuralPatches — the element around a nested slot', () => {
     ]);
   });
 
-  it('reports no duplicate key for copies of one list side by side', () => {
-    const copy = (screen: string): string =>
-      `<ul class="${screen}" data-payload-nested-key="ctas" data-payload-nested-template="&lt;a&gt;{{label}}&lt;/a&gt;"></ul>`;
-    const ul = document.createElement('ul');
-    const template = `<li>${copy('wide')}${copy('narrow')}${copy('print')}</li>`;
-    const reported: string[] = [];
-    const apply = (before: readonly unknown[], nextItems: readonly unknown[]): void => {
-      const patches = diffArray(before, nextItems);
-      applyStructuralPatches({
-        store,
-        template,
-        container: ul,
-        patches,
-        nextItems,
-        onDuplicateKey: (_owner, key) => reported.push(key),
-      });
-    };
-    const ctas = [{ id: 'cta-1', label: 'Buy' }];
-    const prev = [{ id: 1, ctas }];
-    apply([], prev);
-
-    apply(prev, [{ ...prev[0], ctas: [...ctas, { id: 'cta-2', label: 'Demo' }] }]);
-    expect(reported).toEqual([]);
-    expect(Array.from(ul.querySelectorAll('ul'), labels)).toEqual([
-      ['Buy', 'Demo'],
-      ['Buy', 'Demo'],
-      ['Buy', 'Demo'],
-    ]);
-  });
-
   it('pairs the elements that hold no slot as before, alike first', () => {
     const { ul, apply } = listOf(
       `<li><x-badge>{{title}}</x-badge><x-panel class="{{second}}">${CTA_SLOT}</x-panel></li>`,
@@ -223,33 +193,6 @@ describe('applyStructuralPatches — the element around a nested slot', () => {
     expect(Array.from(card.querySelectorAll('x-badge'))).toEqual([badge]);
     expect(badge.textContent).toBe('Card');
     expect(labels(card.querySelector('ul')!)).toEqual(['Buy', 'Demo']);
-  });
-
-  it('keeps the rows of each copy of a list in that copy where the page orders their holders otherwise', () => {
-    // The slot plans pair the copies of one list in the item's order; the
-    // elements around them must pair by the same copies.
-    const copy = (tag: string): string =>
-      `<ul data-payload-nested-key="ctas" data-payload-nested-template="&lt;${tag}&gt;{{label}}&lt;/${tag}&gt;"></ul>`;
-    const linkSlot =
-      '<ol data-payload-nested-key="links" data-payload-nested-template="&lt;a&gt;{{href}}&lt;/a&gt;"></ol>';
-    const { ul, apply } = listOf(
-      `<li><div class="one">${copy('i')}</div><div class="two">${linkSlot}${copy('b')}</div></li>`,
-    );
-    const ctas = [{ id: 'cta-1', label: 'Buy' }];
-    const prev = [{ id: 1, ctas, links: [{ id: 'link-1', href: '/menu' }] }];
-    apply([], prev);
-    const card = ul.firstElementChild!;
-    // On the page the first holder has the links before its copy.
-    card.children[0]!.prepend(card.querySelector('ol')!);
-
-    apply(prev, [{ ...prev[0], ctas: [...ctas, { id: 'cta-2', label: 'Demo' }] }]);
-    const rows = Array.from(card.querySelectorAll('ul'), (copyOf) =>
-      Array.from(copyOf.children, (row) => row.tagName),
-    );
-    expect(rows).toEqual([
-      ['I', 'I'],
-      ['B', 'B'],
-    ]);
   });
 
   it('replaces a protected item that holds other slots than the rendered one', () => {
@@ -558,36 +501,5 @@ describe('applyStructuralPatches — the element around a nested slot', () => {
     expect(holder.querySelector('x-list')).toBe(list);
     expect(list.firstElementChild).toBe(buy);
     expect(labels(list)).toEqual(['Buynew', 'Demobeta']);
-  });
-
-  it('pairs two elements around slots of the same key in their order', () => {
-    // The same list twice, as a page writes it for a wide and a narrow screen.
-    const { ul, apply } = listOf(
-      '<li><x-panel class="{{first}}">{{title}}</x-panel>' +
-        `<x-panel class="{{second}}">${CTA_SLOT}</x-panel><x-panel class="{{third}}">${CTA_SLOT}</x-panel></li>`,
-    );
-    const ctas = [{ id: 'cta-1', label: 'Buy' }];
-    const prev = [{ id: 1, title: 'Card', first: 'left', second: 'right', third: 'wide', ctas }];
-    apply([], prev);
-    const card = ul.firstElementChild!;
-    const panels = Array.from(card.children);
-    const slots = panels.slice(1).map((panel) => panel.querySelector('ul')!);
-
-    const next = [
-      {
-        ...prev[0],
-        first: 'wide',
-        second: 'left',
-        third: 'right',
-        ctas: [...ctas, { id: 'cta-2', label: 'Demo' }],
-      },
-    ];
-    apply(prev, next);
-    expect(Array.from(card.children)).toEqual(panels);
-    expect(panels.slice(1).map((panel) => panel.querySelector('ul'))).toEqual(slots);
-    expect(slots.map(labels)).toEqual([
-      ['Buy', 'Demo'],
-      ['Buy', 'Demo'],
-    ]);
   });
 });

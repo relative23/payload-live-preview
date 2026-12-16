@@ -20,9 +20,9 @@
     "vitest.stryker.config.ts"
   ],
   "totals": {
-    "files": 559,
-    "suites": 1080,
-    "tests": 5014,
+    "files": 560,
+    "suites": 1081,
+    "tests": 5019,
     "benchmarks": 13
   },
   "groups": {
@@ -63,9 +63,9 @@
       "benchmarks": 0
     },
     "unit": {
-      "files": 454,
-      "suites": 968,
-      "tests": 4580,
+      "files": 455,
+      "suites": 969,
+      "tests": 4585,
       "benchmarks": 0
     }
   },
@@ -2185,6 +2185,13 @@
       "benchmarks": 0
     },
     {
+      "path": "tests/unit/core/structural-applier-copies.test.ts",
+      "group": "unit",
+      "suites": 1,
+      "tests": 7,
+      "benchmarks": 0
+    },
+    {
       "path": "tests/unit/core/structural-applier-islands.test.ts",
       "group": "unit",
       "suites": 1,
@@ -2195,7 +2202,7 @@
       "path": "tests/unit/core/structural-applier-items.test.ts",
       "group": "unit",
       "suites": 1,
-      "tests": 11,
+      "tests": 12,
       "benchmarks": 0
     },
     {
@@ -2230,7 +2237,7 @@
       "path": "tests/unit/core/structural-applier-slot-holders.test.ts",
       "group": "unit",
       "suites": 1,
-      "tests": 25,
+      "tests": 22,
       "benchmarks": 0
     },
     {
