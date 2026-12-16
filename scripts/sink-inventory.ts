@@ -90,8 +90,10 @@ export const ATTRIBUTE_SINKS: ReadonlyMap<string, AttributeSinkJustification> = 
   // the rendered node is a sanitised item or a fragment the page's own server
   // rendered (`HTML_SINKS` says which, per caller).
   ['src/core/morph.ts::live.setAttribute(attribute.name, attribute.value)', 'copied'],
+  // A kept nested slot takes the template its rows come from, the attribute of
+  // the rendered slot, which is part of the sanitised item.
   [
-    'src/core/structural-applier.ts::target.setAttribute(attribute.name, attribute.value)',
+    'src/core/structural-applier.ts::live.setAttribute(NESTED_TEMPLATE_ATTRIBUTE, template)',
     'copied',
   ],
   // What every existing item of the list already carried, filtered through
