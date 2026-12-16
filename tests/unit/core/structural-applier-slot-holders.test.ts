@@ -212,22 +212,88 @@ describe('applyStructuralPatches — the element around a nested slot', () => {
     const { ul, apply } = listOf(
       `<li><x-panel class="{{first}}">{{title}}</x-panel><x-panel class="{{second}}">${CTA_SLOT}</x-panel></li>`,
     );
+    document.body.append(ul);
+    try {
+      const ctas = [{ id: 'cta-1', label: 'Buy' }];
+      const prev = [{ id: 1, title: 'Card', first: 'left', second: 'right', ctas }];
+      apply([], prev);
+      // On the page the second panel also holds a hydrated island and a slot
+      // the template no longer has; the first panel, kept whole, holds another.
+      const [first, panel] = [ul.querySelector('x-panel')!, ul.querySelector('ul')!.parentElement!];
+      const unmounts: string[] = [];
+      const islandIn = (holder: Element, name: string): Element => {
+        const island = document.createElement('astro-island');
+        island.addEventListener('astro:unmount', () => unmounts.push(name));
+        holder.append(island);
+        return island;
+      };
+      const [kept, island] = [islandIn(first, 'kept'), islandIn(panel, 'removed')];
+      const stale = document.createElement('ol');
+      stale.setAttribute('data-payload-nested-key', 'links');
+      panel.append(stale);
+      expect(island.isConnected).toBe(true);
+
+      apply(prev, [{ ...prev[0], ctas: [...ctas, { id: 'cta-2', label: 'Demo' }] }]);
+      expect([kept.isConnected, island.isConnected]).toEqual([true, false]);
+      expect(unmounts).toEqual(['removed']);
+      expect(labels(ul.querySelector('[data-payload-nested-key="ctas"]')!)).toEqual([
+        'Buy',
+        'Demo',
+      ]);
+    } finally {
+      ul.remove();
+    }
+  });
+
+  it('replaces a protected item that holds other slots than the rendered one', () => {
+    const { ul, apply } = listOf(
+      '<x-card><ol data-payload-nested-key="{{which}}" data-payload-nested-template="&lt;a&gt;{{label}}&lt;/a&gt;"></ol></x-card>',
+    );
+    const links = [{ id: 'link-1', label: '/menu' }];
     const ctas = [{ id: 'cta-1', label: 'Buy' }];
-    const prev = [{ id: 1, title: 'Card', first: 'left', second: 'right', ctas }];
+    const prev = [{ id: 1, which: 'links', links, ctas }];
     apply([], prev);
-    // On the page the second panel also holds a hydrated island and a slot the template no longer has.
-    const panel = ul.querySelector('ul')!.parentElement!;
-    const island = document.createElement('astro-island');
-    const unmounts: Event[] = [];
-    island.addEventListener('astro:unmount', (event) => unmounts.push(event));
-    const stale = document.createElement('ol');
-    stale.setAttribute('data-payload-nested-key', 'links');
-    panel.append(island, stale);
+
+    apply(prev, [{ ...prev[0], which: 'ctas' }]);
+    const slots = ul.querySelectorAll('[data-payload-nested-key]');
+    expect(Array.from(slots, (slot) => slot.getAttribute('data-payload-nested-key'))).toEqual([
+      'ctas',
+    ]);
+    expect(labels(slots[0]!)).toEqual(['Buy']);
+  });
+
+  it('keeps a protected item whole where it holds the slots the rendered one holds', () => {
+    const { ul, apply } = listOf(`<x-card class="{{tone}}">${CTA_SLOT}</x-card>`);
+    const ctas = [{ id: 'cta-1', label: 'Buy' }];
+    const prev = [{ id: 1, tone: 'calm', ctas }];
+    apply([], prev);
+    const card = ul.firstElementChild!;
 
     apply(prev, [{ ...prev[0], ctas: [...ctas, { id: 'cta-2', label: 'Demo' }] }]);
-    expect(island.isConnected).toBe(false);
-    expect(unmounts).toHaveLength(1);
-    expect(labels(ul.querySelector('[data-payload-nested-key="ctas"]')!)).toEqual(['Buy', 'Demo']);
+    expect(ul.firstElementChild).toBe(card);
+    expect(labels(card.querySelector('[data-payload-nested-key="ctas"]')!)).toEqual([
+      'Buy',
+      'Demo',
+    ]);
+  });
+
+  it('tells a slot whose key holds the separators from two slots', () => {
+    const slot = (key: string): string =>
+      `<ol data-payload-nested-key="${key}" data-payload-nested-template="&lt;a&gt;{{label}}&lt;/a&gt;"></ol>`;
+    const { ul, apply } = listOf(`<li><x-panel>${slot('a;0:b')}</x-panel></li>`);
+    const rows = [{ id: 'row-1', label: 'One' }];
+    const prev = [{ id: 1, 'a;0:b': rows }];
+    apply([], prev);
+    // On the page the panel holds two slots, `a` and `b`, in place of the one.
+    const panel = ul.querySelector('x-panel')!;
+    panel.innerHTML = `${slot('a')}${slot('b')}`;
+
+    apply(prev, [{ ...prev[0], 'a;0:b': [...rows, { id: 'row-2', label: 'Two' }] }]);
+    const slots = ul.querySelectorAll('x-panel > [data-payload-nested-key]');
+    expect(Array.from(slots, (each) => each.getAttribute('data-payload-nested-key'))).toEqual([
+      'a;0:b',
+    ]);
+    expect(labels(slots[0]!)).toEqual(['One', 'Two']);
   });
 
   it('keeps a protected list in the page whose items hold lists of their own', () => {
