@@ -22,7 +22,7 @@
   "totals": {
     "files": 565,
     "suites": 1084,
-    "tests": 4963,
+    "tests": 4965,
     "benchmarks": 12
   },
   "groups": {
@@ -65,7 +65,7 @@
     "unit": {
       "files": 465,
       "suites": 971,
-      "tests": 4541,
+      "tests": 4543,
       "benchmarks": 0
     }
   },
@@ -2335,7 +2335,7 @@
       "path": "tests/unit/core/structural-applier-slot-holders.test.ts",
       "group": "unit",
       "suites": 1,
-      "tests": 23,
+      "tests": 25,
       "benchmarks": 0
     },
     {

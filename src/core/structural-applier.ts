@@ -212,12 +212,19 @@ function commitStructuralPlan(
         let slot = liveSlot ?? renderedSlot;
         // The morph keeps a slot, unless it replaced the slot or an element around it;
         // in or as a protected element it kept whole, only the template the slot's
-        // rows come from follows, and a slot it moves takes the morph's attribute rule.
+        // rows come from follows. A slot it replaced only around it moves into the
+        // rendered element by the same rules: a protected one keeps what it carries,
+        // another takes the morph's attribute rule, and one whose own key changed
+        // gives its rows to the rendered slot, as the morph replaces such an element.
         if (liveSlot !== null && retained && live.contains(liveSlot)) {
           syncNestedTemplate(liveSlot, renderedSlot);
         } else if (liveSlot !== null) {
-          if (isSameKind(liveSlot, renderedSlot)) {
-            syncAttributes(liveSlot, renderedSlot);
+          if (
+            isSameKind(liveSlot, renderedSlot) &&
+            liveSlot.getAttribute(KEY_ATTRIBUTE) === renderedSlot.getAttribute(KEY_ATTRIBUTE)
+          ) {
+            if (isMorphBoundary(liveSlot)) syncNestedTemplate(liveSlot, renderedSlot);
+            else syncAttributes(liveSlot, renderedSlot);
             renderedSlot.replaceWith(liveSlot);
           } else {
             slot = renderedSlot;

@@ -449,6 +449,44 @@ describe('applyStructuralPatches — the element around a nested slot', () => {
     expect(labels(now)).toEqual(['None yet']);
   });
 
+  it('replaces a protected list whose own key changes, its rows going with it', () => {
+    const { ul, apply } = listOf(
+      '<li><x-list data-payload-key="{{variant}}" data-payload-nested-key="ctas" data-payload-nested-template="&lt;b&gt;{{label}}&lt;/b&gt;"></x-list></li>',
+    );
+    const ctas = [{ id: 'cta-1', label: 'Buy' }];
+    const prev = [{ id: 1, variant: 'list', ctas }];
+    apply([], prev);
+    const list = ul.querySelector('x-list')!;
+    const row = list.firstElementChild;
+
+    apply(prev, [{ id: 1, variant: 'grid', ctas: [...ctas, { id: 'cta-2', label: 'Demo' }] }]);
+    const now = ul.querySelector('x-list')!;
+    expect(now).not.toBe(list);
+    expect(now.getAttribute('data-payload-key')).toBe('grid');
+    expect(now.firstElementChild).toBe(row);
+    expect(labels(now)).toEqual(['Buy', 'Demo']);
+  });
+
+  it('leaves the attributes a protected list set on itself where it moves into a new element around it', () => {
+    const { ul, apply } = templatedList();
+    const list =
+      '<x-list data-payload-nested-key="ctas" data-payload-nested-template="&lt;b&gt;{{label}}&lt;/b&gt;"></x-list>';
+    const links =
+      '<ol data-payload-nested-key="links" data-payload-nested-template="&lt;i&gt;{{label}}&lt;/i&gt;"></ol>';
+    const ctas = [{ id: 'cta-1', label: 'Buy' }];
+    const prev = [{ id: 1, title: 'Card', ctas, links: [] }];
+    apply(`<li><div>${list}${links}</div><p>{{title}}</p></li>`, [], prev);
+    const host = ul.querySelector('x-list')!;
+    // The component marks itself once it has started.
+    host.classList.add('ready');
+
+    apply(`<li><div>${list}</div><p>{{title}}</p></li>`, prev, [{ ...prev[0], title: 'Offer' }]);
+    expect(ul.querySelector('ol')).toBeNull();
+    expect(ul.querySelector('x-list')).toBe(host);
+    expect(host.className).toBe('ready');
+    expect(labels(host)).toEqual(['Buy']);
+  });
+
   it('tells a slot whose key holds the separators from two slots', () => {
     const slot = (key: string): string =>
       `<ol data-payload-nested-key="${key}" data-payload-nested-template="&lt;a&gt;{{label}}&lt;/a&gt;"></ol>`;
