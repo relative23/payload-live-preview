@@ -28,8 +28,9 @@ it with --framework when there is none or more than one. Each file the quick
 start adds is written where the project has none. A file the project already
 has, under the quick start's name, the same name with another module
 extension or as a folder's index, is never changed: the block to add to it is
-printed. A file that imports a package package.json does not name, or names a
-file of the quick start that was not written, is printed, not written. A page
+printed. A file that imports a package package.json does not name, names a
+file of the quick start that is not in place, or reads an environment name
+src/env.ts does not declare, is printed, not written. A page
 of the site is shown as an example, never written. The block for the Payload
 config and the environment variables the files read are printed last.
 
@@ -160,8 +161,12 @@ function report(plan: InitPlan, version: string, dryRun: boolean): string {
   }
   for (const action of plan.files) {
     if (action.kind !== 'waits') continue;
+    const reason =
+      action.undeclared === undefined
+        ? `it names ${action.on.join(', ')}, which is not in place`
+        : `it imports ${action.undeclared.join(', ')}, which ${action.on.join(', ')} does not declare`;
     lines.push(
-      `${action.file.path} was not written: it names ${action.on.join(', ')}, which pll init did not write. Set that up first and run pll init again, or merge the quick start's version by hand:`,
+      `${action.file.path} was not written: ${reason}. Set that up first and run pll init again, or merge the quick start's version by hand:`,
       '',
       fenced(action.file.content),
       '',

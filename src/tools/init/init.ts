@@ -89,8 +89,17 @@ export type FileAction =
   | { readonly kind: 'merge'; readonly file: QuickstartFile; readonly existing: string }
   /** The file imports packages the project's manifest does not name; printed, not written. */
   | { readonly kind: 'needs'; readonly file: QuickstartFile; readonly packages: readonly string[] }
-  /** The file names a file of the quick start that is not written; printed, not written. */
-  | { readonly kind: 'waits'; readonly file: QuickstartFile; readonly on: readonly string[] }
+  /**
+   * The file names a file of the quick start that is not in place, or reads
+   * environment names (`undeclared`) the project's `src/env.ts` does not
+   * declare; printed, not written.
+   */
+  | {
+      readonly kind: 'waits';
+      readonly file: QuickstartFile;
+      readonly on: readonly string[];
+      readonly undeclared?: readonly string[];
+    }
   /** A route: printed as an example, never written. */
   | { readonly kind: 'example'; readonly file: QuickstartFile };
 
@@ -126,12 +135,13 @@ export function planInit(project: string, framework: Framework, readme: string):
   const files = planned.map((action): FileAction => {
     if (action.kind !== 'write') return action;
     const on = planned
-      .filter(
-        (other) => other.kind !== 'write' && other.kind !== 'same' && other.kind !== 'example',
-      )
-      .filter((other) => names(action.file.content, other.file.path))
+      .filter((other) => !inPlace(other) && names(action.file.content, other.file.path))
       .map((other) => other.file.path);
-    return on.length > 0 ? { kind: 'waits', file: action.file, on } : action;
+    if (on.length > 0) return { kind: 'waits', file: action.file, on };
+    const undeclared = undeclaredEnvironment(project, action.file.content, planned);
+    return undeclared.length > 0
+      ? { kind: 'waits', file: action.file, on: [ENVIRONMENT_DECLARATIONS], undeclared }
+      : action;
   });
   const environment = new Set<string>();
   for (const { file, kind } of files) {
@@ -164,6 +174,45 @@ function sibling(project: string, path: string): string | undefined {
     `${stem}/index${other}`,
   ]);
   return candidates.find((candidate) => existsSync(inside(project, candidate)));
+}
+
+/** Written, the same, or the project's own file at the very path another file names. */
+function inPlace(action: FileAction): boolean {
+  if (action.kind === 'write' || action.kind === 'same') return true;
+  return action.kind === 'merge' && action.existing === action.file.path;
+}
+
+/** SvelteKit's `$app/env/*` modules export what `defineEnvVars` declares in this file. */
+const ENVIRONMENT_DECLARATIONS = 'src/env.ts';
+const ENVIRONMENT_IMPORT =
+  /\bimport\s*\{([^}]*)\}\s*from\s*['"]\$app\/env\/(?:private|public)['"]/gu;
+
+/**
+ * The names the content imports from `$app/env/*` that the project's own
+ * `src/env.ts` does not declare. Nothing is missing when the quick start's
+ * declarations are written or already there.
+ */
+function undeclaredEnvironment(
+  project: string,
+  content: string,
+  planned: readonly FileAction[],
+): string[] {
+  const imported = [...content.matchAll(ENVIRONMENT_IMPORT)].flatMap(([, list = '']) =>
+    list
+      .split(',')
+      .map((entry) => entry.trim().split(/\s+as\s+/u)[0] ?? '')
+      .filter((name) => name.length > 0),
+  );
+  if (imported.length === 0) return [];
+  const declarations = planned.find((action) => action.file.path === ENVIRONMENT_DECLARATIONS);
+  if (declarations === undefined || declarations.kind === 'write' || declarations.kind === 'same') {
+    return [];
+  }
+  const own =
+    declarations.kind === 'merge'
+      ? readFileSync(inside(project, declarations.existing), 'utf8')
+      : '';
+  return imported.filter((name) => !new RegExp(`\\b${name}\\b`, 'u').test(own));
 }
 
 /** The content names the quick start file by its path, with or without its extension: `./src/live-preview.ts`. */

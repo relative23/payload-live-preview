@@ -236,7 +236,7 @@ describe('pll init leaves what a project has', () => {
       "server/utils/live-preview-auth/index.ts exists and was left as it is. The quick start's version (server/utils/live-preview-auth.ts), to merge into it by hand:",
     );
     expect(out).toContain(
-      'nuxt.config.ts was not written: it names server/utils/live-preview-auth.ts, which pll init did not write.',
+      'nuxt.config.ts was not written: it names server/utils/live-preview-auth.ts, which is not in place.',
     );
   });
 
@@ -250,7 +250,34 @@ describe('pll init leaves what a project has', () => {
     expect(code).toBe(3);
     expect(files(root)).toEqual(['src/live-preview.js']);
     expect(out).toContain(
-      "astro.config.mjs was not written: it names src/live-preview.ts, which pll init did not write. Set that up first and run pll init again, or merge the quick start's version by hand:\n\n```\n// astro.config.mjs\n",
+      "astro.config.mjs was not written: it names src/live-preview.ts, which is not in place. Set that up first and run pll init again, or merge the quick start's version by hand:\n\n```\n// astro.config.mjs\n",
+    );
+  });
+
+  it('a config that names a module the project has at that very path is written', () => {
+    const own = 'export default () => true;\n';
+    const root = project({
+      'package.json': manifest({ astro: '^7.2.8', '@astrojs/node': '^10.0.0' }),
+      'src/live-preview.ts': own,
+    });
+    const { code } = init(root);
+    expect(code).toBe(3);
+    expect(files(root)).toEqual(['astro.config.mjs', 'src/live-preview.ts']);
+    expect(readFileSync(join(root, 'src/live-preview.ts'), 'utf8')).toBe(own);
+  });
+
+  it("a SvelteKit hook whose environment names the project's src/env.ts lacks is printed, not written", () => {
+    const own =
+      "export const variables = defineEnvVars({ PAYLOAD_URL: { schema: (v) => v ?? '' } });\n";
+    const root = project({
+      'package.json': manifest({ '@sveltejs/kit': '^3.0.0' }),
+      'src/env.ts': own,
+    });
+    const { code, out } = init(root);
+    expect(code).toBe(3);
+    expect(files(root)).toEqual(['src/env.ts', 'src/routes/+layout.svelte']);
+    expect(out).toContain(
+      "src/hooks.server.ts was not written: it imports PUBLIC_PAYLOAD_ADMIN_ORIGIN, which src/env.ts does not declare. Set that up first and run pll init again, or merge the quick start's version by hand:",
     );
   });
 

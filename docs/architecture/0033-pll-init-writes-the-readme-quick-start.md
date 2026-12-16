@@ -41,9 +41,13 @@ the config plugin block.
   `$app` modules and this package itself are not counted; without a `package.json` nothing is.
 - A file that names another file of the quick start by its path (the Astro config's
   `authorizePreviewModule: './src/live-preview.ts'`, the Nuxt config's `./server/utils/live-preview-auth`)
-  is written only when that file is written or already in place; otherwise it is printed with the file
-  named, and the exit code is 3. Such a file is written last, so a failed earlier write leaves no config
-  that names a missing module.
+  is written only when that file is in place: written now, already as the quick start has it, or the
+  project's own at that very path. Otherwise it is printed with the file named, and the exit code is 3.
+  Such a file is written last, so a failed earlier write leaves no config that names a missing module.
+- The SvelteKit hook reads `PAYLOAD_URL` and `PUBLIC_PAYLOAD_ADMIN_ORIGIN` from `$app/env/private`, which
+  exports only what `src/env.ts` declares. When the project keeps its own `src/env.ts`, the hook is
+  written only if that file names each of them; otherwise it is printed with the missing names, exit 3,
+  so the next build does not meet an import its declarations cannot satisfy.
 - A Next.js project that keeps its App Router in `src/app/` and has no `app/` gets the layout in
   `src/app/`: Next.js reads a root `app/` first, and one written beside `src/app/` would take over every
   route.

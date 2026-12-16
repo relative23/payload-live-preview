@@ -54,6 +54,7 @@ import type { BundleBudget } from './bundle-measure';
 // manifest lacks: `doctor-cli.js` and the archive by the measured difference of nine builds at the same times.
 // 2026-12-16: and a folder's index under the quick start's name, and a file that names a module it did not write:
 // the same rows by the same measurement again.
+// 2026-12-16: and a SvelteKit hook whose environment names the project's `src/env.ts` lacks: the same rows again.
 // See `quality/budget-history.md`.
 export const ENTRY_BUDGETS: Readonly<Record<string, BundleBudget>> = {
   'adapters/astro/index.js': { raw: 238_969, gzip: 75_632, brotli: 63_260 },
@@ -72,7 +73,7 @@ export const ENTRY_BUDGETS: Readonly<Record<string, BundleBudget>> = {
   'codegen-astro.js': { raw: 13_902, gzip: 4_840, brotli: 4_443 },
   'codegen-cli.js': { raw: 26_085, gzip: 9_135, brotli: 8_300 },
   'codegen.js': { raw: 12_390, gzip: 4_204, brotli: 3_881 },
-  'doctor-cli.js': { raw: 94_496, gzip: 32_053, brotli: 27_998 },
+  'doctor-cli.js': { raw: 95_279, gzip: 32_308, brotli: 28_224 },
   'fragment.js': { raw: 39_277, gzip: 13_990, brotli: 12_568 },
   'index.js': { raw: 405_896, gzip: 128_120, brotli: 84_720 },
   'lexical.js': { raw: 21_940, gzip: 7_545, brotli: 6_890 },
@@ -82,7 +83,7 @@ export const ENTRY_BUDGETS: Readonly<Record<string, BundleBudget>> = {
 
 /** Every JavaScript file under `dist/` once, each measured by itself and the sizes added: what the archive carries. */
 export const ALL_JAVASCRIPT_BUDGET: BundleBudget = {
-  raw: 596_880,
-  gzip: 215_083,
-  brotli: 186_703,
+  raw: 597_663,
+  gzip: 215_340,
+  brotli: 186_915,
 };
