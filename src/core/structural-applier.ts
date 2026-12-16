@@ -125,17 +125,18 @@ function isManagedNestedSlot(_live: Element, rendered: Element): boolean {
 
 /**
  * Name each nested slot of an item by its key and its place among the item's
- * slots of that key, as the slot plans pair them (`prepareNestedSlots`), and
+ * slots of that key under the same keyed elements, as the slot plans pair them
+ * (`prepareNestedSlots`), and
  * each element around slots, the item included, by its own key and the names
  * of those it holds: the morph pairs a named element only with the rendered one of the
  * same name, so the slot it keeps is the one its plan fills (ADR 0008 §12).
  */
 function nameSlots(item: Element, names: Map<Element, string>): void {
-  const places = new Map<string | null, number>();
-  for (const slot of findDirectNestedSlots(item)) {
+  const places = new Map<string, number>();
+  for (const [slot, scope] of scopedSlots(item)) {
     const key = slot.getAttribute(NESTED_KEY_ATTRIBUTE);
-    const place = places.get(key) ?? 0;
-    places.set(key, place + 1);
+    const place = places.get(scope) ?? 0;
+    places.set(scope, place + 1);
     // JSON keeps a key's own characters apart from what joins the names.
     const name = JSON.stringify([place, key]);
     // The slot is named apart from the elements around it, which may share its tag,
@@ -345,13 +346,13 @@ function prepareNestedSlots(
   prevValue: unknown,
   env: RenderEnv,
 ): readonly NestedSlotPlan[] | null {
-  const oldSlots = oldItem === null ? [] : findDirectNestedSlots(oldItem);
-  const oldSlotsByKey = indexByAttribute(oldSlots, NESTED_KEY_ATTRIBUTE);
+  const newSlots = scopedSlots(newItem);
+  const oldSlotFor = pairSlots(oldItem === null ? [] : scopedSlots(oldItem), newSlots);
   const plans: NestedSlotPlan[] = [];
-  for (const newSlot of findDirectNestedSlots(newItem)) {
+  for (const [newSlot] of newSlots) {
     const key = newSlot.getAttribute(NESTED_KEY_ATTRIBUTE);
     if (key === null) continue;
-    const oldSlot = takeIndexedElement(oldSlotsByKey, key) ?? null;
+    const oldSlot = oldSlotFor.get(newSlot) ?? null;
     const nextTemplate = newSlot.getAttribute(NESTED_TEMPLATE_ATTRIBUTE);
     // Without a nested template the slot's rendered static content is authoritative.
     const liveSlot = nextTemplate ? oldSlot : null;
@@ -380,6 +381,45 @@ function prepareNestedSlots(
     plans.push([liveSlot, newSlot, children]);
   }
   return plans;
+}
+
+/** A slot with the key of the elements around it and its own, then with its own key alone. */
+type ScopedSlot = readonly [slot: Element, scope: string, key: string];
+
+function scopedSlots(item: Element): readonly ScopedSlot[] {
+  return findDirectNestedSlots(item).map((slot) => {
+    const key = JSON.stringify(slot.getAttribute(NESTED_KEY_ATTRIBUTE));
+    const around: (string | null)[] = [];
+    // A direct slot lies inside the item, so its ancestors reach it.
+    for (let element = slot.parentElement ?? item; element !== item;) {
+      if (element.hasAttribute(KEY_ATTRIBUTE)) around.push(element.getAttribute(KEY_ATTRIBUTE));
+      element = element.parentElement ?? item;
+    }
+    return [slot, `${JSON.stringify(around)}${key}`, key];
+  });
+}
+
+/**
+ * Pair each rendered slot with a live one of its key, in order: first one under
+ * elements of the same keys, where the names place it alike (`nameSlots`), so a
+ * copy of a list stays with the keyed element around it; then any left.
+ */
+function pairSlots(
+  live: readonly ScopedSlot[],
+  rendered: readonly ScopedSlot[],
+): ReadonlyMap<Element, Element> {
+  const pairs = new Map<Element, Element>();
+  const left = new Set(live);
+  for (const by of [1, 2] as const) {
+    for (const slot of rendered) {
+      if (pairs.has(slot[0])) continue;
+      const match = live.find((candidate) => left.has(candidate) && candidate[by] === slot[by]);
+      if (match === undefined) continue;
+      pairs.set(slot[0], match[0]);
+      left.delete(match);
+    }
+  }
+  return pairs;
 }
 
 /** Only the outermost nested slots: a transplanted slot owns the recursion below it. */

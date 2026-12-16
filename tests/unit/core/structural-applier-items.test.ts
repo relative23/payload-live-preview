@@ -143,6 +143,28 @@ describe('applyStructuralPatches — item diffs', () => {
     });
     expect([...ul.children].map((el) => el.textContent)).toEqual(['a', 'NEW']);
   });
+  it('pairs items that share a key with the live elements of that key in order', () => {
+    const items = [
+      { id: 1, label: 'a' },
+      { id: 1, label: 'b' },
+    ];
+    const ul = makeList('<li>{{label}}</li>', items);
+    const [first, second] = [ul.children[0], ul.children[1]];
+    const next = [
+      { id: 1, label: 'a' },
+      { id: 1, label: 'NEW' },
+    ];
+    applyStructuralPatches({
+      store,
+      template: '<li>{{label}}</li>',
+      container: ul,
+      patches: diffArray(items, next),
+      nextItems: next,
+    });
+    expect([...ul.children].map((el) => el.textContent)).toEqual(['a', 'NEW']);
+    expect(ul.children[0]).toBe(first);
+    expect(ul.children[1]).toBe(second);
+  });
   it('replaces an item with a different block type', () => {
     const items = [{ id: 1, blockType: 'callout', label: 'hi' }];
     const ul = makeList('<li>{{label}}</li>', items);
