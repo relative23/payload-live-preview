@@ -198,6 +198,11 @@ export class RuntimeState {
   /** The trailing run a refused refresh asked for; at most one, and always the newest. */
   routeRetry: ReturnType<typeof setTimeout> | null = null;
   /**
+   * The trailing run in `routeRetry` renders for a save. It shows what the
+   * server saved, which is no revision's, so a newer revision leaves it be.
+   */
+  routeRetryForSave = false;
+  /**
    * A trailing run a newer revision took over before it ran. That revision
    * plans from its own diff, which no longer names the field the older one
    * changed, so the debt is carried here until a refresh runs. A refresh
@@ -210,6 +215,12 @@ export class RuntimeState {
    * puts them on the server, renders it again.
    */
   routeAwaitsSave = false;
+  /**
+   * An unbound edit asked for the route since a save's render last landed.
+   * Payload's event names no revision: an edit that came while Payload saved is
+   * in its next save, so the render this save asked for waits for that one too.
+   */
+  routeEditedSinceSave = false;
   /**
    * Boundaries a newer revision cut short before they settled: the same debt,
    * per boundary, settled when a render of the boundary starts.
@@ -244,6 +255,7 @@ export class RuntimeState {
   forgetOwedWork(): void {
     this.routeRefreshOwed = false;
     this.routeAwaitsSave = false;
+    this.routeEditedSinceSave = false;
     this.fragmentsOwed.clear();
   }
 
@@ -257,7 +269,7 @@ export class RuntimeState {
    * revision is current then; only a refresh of that revision's own replaces it.
    */
   supersedeStrategies(): void {
-    if (this.routeRetry !== null) {
+    if (this.routeRetry !== null && !this.routeRetryForSave) {
       clearTimeout(this.routeRetry);
       this.routeRetry = null;
       this.routeRefreshOwed = true;
@@ -269,8 +281,15 @@ export class RuntimeState {
     this.fragmentControllers.clear();
   }
 
+  /** Clear the trailing run a window holds back, if there is one. */
+  dropRouteRetry(): void {
+    if (this.routeRetry !== null) clearTimeout(this.routeRetry);
+    this.routeRetry = null;
+  }
+
   /** Abort all strategy work, the route refresh included: a navigation, a lost connection or a stop. */
   abortStrategies(): void {
+    this.routeRetryForSave = false;
     this.supersedeStrategies();
     const route = this.routeController;
     this.routeController = null;

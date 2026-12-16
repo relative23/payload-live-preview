@@ -10,9 +10,11 @@ import {
   parseDependencyList,
   type DependencyMap,
 } from './dependencies';
+import { isBindingInScope } from './binding-owner';
 import { collectIslands } from './islands';
 import { enclosingFragment, FRAGMENT_ATTRIBUTE, resolveStrategy } from './strategies';
 import type { CachedElement, ElementPredicate, FieldType, RendererKey } from './types';
+import type { OwnerScope } from './unbound-fields';
 
 export const FIELD_ATTRIBUTE = 'data-payload-field';
 export const TYPE_ATTRIBUTE = 'data-payload-type';
@@ -77,6 +79,22 @@ export const NAVIGATION_REPLAY_SELECTOR = `[${FRAGMENT_ATTRIBUTE}], [${STRATEGY_
 export function resolveBindingOwner(element: Element): string | undefined {
   const owner = element.closest(OWNER_SELECTOR)?.getAttribute(OWNER_ATTRIBUTE);
   return owner === null || owner === undefined || owner.length === 0 ? undefined : owner;
+}
+
+/** Whether the document that owns `element` is inside the update's owner scope. */
+export function inOwnerScope(element: Element, ownerKeys: OwnerScope): boolean {
+  return ownerKeys === false || isBindingInScope(resolveBindingOwner(element), ownerKeys);
+}
+
+/** The distinct boundaries around `targets`, or `undefined` when one sits outside them all. */
+export function coveringBoundaries(targets: readonly CachedElement[]): Element[] | undefined {
+  const boundaries: Element[] = [];
+  for (const target of targets) {
+    const boundary = target.fragmentBoundary;
+    if (boundary === undefined) return undefined;
+    if (!boundaries.includes(boundary)) boundaries.push(boundary);
+  }
+  return boundaries;
 }
 
 /** `namespace:name` — a project renderer key can never be a typo of a built-in type. */

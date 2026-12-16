@@ -52,10 +52,12 @@ describe('release bundle budgets', () => {
     // reserves unchanged.
     // 2026-12-16 (2.5.2, siblings without a key pair in order): +1595/+722/+629 default,
     // +2856/+1269/+982 route, +2858/+1235/+937 fragments; reserves unchanged.
-    expect(INLINE_BUDGET).toEqual({ raw: 155_450, gzip: 49_384, brotli: 43_421 });
-    expect(INLINE_LEAN_BUDGET).toEqual({ raw: 124_642, gzip: 39_417, brotli: 34_606 });
-    expect(INLINE_ROUTE_BUDGET).toEqual({ raw: 165_306, gzip: 52_795, brotli: 45_749 });
-    expect(INLINE_FRAGMENT_BUDGET).toEqual({ raw: 170_893, gzip: 54_655, brotli: 47_511 });
+    // 2026-12-16 (2.5.2, a save holds what came while Payload saved): +391/+95/+96 default,
+    // +239/+46/+50 lean, +391/+97/+69 route, +391/+96/+151 fragments; reserves unchanged.
+    expect(INLINE_BUDGET).toEqual({ raw: 155_841, gzip: 49_479, brotli: 43_517 });
+    expect(INLINE_LEAN_BUDGET).toEqual({ raw: 124_881, gzip: 39_463, brotli: 34_656 });
+    expect(INLINE_ROUTE_BUDGET).toEqual({ raw: 165_697, gzip: 52_892, brotli: 45_818 });
+    expect(INLINE_FRAGMENT_BUDGET).toEqual({ raw: 171_284, gzip: 54_751, brotli: 47_662 });
   });
 
   it('keeps the lean profile a saving, and names how much of one', () => {

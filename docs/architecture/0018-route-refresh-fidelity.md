@@ -125,3 +125,54 @@ answered like a partial render: no refresh, and the next save renders the
 route. A route marker still refreshes after a navigation.
 `tests/unit/core/route-nested-paths.test.ts` and
 `tests/unit/core/route-after-save.test.ts` pin both.
+
+## Addendum (2026-12-15): an edit that comes while Payload saves
+
+Payload's autosave waits until the form has been still for its interval, saves
+what the form holds then, and saves again when the form changed while the
+request ran. Its `payload-document-event` names no revision. A rich-text field
+hands its last keys to the form a moment late, so the end of a typed sentence
+can reach the form after the save has started. The route then rendered the
+first save, and the render that save asked for did not arm the next one: the
+second save, which held the end of the sentence, rendered nothing, and the
+preview kept the older text until the next edit. Measured on 2026-12-15 with
+Payload 3.94.2, Astro 7.5.1 and an autosave interval of 375 ms, a sentence typed
+at the end of a rich-text field: the end stayed out in 2 of 6 runs of 3.0.1
+without auto-binding, and in 3 of 8 runs with it (1 of 3 on 3.0.0, 2 of 5 on
+3.0.1). Every failed run that logged its requests had taken two saves in that
+step. These runs were made on the 3.0 line; 2.5.2 takes the same change (the
+2.x route runner holds the same steps), and its unit cases start from an edit,
+since a 2.x page renders nothing for its first save without one.
+
+The runtime cannot tell whether an edit is in the save that was reported. So
+the render a save asks for now arms the next save where an unbound edit asked
+for the route since the last save's render landed, this render's time in
+flight included. The save after that renders the route once more, and a third
+save with nothing new in between renders nothing. The price is one server
+render at the next save after such an edit, also where that save holds only
+bound fields or nothing new.
+
+A save's render that the strategy's minimum interval holds back (LP0805) runs
+when the window closes. A newer revision used to take it over as a debt, and
+under `routeStrategy: 'after-save'` that debt waited for a save that had
+already been reported. Payload posts its form once more after a save, so a save
+that landed less than a second after the last render met this. The render a
+save asks for shows what the server saved, which belongs to no revision, so a
+newer revision now leaves it to run, and it runs for the revision current when
+the window closes, which the strategy's context then names. Any later refresh
+replaces it, a save's or an edit's, and a strategy that asks for its trailing
+run only after the runtime took its refresh's outcome, or once the refresh
+was aborted (by a newer refresh, a navigation or a stop), its abort listeners
+included, is not run again. A request made in the turn its promise settles,
+before the runtime resumes, still counts as the refresh's own: the runtime
+cannot observe the settlement earlier, and such a request is the refusal
+with its trailing run that the strategy would otherwise make before
+returning.
+
+With both changes the end of the sentence was shown in 12 of 12 runs with
+auto-binding and in 4 of 4 without it. Eight of those runs took two saves in
+that step and showed the end 1705 to 1730 ms after the last key.
+`tests/unit/core/route-waits-for-the-save.test.ts` and
+`tests/unit/core/route-after-save.test.ts` pin both, and
+`tests/e2e/specs/unbound-route-fallback.spec.ts` the three renders in Chromium,
+Firefox and WebKit.
