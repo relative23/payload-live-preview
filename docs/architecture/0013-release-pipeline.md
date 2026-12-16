@@ -70,8 +70,9 @@ serves as `latest`:
 
 - `X.Y.Z-<label>.<n>`, the shape Changesets pre mode produces → `<label>`, so
   `2.0.0-beta.0` lands on `beta` and installs keep resolving the stable release;
-- a stable version whose major is below the major of `latest` → `legacy`, so a
-  1.x security fix published after 2.0.0 cannot take `latest` back (§7);
+- a stable version whose major is below the major of `latest` →
+  `legacy-<major>`, so a 2.x fix published after 3.0.0 cannot take `latest`
+  back, and each older major keeps a tag of its own (§7, §16);
 - a stable version below `latest` in the same major → refused, it would move
   `latest` backwards;
 - any other stable version → `latest`, and so does the first publish of a
@@ -190,6 +191,9 @@ The way:
    `dist-tag` and `publish --tag`). Before 2.0.0 a 1.8.2 still lands on
    `latest`, after it on `legacy`. If a 1.x release ever reaches `latest`, the
    repair is `npm dist-tag add payload-live-preview@<2.x version> latest`.
+   `release/1.x` keeps this rule in its own copy of `release-version.ts`;
+   `main` gives an older major `legacy-<major>`, and `release/2.x` does once its
+   own pull request for the rule (#362) is merged (§16).
 
 Done on 2026-09-11, the list this section named as missing:
 
@@ -256,7 +260,7 @@ Changesets on the maintenance branch use `baseBranch: "release/2.x"`. Run
 `npm run version` in the maintenance pull request, as for 1.x (§7); automatic
 Version PRs remain on `main` only. The dist-tag rule in §4 is unchanged: a 2.x
 fix takes `latest` as long as no stable 3.0.0 is published, and `legacy` after
-that.
+that. (With the rule of §16 on `release/2.x`, #362, it takes `legacy-2`.)
 
 ### 9. Nightly policy scope correction (2026-10-03)
 
@@ -505,6 +509,24 @@ value fails a pull request, not a publish.
 
 A maintenance branch is not asked: its workflow has other jobs, and it keeps
 the rule of the run's conclusion.
+
+### 16. Each older major has a dist-tag of its own (2026-12-15)
+
+Under §4 a stable version below the major of `latest` went to `legacy`. With
+3.0.0 on `latest` (2026-12-08), a 2.x fix would have moved `legacy` from 1.8.2
+to 2.x, and `npm install payload-live-preview@legacy` would have stopped
+resolving the 1.x line, which gets security fixes until 2026-12-31.
+
+`distTagForVersion()` on `main` now returns `legacy-<major>`: a 2.5.2
+published while `latest` is 3.0.2 lands on `legacy-2`. A maintenance branch
+publishes with its own copy of the function, so `release/2.x` takes the same
+rule in a pull request of its own (#362); a 2.x version published from a
+commit before it would still move `legacy`, and no 2.x release is cut until it
+is merged. `legacy` stays on the 1.x line, which `release/1.x` publishes with
+its own copy of the old rule. npm refuses a dist-tag that parses as a semver
+range (`2.x`, `v2`); `legacy-2` does not parse as one. The GitHub Release of
+such a version is not marked Latest, as before: `scripts/github-release.ts`
+passes `--latest=false` for every dist-tag but `latest`.
 
 ## Consequences
 
