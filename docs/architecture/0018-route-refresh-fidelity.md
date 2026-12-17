@@ -182,10 +182,14 @@ it (`astro:page-load`), and the runtime forgot the work of the route being left
 only at the commit. A save the admin reported in between found the next save
 still armed and rendered the route for the page that was left, onto the next
 one's markup; for a save that a first edit armed this held before the change
-as well. The swap now drops that work: the save it armed, a save's render a
-window holds back and a refresh in flight (ADR 0004 §10). The commit then
-rescans and replays as before. `tests/unit/core/route-waits-for-the-save.test.ts`
-pins the four cases, and `tests/unit/core/navigation-lifecycle.test.ts` that
+as well, and an edit still waiting for its population could, once it came,
+arm that save again. The swap now drops that work: the save it armed, a save's
+render a window holds back, a refresh in flight and the update still under
+way, which counts as superseded (ADR 0004 §10). The commit then rescans and
+replays the last accepted message as before.
+`tests/unit/core/route-waits-for-the-save.test.ts` pins the seven cases, two
+of them with a message after the swap,
+and `tests/unit/core/navigation-lifecycle.test.ts` that
 the swap reaches the runtime before the commit, and
 `tests/integration/runtime-preview-context.test.ts` that the inline bootstrap
 hands it on.

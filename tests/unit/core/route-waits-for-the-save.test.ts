@@ -9,6 +9,7 @@ import { buildBuiltinRenderers } from '@field-types/index';
 import type { RouteContext, RouteStrategy } from '@core/strategies';
 import type { LivePreviewRuntime } from '@core/lifecycle';
 import { flushMicrotasks } from './lifecycle-harness';
+import { deferred, jsonResponse } from './data-merger-harness';
 import { fireMessage, makeRuntime } from './lifecycle-startup-harness';
 
 function fakeRoute(
@@ -380,6 +381,19 @@ describe("routeStrategy: 'after-save'", () => {
     runtime.destroy();
   });
 
+  it('renders nothing for a save after Astro swapped the next route in and a message came, for an edit made on the route being left', async () => {
+    const route = fakeRoute();
+    const runtime = start(route, true);
+    await type('a', 'z');
+    runtime.leaveRoute();
+    // A message after the swap changes only a bound field: it arms no save of its own.
+    fireMessage({ type: 'payload-live-preview', data: { title: 'Next title', subtitle: 'z' } });
+    await vi.advanceTimersByTimeAsync(50);
+    await save();
+    expect(route.refreshes).toBe(0);
+    runtime.destroy();
+  });
+
   it('aborts a save’s render still in flight when Astro swaps the next route in', async () => {
     let signal: AbortSignal | undefined;
     const route: RouteStrategy = {
@@ -410,6 +424,70 @@ describe("routeStrategy: 'after-save'", () => {
     runtime.leaveRoute();
     await vi.advanceTimersByTimeAsync(1_200);
     expect(route.refreshes).toBe(1);
+    runtime.destroy();
+  });
+
+  it('drops a save’s render its window held back when Astro swaps the next route in and a message comes before the window closes', async () => {
+    const route = pacedRoute(1_000);
+    const runtime = start(route, true);
+    await type('a', 'z');
+    await save();
+    fireMessage({ type: 'payload-live-preview', data: { title: 'Title', subtitle: 'b' } });
+    await vi.advanceTimersByTimeAsync(50);
+    await save();
+    expect(route.refused).toBe(1);
+    runtime.leaveRoute();
+    fireMessage({ type: 'payload-live-preview', data: { title: 'Next title', subtitle: 'b' } });
+    await vi.advanceTimersByTimeAsync(1_200);
+    expect(route.refreshes).toBe(1);
+    runtime.destroy();
+  });
+
+  it('renders nothing for a save after Astro swapped the next route in, for an edit that waited for its population when the swap came', async () => {
+    const route = fakeRoute();
+    const population = deferred<Response>();
+    const fetchFn = vi.fn<typeof fetch>((): Promise<Response> => {
+      if (fetchFn.mock.calls.length === 1) {
+        return Promise.resolve(
+          jsonResponse({ id: '1', title: 'Title', author: { id: 7, name: 'Ada' }, subtitle: 'a' }),
+        );
+      }
+      return population.promise;
+    });
+    document.body.innerHTML =
+      '<h1 data-payload-field="title">Title</h1>' +
+      '<span data-payload-field="author" data-payload-type="relationship">Ada</span>';
+    const runtime = makeRuntime({
+      renderers: buildBuiltinRenderers(),
+      strategies: { route },
+      warn: () => {},
+      routeAfterSave: true,
+      dataMerge: { serverURL: 'https://cms.example.com', fetchFn },
+    });
+    runtime.start();
+    fireMessage({
+      type: 'payload-live-preview',
+      collectionSlug: 'pages',
+      data: { id: '1', title: 'Title', author: 7, subtitle: 'a' },
+    });
+    await vi.advanceTimersByTimeAsync(1_200);
+    fireMessage({
+      type: 'payload-live-preview',
+      collectionSlug: 'pages',
+      data: { id: '1', title: 'Title', author: 8, subtitle: 'z' },
+    });
+    await vi.advanceTimersByTimeAsync(50);
+    expect(fetchFn).toHaveBeenCalledTimes(2);
+    expect(runtime.inspect().revisions).toMatchObject({ superseded: 0, completed: 1 });
+    runtime.leaveRoute();
+    // The edit that waited is the route being left's: it counts as superseded, and nothing is active.
+    expect(runtime.inspect().revisions).toMatchObject({ active: undefined, superseded: 1 });
+    population.resolve(
+      jsonResponse({ id: '1', title: 'Title', author: { id: 8, name: 'Bo' }, subtitle: 'z' }),
+    );
+    await vi.advanceTimersByTimeAsync(1_200);
+    await save();
+    expect(route.refreshes).toBe(0);
     runtime.destroy();
   });
 

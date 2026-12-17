@@ -72,12 +72,12 @@ describe('release bundle budgets', () => {
     // own key changed gives its rows to the rendered one): +55/+12/+21 default, +55/−1/−27 route,
     // +55/+12/−2 fragments; reserves unchanged.
     // 2026-12-17 (an empty data-payload-key counts as none in the names around a nested slot, and
-    // Astro's swap ends the work of the route being left): +511/+166/+126 default, +144/+43/+20 lean,
-    // +511/+173/+143 route, +511/+178/+145 fragments; reserves unchanged.
-    expect(INLINE_BUDGET).toEqual({ raw: 156_297, gzip: 49_663, brotli: 43_665 });
-    expect(INLINE_LEAN_BUDGET).toEqual({ raw: 125_025, gzip: 39_506, brotli: 34_676 });
-    expect(INLINE_ROUTE_BUDGET).toEqual({ raw: 165_859, gzip: 52_952, brotli: 45_899 });
-    expect(INLINE_FRAGMENT_BUDGET).toEqual({ raw: 171_447, gzip: 54_848, brotli: 47_712 });
+    // Astro's swap ends the work of the route being left): +539/+173/+136 default, +172/+54/+26 lean,
+    // +539/+180/+163 route, +539/+185/+177 fragments; reserves unchanged.
+    expect(INLINE_BUDGET).toEqual({ raw: 156_325, gzip: 49_670, brotli: 43_675 });
+    expect(INLINE_LEAN_BUDGET).toEqual({ raw: 125_053, gzip: 39_517, brotli: 34_682 });
+    expect(INLINE_ROUTE_BUDGET).toEqual({ raw: 165_887, gzip: 52_959, brotli: 45_919 });
+    expect(INLINE_FRAGMENT_BUDGET).toEqual({ raw: 171_475, gzip: 54_855, brotli: 47_744 });
   });
 
   it('keeps the lean profile a saving, and names how much of one', () => {

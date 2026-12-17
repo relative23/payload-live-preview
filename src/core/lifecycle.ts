@@ -391,8 +391,9 @@ export class LivePreviewRuntime {
     if (!this.followReplacedRoot()) this.rebuildCache();
   }
 
-  /** After Astro's swap, before its commit: the route being left owes nothing more. @internal */
+  /** After Astro's swap, before its commit: the route being left owes nothing more, and its waiting update stops. @internal */
   leaveRoute(): void {
+    this.cancelActiveUpdate(true);
     this.state.leaveRoute();
   }
 
