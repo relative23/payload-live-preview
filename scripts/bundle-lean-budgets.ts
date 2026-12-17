@@ -157,5 +157,5 @@
 // 2.3.1: an image string with a space, a picture's sources, a Payload 4 upload's srcset, the deadline's report: paired Node24.22.1/npm12.0.2; +144/+91/+18 B; prior reserves kept.
 // 2026-11-28 (2.5.1, a route held until the save no longer holds the patches of the same edit): paired Node22.23.2/npm12.0.2, one source date; +40/+6/+8 B; prior reserves kept.
 // 2026-12-16 (2.5.2, a save holds what came while Payload saved): paired Node22.23.2, six source dates, the top of each range; +239/+46/+50 B; prior reserves kept.
-// 2026-12-17 (an empty data-payload-key counts as none in the names around a nested slot, and Astro's swap ends the work of the route being left): paired Node22.23.2, six source dates, the top of each range; +144/+43/+20 B; prior reserves kept.
-export const INLINE_LEAN_BUDGET = { raw: 125_025, gzip: 39_506, brotli: 34_676 } as const;
+// 2026-12-17 (an empty data-payload-key counts as none in the names around a nested slot, and Astro's swap ends the work of the route being left): paired Node22.23.2, six source dates, the top of each range; +172/+54/+26 B; prior reserves kept.
+export const INLINE_LEAN_BUDGET = { raw: 125_053, gzip: 39_517, brotli: 34_682 } as const;
