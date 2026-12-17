@@ -48,7 +48,7 @@
 // 2026-12-15 (a refresh being aborted asks for no retry):
 // measured 146_041 raw / 46_567 gzip / 40_483 brotli (+6 / +5 / −54); reserves unchanged.
 // 2026-12-16 (a nested array stays in view where a custom element around its slot changes its classes):
-// measured 146_924 raw / 46_888 gzip / 40_879 brotli (+883 / +321 / +345); reserves unchanged.
-export const INLINE_BUDGET = { raw: 146_944, gzip: 46_913, brotli: 40_931 } as const;
+// measured 146_918 raw / 46_886 gzip / 40_830 brotli (+877 / +319 / +296); reserves unchanged.
+export const INLINE_BUDGET = { raw: 146_938, gzip: 46_911, brotli: 40_882 } as const;
 
 export { INLINE_FRAGMENT_BUDGET, INLINE_ROUTE_BUDGET } from './bundle-prelude-budgets';
