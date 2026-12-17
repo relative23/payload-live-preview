@@ -533,6 +533,34 @@ range (`2.x`, `v2`); `legacy-2` does not parse as one. The GitHub Release of
 such a version is not marked Latest, as before: `scripts/github-release.ts`
 passes `--latest=false` for every dist-tag but `latest`.
 
+### 17. Changesets 3 and changesets/action v2 (2026-12-15)
+
+`main` versions with `@changesets/cli` 3.2. On a copy of `main` with one patch
+changeset, `changeset version` of 3.2.0 and of 2.31.1 left the same tree: the
+same `package.json`, the same CHANGELOG entry, the changeset deleted.
+
+The publish job tags with `changeset git-tag`, the 3.x name; 3.2 still takes
+`tag` as a deprecated alias. Like 2.x, it reports a tag that `git tag`
+refused: with a lock file on the ref it printed the tag as created, exited 0
+and left none. The publish script therefore still reads the tag back and
+refuses when it does not name the certified commit.
+
+The Version PR job runs changesets/action v2.2.0, pinned by commit, with the
+inputs `version-script`, `commit-message` and `pr-title`. The token is the
+input's default, the job's own; v2 refuses a `GITHUB_TOKEN` in the
+environment that differs from it, and refuses a 2.x CLI. It still resets its
+branch to `github.sha` before the version script, so the condition of §2
+holds. It commits the Version PR through the GitHub API, a commit GitHub
+signs, so the job's checkout keeps no credentials: only the publish job,
+which pushes the release tag, does. The workflow contract admits no input
+beyond the three, so a personal token or a push through the checkout's Git
+is a change to the contract first.
+
+A Version PR opened by v2 is first seen on the first release after this
+change; the job log of that run is the proof that the API commit carries the
+whole version change. `release/2.x` takes the same `release.yml` before its
+next release, as §11 requires.
+
 ## Consequences
 
 - What is on npm is what CI tested, provably: manifest and registry archive are

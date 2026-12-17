@@ -147,12 +147,12 @@ export function findActionPinViolations(workflows: readonly WorkflowDocument[]):
 }
 
 /**
- * The jobs that push with the checkout's credentials: the publish job pushes the release tag, and
- * changesets/action pushes the Version PR branch. Every other checkout leaves no token in
- * `.git/config` for a later step, installed package or action to read.
+ * The jobs that push with the checkout's credentials: the publish job pushes the release tag.
+ * changesets/action v2 commits the Version PR through the API with its own token. Every other
+ * checkout leaves no token in `.git/config` for a later step, installed package or action to read.
  */
 const PUSHING_JOBS: Readonly<Record<string, readonly string[]>> = {
-  'release.yml': ['publish', 'version'],
+  'release.yml': ['publish'],
 };
 
 export function findCheckoutCredentialViolations(

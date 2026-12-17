@@ -13,7 +13,7 @@ const RELEASE_TAGGER = {
 /**
  * Changesets tags with `-m`, so git writes an annotated tag, and an annotated
  * tag needs an identity. The release checkout configures none — and Changesets
- * ignores what `git tag` answers, so a refusal reaches the log as "New tag" and
+ * ignores what `git tag` answers, so a refusal reaches the log as a created tag and
  * nothing else. 2.0.0-rc.1 was published and left untagged that way. An
  * identity is supplied here when neither the environment nor the repository
  * has one; a configured identity is never overridden.
