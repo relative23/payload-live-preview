@@ -292,6 +292,61 @@ describe('applyStructuralPatches — the element around a nested slot', () => {
     expect(details.hasAttribute('open')).toBe(true);
   });
 
+  it('pairs an element around a slot whose key is empty with the rendered one that has none', () => {
+    const { ul, apply } = listOf(`<li><details>${CTA_SLOT}</details><p>{{title}}</p></li>`);
+    const prev = [{ id: 1, title: 'Card', ctas: [{ id: 'cta-1', label: 'Buy' }] }];
+    apply([], prev);
+    const details = ul.querySelector('details')!;
+    // An empty value is no key to the morph (ADR 0008 §5), so the names read it as none.
+    details.setAttribute('data-payload-key', '');
+    details.setAttribute('open', '');
+
+    apply(prev, [{ id: 1, title: 'Offer', ctas: [{ id: 'cta-1', label: 'Demo' }] }]);
+    expect(ul.querySelector('p')!.textContent).toBe('Offer');
+    expect(ul.querySelector('details')).toBe(details);
+    expect(details.hasAttribute('open')).toBe(true);
+    expect(labels(details.querySelector('ul')!)).toEqual(['Demo']);
+  });
+
+  it('keeps a slot whose key is empty where the rendered slot has none', () => {
+    const slot =
+      '<details data-payload-nested-key="ctas" data-payload-nested-template="&lt;b&gt;{{label}}&lt;/b&gt;"></details>';
+    const { ul, apply } = listOf(`<li><div>${slot}</div><p>{{title}}</p></li>`);
+    const prev = [{ id: 1, title: 'Card', ctas: [{ id: 'cta-1', label: 'Buy' }] }];
+    apply([], prev);
+    const details = ul.querySelector('details')!;
+    details.setAttribute('data-payload-key', '');
+    details.setAttribute('open', '');
+    // The slot stays where it is: never taken out and put back.
+    const observer = new MutationObserver(() => undefined);
+    observer.observe(details.parentElement!, { childList: true });
+
+    apply(prev, [{ id: 1, title: 'Offer', ctas: [{ id: 'cta-1', label: 'Demo' }] }]);
+    const removed = observer.takeRecords().flatMap((record) => Array.from(record.removedNodes));
+    observer.disconnect();
+    expect(removed).toEqual([]);
+    expect(ul.querySelector('p')!.textContent).toBe('Offer');
+    expect(ul.querySelector('details')).toBe(details);
+    expect(details.hasAttribute('open')).toBe(true);
+    expect(labels(details)).toEqual(['Demo']);
+  });
+
+  it('moves a slot whose key is empty into the new element around it where the rendered slot has none', () => {
+    const slot =
+      '<details data-payload-nested-key="ctas" data-payload-nested-template="&lt;b&gt;{{label}}&lt;/b&gt;"></details>';
+    const { ul, apply } = listOf(`<li><div data-payload-key="{{panel}}">${slot}</div></li>`);
+    const prev = [{ id: 1, panel: 'wide', ctas: [{ id: 'cta-1', label: 'Buy' }] }];
+    apply([], prev);
+    const details = ul.querySelector('details')!;
+    details.setAttribute('data-payload-key', '');
+    details.setAttribute('open', '');
+
+    apply(prev, [{ id: 1, panel: 'narrow', ctas: [{ id: 'cta-1', label: 'Demo' }] }]);
+    expect(ul.querySelector('[data-payload-key="narrow"] details')).toBe(details);
+    expect(details.hasAttribute('open')).toBe(true);
+    expect(labels(details)).toEqual(['Demo']);
+  });
+
   it('replaces a protected element whose own key changes around a slot of another tag', () => {
     const panelOf = (tag: string): string =>
       `<li><x-panel data-payload-key="{{panel}}"><${tag} data-payload-nested-key="ctas" data-payload-nested-template="&lt;li&gt;{{label}}&lt;/li&gt;"></${tag}></x-panel></li>`;
