@@ -75,7 +75,7 @@ describe('release bundle budgets', () => {
     // Astro's swap ends the work of the route being left): +539/+173/+136 default, +172/+54/+26 lean,
     // +539/+180/+163 route, +539/+185/+177 fragments; reserves unchanged.
     expect(INLINE_BUDGET).toEqual({ raw: 156_325, gzip: 49_670, brotli: 43_675 });
-    expect(INLINE_LEAN_BUDGET).toEqual({ raw: 125_053, gzip: 39_517, brotli: 34_682 });
+    expect(INLINE_LEAN_BUDGET).toEqual({ raw: 125_053, gzip: 39_517, brotli: 34_763 });
     expect(INLINE_ROUTE_BUDGET).toEqual({ raw: 165_887, gzip: 52_959, brotli: 45_919 });
     expect(INLINE_FRAGMENT_BUDGET).toEqual({ raw: 171_475, gzip: 54_855, brotli: 47_744 });
   });

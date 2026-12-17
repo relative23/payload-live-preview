@@ -28,9 +28,9 @@
         "sources": ["tests/e2e/specs/live-preview.spec.ts", "playwright.config.ts"],
         "result": {
           "path": "quality/compat-results.json",
-          "sha256": "1339a92afe56e608ad5b78bd2acdf57b7fdb737f3c91036f1f5ffb692b914cb1",
-          "commit": "63678095e1832ed1a89ff913a3040406c3834a4c",
-          "executedAt": "2026-11-24T16:41:55Z",
+          "sha256": "df2593310e9c4fd549160c0c0e934f53f5e31edddcbe2c81c21f412adcf782bc",
+          "commit": "e4be4248da303bb91546ab92f2ad2968908c66fa",
+          "executedAt": "2026-12-17T07:07:19Z",
           "conclusion": "success"
         }
       }
@@ -65,9 +65,9 @@
         ],
         "result": {
           "path": "quality/compat-results.json",
-          "sha256": "1339a92afe56e608ad5b78bd2acdf57b7fdb737f3c91036f1f5ffb692b914cb1",
-          "commit": "63678095e1832ed1a89ff913a3040406c3834a4c",
-          "executedAt": "2026-11-24T16:41:55Z",
+          "sha256": "df2593310e9c4fd549160c0c0e934f53f5e31edddcbe2c81c21f412adcf782bc",
+          "commit": "e4be4248da303bb91546ab92f2ad2968908c66fa",
+          "executedAt": "2026-12-17T07:07:19Z",
           "conclusion": "success"
         }
       }
@@ -124,9 +124,9 @@
         "sources": ["tests/e2e/specs/hybrid-fragment.spec.ts", "src/adapters/astro/fragments.ts"],
         "result": {
           "path": "quality/compat-results.json",
-          "sha256": "1339a92afe56e608ad5b78bd2acdf57b7fdb737f3c91036f1f5ffb692b914cb1",
-          "commit": "63678095e1832ed1a89ff913a3040406c3834a4c",
-          "executedAt": "2026-11-24T16:41:55Z",
+          "sha256": "df2593310e9c4fd549160c0c0e934f53f5e31edddcbe2c81c21f412adcf782bc",
+          "commit": "e4be4248da303bb91546ab92f2ad2968908c66fa",
+          "executedAt": "2026-12-17T07:07:19Z",
           "conclusion": "success"
         }
       }
@@ -163,9 +163,9 @@
         ],
         "result": {
           "path": "quality/compat-results.json",
-          "sha256": "1339a92afe56e608ad5b78bd2acdf57b7fdb737f3c91036f1f5ffb692b914cb1",
-          "commit": "63678095e1832ed1a89ff913a3040406c3834a4c",
-          "executedAt": "2026-11-24T16:41:55Z",
+          "sha256": "df2593310e9c4fd549160c0c0e934f53f5e31edddcbe2c81c21f412adcf782bc",
+          "commit": "e4be4248da303bb91546ab92f2ad2968908c66fa",
+          "executedAt": "2026-12-17T07:07:19Z",
           "conclusion": "success"
         }
       }
@@ -202,9 +202,9 @@
         ],
         "result": {
           "path": "quality/compat-results.json",
-          "sha256": "1339a92afe56e608ad5b78bd2acdf57b7fdb737f3c91036f1f5ffb692b914cb1",
-          "commit": "63678095e1832ed1a89ff913a3040406c3834a4c",
-          "executedAt": "2026-11-24T16:41:55Z",
+          "sha256": "df2593310e9c4fd549160c0c0e934f53f5e31edddcbe2c81c21f412adcf782bc",
+          "commit": "e4be4248da303bb91546ab92f2ad2968908c66fa",
+          "executedAt": "2026-12-17T07:07:19Z",
           "conclusion": "success"
         }
       }
@@ -235,9 +235,9 @@
         "sources": ["tests/real-payload/homepage-live-preview.spec.ts"],
         "result": {
           "path": "quality/compat-results.json",
-          "sha256": "1339a92afe56e608ad5b78bd2acdf57b7fdb737f3c91036f1f5ffb692b914cb1",
-          "commit": "63678095e1832ed1a89ff913a3040406c3834a4c",
-          "executedAt": "2026-11-24T16:41:55Z",
+          "sha256": "df2593310e9c4fd549160c0c0e934f53f5e31edddcbe2c81c21f412adcf782bc",
+          "commit": "e4be4248da303bb91546ab92f2ad2968908c66fa",
+          "executedAt": "2026-12-17T07:07:19Z",
           "conclusion": "success"
         }
       }
@@ -268,9 +268,9 @@
         "sources": ["tests/e2e/specs/nextjs-live-preview.spec.ts", "playwright.config.ts"],
         "result": {
           "path": "quality/compat-results.json",
-          "sha256": "1339a92afe56e608ad5b78bd2acdf57b7fdb737f3c91036f1f5ffb692b914cb1",
-          "commit": "63678095e1832ed1a89ff913a3040406c3834a4c",
-          "executedAt": "2026-11-24T16:41:55Z",
+          "sha256": "df2593310e9c4fd549160c0c0e934f53f5e31edddcbe2c81c21f412adcf782bc",
+          "commit": "e4be4248da303bb91546ab92f2ad2968908c66fa",
+          "executedAt": "2026-12-17T07:07:19Z",
           "conclusion": "success"
         }
       }
@@ -301,9 +301,9 @@
         "sources": ["tests/e2e/specs/nextjs-fragment.spec.ts"],
         "result": {
           "path": "quality/compat-results.json",
-          "sha256": "1339a92afe56e608ad5b78bd2acdf57b7fdb737f3c91036f1f5ffb692b914cb1",
-          "commit": "63678095e1832ed1a89ff913a3040406c3834a4c",
-          "executedAt": "2026-11-24T16:41:55Z",
+          "sha256": "df2593310e9c4fd549160c0c0e934f53f5e31edddcbe2c81c21f412adcf782bc",
+          "commit": "e4be4248da303bb91546ab92f2ad2968908c66fa",
+          "executedAt": "2026-12-17T07:07:19Z",
           "conclusion": "success"
         }
       }
@@ -400,9 +400,9 @@
         ],
         "result": {
           "path": "quality/compat-results.json",
-          "sha256": "1339a92afe56e608ad5b78bd2acdf57b7fdb737f3c91036f1f5ffb692b914cb1",
-          "commit": "63678095e1832ed1a89ff913a3040406c3834a4c",
-          "executedAt": "2026-11-24T16:41:55Z",
+          "sha256": "df2593310e9c4fd549160c0c0e934f53f5e31edddcbe2c81c21f412adcf782bc",
+          "commit": "e4be4248da303bb91546ab92f2ad2968908c66fa",
+          "executedAt": "2026-12-17T07:07:19Z",
           "conclusion": "success"
         }
       }
@@ -439,9 +439,9 @@
         ],
         "result": {
           "path": "quality/compat-results.json",
-          "sha256": "1339a92afe56e608ad5b78bd2acdf57b7fdb737f3c91036f1f5ffb692b914cb1",
-          "commit": "63678095e1832ed1a89ff913a3040406c3834a4c",
-          "executedAt": "2026-11-24T16:41:55Z",
+          "sha256": "df2593310e9c4fd549160c0c0e934f53f5e31edddcbe2c81c21f412adcf782bc",
+          "commit": "e4be4248da303bb91546ab92f2ad2968908c66fa",
+          "executedAt": "2026-12-17T07:07:19Z",
           "conclusion": "success"
         }
       }
@@ -472,9 +472,9 @@
         "sources": ["tests/e2e/specs/sveltekit-live-preview.spec.ts", "playwright.config.ts"],
         "result": {
           "path": "quality/compat-results.json",
-          "sha256": "1339a92afe56e608ad5b78bd2acdf57b7fdb737f3c91036f1f5ffb692b914cb1",
-          "commit": "63678095e1832ed1a89ff913a3040406c3834a4c",
-          "executedAt": "2026-11-24T16:41:55Z",
+          "sha256": "df2593310e9c4fd549160c0c0e934f53f5e31edddcbe2c81c21f412adcf782bc",
+          "commit": "e4be4248da303bb91546ab92f2ad2968908c66fa",
+          "executedAt": "2026-12-17T07:07:19Z",
           "conclusion": "success"
         }
       }
@@ -505,9 +505,9 @@
         "sources": ["tests/e2e/specs/sveltekit-fragment.spec.ts"],
         "result": {
           "path": "quality/compat-results.json",
-          "sha256": "1339a92afe56e608ad5b78bd2acdf57b7fdb737f3c91036f1f5ffb692b914cb1",
-          "commit": "63678095e1832ed1a89ff913a3040406c3834a4c",
-          "executedAt": "2026-11-24T16:41:55Z",
+          "sha256": "df2593310e9c4fd549160c0c0e934f53f5e31edddcbe2c81c21f412adcf782bc",
+          "commit": "e4be4248da303bb91546ab92f2ad2968908c66fa",
+          "executedAt": "2026-12-17T07:07:19Z",
           "conclusion": "success"
         }
       }
@@ -543,9 +543,9 @@
         ],
         "result": {
           "path": "quality/compat-results.json",
-          "sha256": "1339a92afe56e608ad5b78bd2acdf57b7fdb737f3c91036f1f5ffb692b914cb1",
-          "commit": "63678095e1832ed1a89ff913a3040406c3834a4c",
-          "executedAt": "2026-11-24T16:41:55Z",
+          "sha256": "df2593310e9c4fd549160c0c0e934f53f5e31edddcbe2c81c21f412adcf782bc",
+          "commit": "e4be4248da303bb91546ab92f2ad2968908c66fa",
+          "executedAt": "2026-12-17T07:07:19Z",
           "conclusion": "success"
         }
       }
@@ -582,9 +582,9 @@
         ],
         "result": {
           "path": "quality/compat-results.json",
-          "sha256": "1339a92afe56e608ad5b78bd2acdf57b7fdb737f3c91036f1f5ffb692b914cb1",
-          "commit": "63678095e1832ed1a89ff913a3040406c3834a4c",
-          "executedAt": "2026-11-24T16:41:55Z",
+          "sha256": "df2593310e9c4fd549160c0c0e934f53f5e31edddcbe2c81c21f412adcf782bc",
+          "commit": "e4be4248da303bb91546ab92f2ad2968908c66fa",
+          "executedAt": "2026-12-17T07:07:19Z",
           "conclusion": "success"
         }
       }
@@ -615,9 +615,9 @@
         "sources": ["tests/e2e/specs/nuxt-live-preview.spec.ts", "playwright.config.ts"],
         "result": {
           "path": "quality/compat-results.json",
-          "sha256": "1339a92afe56e608ad5b78bd2acdf57b7fdb737f3c91036f1f5ffb692b914cb1",
-          "commit": "63678095e1832ed1a89ff913a3040406c3834a4c",
-          "executedAt": "2026-11-24T16:41:55Z",
+          "sha256": "df2593310e9c4fd549160c0c0e934f53f5e31edddcbe2c81c21f412adcf782bc",
+          "commit": "e4be4248da303bb91546ab92f2ad2968908c66fa",
+          "executedAt": "2026-12-17T07:07:19Z",
           "conclusion": "success"
         }
       }
@@ -648,9 +648,9 @@
         "sources": ["tests/e2e/specs/nuxt-live-preview.spec.ts", "playwright.config.ts"],
         "result": {
           "path": "quality/compat-results.json",
-          "sha256": "1339a92afe56e608ad5b78bd2acdf57b7fdb737f3c91036f1f5ffb692b914cb1",
-          "commit": "63678095e1832ed1a89ff913a3040406c3834a4c",
-          "executedAt": "2026-11-24T16:41:55Z",
+          "sha256": "df2593310e9c4fd549160c0c0e934f53f5e31edddcbe2c81c21f412adcf782bc",
+          "commit": "e4be4248da303bb91546ab92f2ad2968908c66fa",
+          "executedAt": "2026-12-17T07:07:19Z",
           "conclusion": "success"
         }
       }
@@ -681,9 +681,9 @@
         "sources": ["tests/e2e/specs/nuxt-fragment.spec.ts"],
         "result": {
           "path": "quality/compat-results.json",
-          "sha256": "1339a92afe56e608ad5b78bd2acdf57b7fdb737f3c91036f1f5ffb692b914cb1",
-          "commit": "63678095e1832ed1a89ff913a3040406c3834a4c",
-          "executedAt": "2026-11-24T16:41:55Z",
+          "sha256": "df2593310e9c4fd549160c0c0e934f53f5e31edddcbe2c81c21f412adcf782bc",
+          "commit": "e4be4248da303bb91546ab92f2ad2968908c66fa",
+          "executedAt": "2026-12-17T07:07:19Z",
           "conclusion": "success"
         }
       }
@@ -714,9 +714,9 @@
         "sources": ["tests/e2e/specs/nuxt-fragment.spec.ts"],
         "result": {
           "path": "quality/compat-results.json",
-          "sha256": "1339a92afe56e608ad5b78bd2acdf57b7fdb737f3c91036f1f5ffb692b914cb1",
-          "commit": "63678095e1832ed1a89ff913a3040406c3834a4c",
-          "executedAt": "2026-11-24T16:41:55Z",
+          "sha256": "df2593310e9c4fd549160c0c0e934f53f5e31edddcbe2c81c21f412adcf782bc",
+          "commit": "e4be4248da303bb91546ab92f2ad2968908c66fa",
+          "executedAt": "2026-12-17T07:07:19Z",
           "conclusion": "success"
         }
       }
@@ -752,9 +752,9 @@
         ],
         "result": {
           "path": "quality/compat-results.json",
-          "sha256": "1339a92afe56e608ad5b78bd2acdf57b7fdb737f3c91036f1f5ffb692b914cb1",
-          "commit": "63678095e1832ed1a89ff913a3040406c3834a4c",
-          "executedAt": "2026-11-24T16:41:55Z",
+          "sha256": "df2593310e9c4fd549160c0c0e934f53f5e31edddcbe2c81c21f412adcf782bc",
+          "commit": "e4be4248da303bb91546ab92f2ad2968908c66fa",
+          "executedAt": "2026-12-17T07:07:19Z",
           "conclusion": "success"
         }
       }
@@ -791,9 +791,9 @@
         ],
         "result": {
           "path": "quality/compat-results.json",
-          "sha256": "1339a92afe56e608ad5b78bd2acdf57b7fdb737f3c91036f1f5ffb692b914cb1",
-          "commit": "63678095e1832ed1a89ff913a3040406c3834a4c",
-          "executedAt": "2026-11-24T16:41:55Z",
+          "sha256": "df2593310e9c4fd549160c0c0e934f53f5e31edddcbe2c81c21f412adcf782bc",
+          "commit": "e4be4248da303bb91546ab92f2ad2968908c66fa",
+          "executedAt": "2026-12-17T07:07:19Z",
           "conclusion": "success"
         }
       }
@@ -830,9 +830,9 @@
         ],
         "result": {
           "path": "quality/compat-results.json",
-          "sha256": "1339a92afe56e608ad5b78bd2acdf57b7fdb737f3c91036f1f5ffb692b914cb1",
-          "commit": "63678095e1832ed1a89ff913a3040406c3834a4c",
-          "executedAt": "2026-11-24T16:41:55Z",
+          "sha256": "df2593310e9c4fd549160c0c0e934f53f5e31edddcbe2c81c21f412adcf782bc",
+          "commit": "e4be4248da303bb91546ab92f2ad2968908c66fa",
+          "executedAt": "2026-12-17T07:07:19Z",
           "conclusion": "success"
         }
       }
@@ -843,7 +843,7 @@
       "feature": "prebuilt inline runtime",
       "version": {
         "kind": "exact",
-        "value": "2.5.1",
+        "value": "2.5.2",
         "package": "payload-live-preview",
         "source": {
           "kind": "root-package"
@@ -862,9 +862,9 @@
         "sources": ["examples/pure-html/package.json", "tests/e2e/specs/lean-profile.spec.ts"],
         "result": {
           "path": "quality/compat-results.json",
-          "sha256": "1339a92afe56e608ad5b78bd2acdf57b7fdb737f3c91036f1f5ffb692b914cb1",
-          "commit": "63678095e1832ed1a89ff913a3040406c3834a4c",
-          "executedAt": "2026-11-24T16:41:55Z",
+          "sha256": "df2593310e9c4fd549160c0c0e934f53f5e31edddcbe2c81c21f412adcf782bc",
+          "commit": "e4be4248da303bb91546ab92f2ad2968908c66fa",
+          "executedAt": "2026-12-17T07:07:19Z",
           "conclusion": "success"
         }
       }
@@ -875,7 +875,7 @@
       "feature": "bundled client entry",
       "version": {
         "kind": "exact",
-        "value": "2.5.1",
+        "value": "2.5.2",
         "package": "payload-live-preview",
         "source": {
           "kind": "root-package"
@@ -894,9 +894,9 @@
         "sources": ["examples/vanilla-client/package.json", "tests/e2e/specs/reveal.spec.ts"],
         "result": {
           "path": "quality/compat-results.json",
-          "sha256": "1339a92afe56e608ad5b78bd2acdf57b7fdb737f3c91036f1f5ffb692b914cb1",
-          "commit": "63678095e1832ed1a89ff913a3040406c3834a4c",
-          "executedAt": "2026-11-24T16:41:55Z",
+          "sha256": "df2593310e9c4fd549160c0c0e934f53f5e31edddcbe2c81c21f412adcf782bc",
+          "commit": "e4be4248da303bb91546ab92f2ad2968908c66fa",
+          "executedAt": "2026-12-17T07:07:19Z",
           "conclusion": "success"
         }
       }
@@ -907,7 +907,7 @@
       "feature": "immutable-tarball build, nonce and hash CSP, and the origin rules",
       "version": {
         "kind": "exact",
-        "value": "2.5.1",
+        "value": "2.5.2",
         "package": "payload-live-preview",
         "source": {
           "kind": "root-package"
@@ -930,9 +930,9 @@
         ],
         "result": {
           "path": "quality/compat-results.json",
-          "sha256": "1339a92afe56e608ad5b78bd2acdf57b7fdb737f3c91036f1f5ffb692b914cb1",
-          "commit": "63678095e1832ed1a89ff913a3040406c3834a4c",
-          "executedAt": "2026-11-24T16:41:55Z",
+          "sha256": "df2593310e9c4fd549160c0c0e934f53f5e31edddcbe2c81c21f412adcf782bc",
+          "commit": "e4be4248da303bb91546ab92f2ad2968908c66fa",
+          "executedAt": "2026-12-17T07:07:19Z",
           "conclusion": "success"
         }
       }
@@ -943,7 +943,7 @@
       "feature": "authorized renderer service path",
       "version": {
         "kind": "exact",
-        "value": "2.5.1",
+        "value": "2.5.2",
         "package": "payload-live-preview",
         "source": {
           "kind": "root-package"
@@ -967,9 +967,9 @@
         ],
         "result": {
           "path": "quality/compat-results.json",
-          "sha256": "1339a92afe56e608ad5b78bd2acdf57b7fdb737f3c91036f1f5ffb692b914cb1",
-          "commit": "63678095e1832ed1a89ff913a3040406c3834a4c",
-          "executedAt": "2026-11-24T16:41:55Z",
+          "sha256": "df2593310e9c4fd549160c0c0e934f53f5e31edddcbe2c81c21f412adcf782bc",
+          "commit": "e4be4248da303bb91546ab92f2ad2968908c66fa",
+          "executedAt": "2026-12-17T07:07:19Z",
           "conclusion": "success"
         }
       }
@@ -1002,9 +1002,9 @@
         ],
         "result": {
           "path": "quality/compat-results.json",
-          "sha256": "1339a92afe56e608ad5b78bd2acdf57b7fdb737f3c91036f1f5ffb692b914cb1",
-          "commit": "63678095e1832ed1a89ff913a3040406c3834a4c",
-          "executedAt": "2026-11-24T16:41:55Z",
+          "sha256": "df2593310e9c4fd549160c0c0e934f53f5e31edddcbe2c81c21f412adcf782bc",
+          "commit": "e4be4248da303bb91546ab92f2ad2968908c66fa",
+          "executedAt": "2026-12-17T07:07:19Z",
           "conclusion": "success"
         }
       }
@@ -1041,9 +1041,9 @@
         ],
         "result": {
           "path": "quality/compat-results.json",
-          "sha256": "1339a92afe56e608ad5b78bd2acdf57b7fdb737f3c91036f1f5ffb692b914cb1",
-          "commit": "63678095e1832ed1a89ff913a3040406c3834a4c",
-          "executedAt": "2026-11-24T16:41:55Z",
+          "sha256": "df2593310e9c4fd549160c0c0e934f53f5e31edddcbe2c81c21f412adcf782bc",
+          "commit": "e4be4248da303bb91546ab92f2ad2968908c66fa",
+          "executedAt": "2026-12-17T07:07:19Z",
           "conclusion": "success"
         }
       }
@@ -1073,9 +1073,9 @@
         "sources": ["tests/unit/adapters/vue-composable.test.ts"],
         "result": {
           "path": "quality/compat-results.json",
-          "sha256": "1339a92afe56e608ad5b78bd2acdf57b7fdb737f3c91036f1f5ffb692b914cb1",
-          "commit": "63678095e1832ed1a89ff913a3040406c3834a4c",
-          "executedAt": "2026-11-24T16:41:55Z",
+          "sha256": "df2593310e9c4fd549160c0c0e934f53f5e31edddcbe2c81c21f412adcf782bc",
+          "commit": "e4be4248da303bb91546ab92f2ad2968908c66fa",
+          "executedAt": "2026-12-17T07:07:19Z",
           "conclusion": "success"
         }
       }
@@ -1112,9 +1112,9 @@
         ],
         "result": {
           "path": "quality/compat-results.json",
-          "sha256": "1339a92afe56e608ad5b78bd2acdf57b7fdb737f3c91036f1f5ffb692b914cb1",
-          "commit": "63678095e1832ed1a89ff913a3040406c3834a4c",
-          "executedAt": "2026-11-24T16:41:55Z",
+          "sha256": "df2593310e9c4fd549160c0c0e934f53f5e31edddcbe2c81c21f412adcf782bc",
+          "commit": "e4be4248da303bb91546ab92f2ad2968908c66fa",
+          "executedAt": "2026-12-17T07:07:19Z",
           "conclusion": "success"
         }
       }
@@ -1150,9 +1150,9 @@
         ],
         "result": {
           "path": "quality/compat-results.json",
-          "sha256": "1339a92afe56e608ad5b78bd2acdf57b7fdb737f3c91036f1f5ffb692b914cb1",
-          "commit": "63678095e1832ed1a89ff913a3040406c3834a4c",
-          "executedAt": "2026-11-24T16:41:55Z",
+          "sha256": "df2593310e9c4fd549160c0c0e934f53f5e31edddcbe2c81c21f412adcf782bc",
+          "commit": "e4be4248da303bb91546ab92f2ad2968908c66fa",
+          "executedAt": "2026-12-17T07:07:19Z",
           "conclusion": "success"
         }
       }
@@ -1188,9 +1188,9 @@
         ],
         "result": {
           "path": "quality/compat-results.json",
-          "sha256": "1339a92afe56e608ad5b78bd2acdf57b7fdb737f3c91036f1f5ffb692b914cb1",
-          "commit": "63678095e1832ed1a89ff913a3040406c3834a4c",
-          "executedAt": "2026-11-24T16:41:55Z",
+          "sha256": "df2593310e9c4fd549160c0c0e934f53f5e31edddcbe2c81c21f412adcf782bc",
+          "commit": "e4be4248da303bb91546ab92f2ad2968908c66fa",
+          "executedAt": "2026-12-17T07:07:19Z",
           "conclusion": "success"
         }
       }
@@ -1224,9 +1224,9 @@
         ],
         "result": {
           "path": "quality/compat-results.json",
-          "sha256": "1339a92afe56e608ad5b78bd2acdf57b7fdb737f3c91036f1f5ffb692b914cb1",
-          "commit": "63678095e1832ed1a89ff913a3040406c3834a4c",
-          "executedAt": "2026-11-24T16:41:55Z",
+          "sha256": "df2593310e9c4fd549160c0c0e934f53f5e31edddcbe2c81c21f412adcf782bc",
+          "commit": "e4be4248da303bb91546ab92f2ad2968908c66fa",
+          "executedAt": "2026-12-17T07:07:19Z",
           "conclusion": "success"
         }
       }
@@ -1261,9 +1261,9 @@
         ],
         "result": {
           "path": "quality/compat-results.json",
-          "sha256": "1339a92afe56e608ad5b78bd2acdf57b7fdb737f3c91036f1f5ffb692b914cb1",
-          "commit": "63678095e1832ed1a89ff913a3040406c3834a4c",
-          "executedAt": "2026-11-24T16:41:55Z",
+          "sha256": "df2593310e9c4fd549160c0c0e934f53f5e31edddcbe2c81c21f412adcf782bc",
+          "commit": "e4be4248da303bb91546ab92f2ad2968908c66fa",
+          "executedAt": "2026-12-17T07:07:19Z",
           "conclusion": "success"
         }
       }
@@ -1299,9 +1299,9 @@
         ],
         "result": {
           "path": "quality/compat-results.json",
-          "sha256": "1339a92afe56e608ad5b78bd2acdf57b7fdb737f3c91036f1f5ffb692b914cb1",
-          "commit": "63678095e1832ed1a89ff913a3040406c3834a4c",
-          "executedAt": "2026-11-24T16:41:55Z",
+          "sha256": "df2593310e9c4fd549160c0c0e934f53f5e31edddcbe2c81c21f412adcf782bc",
+          "commit": "e4be4248da303bb91546ab92f2ad2968908c66fa",
+          "executedAt": "2026-12-17T07:07:19Z",
           "conclusion": "success"
         }
       }
@@ -1335,9 +1335,9 @@
         ],
         "result": {
           "path": "quality/compat-results.json",
-          "sha256": "1339a92afe56e608ad5b78bd2acdf57b7fdb737f3c91036f1f5ffb692b914cb1",
-          "commit": "63678095e1832ed1a89ff913a3040406c3834a4c",
-          "executedAt": "2026-11-24T16:41:55Z",
+          "sha256": "df2593310e9c4fd549160c0c0e934f53f5e31edddcbe2c81c21f412adcf782bc",
+          "commit": "e4be4248da303bb91546ab92f2ad2968908c66fa",
+          "executedAt": "2026-12-17T07:07:19Z",
           "conclusion": "success"
         }
       }
@@ -1372,9 +1372,9 @@
         ],
         "result": {
           "path": "quality/compat-results.json",
-          "sha256": "1339a92afe56e608ad5b78bd2acdf57b7fdb737f3c91036f1f5ffb692b914cb1",
-          "commit": "63678095e1832ed1a89ff913a3040406c3834a4c",
-          "executedAt": "2026-11-24T16:41:55Z",
+          "sha256": "df2593310e9c4fd549160c0c0e934f53f5e31edddcbe2c81c21f412adcf782bc",
+          "commit": "e4be4248da303bb91546ab92f2ad2968908c66fa",
+          "executedAt": "2026-12-17T07:07:19Z",
           "conclusion": "success"
         }
       }
@@ -1409,9 +1409,9 @@
         ],
         "result": {
           "path": "quality/compat-results.json",
-          "sha256": "1339a92afe56e608ad5b78bd2acdf57b7fdb737f3c91036f1f5ffb692b914cb1",
-          "commit": "63678095e1832ed1a89ff913a3040406c3834a4c",
-          "executedAt": "2026-11-24T16:41:55Z",
+          "sha256": "df2593310e9c4fd549160c0c0e934f53f5e31edddcbe2c81c21f412adcf782bc",
+          "commit": "e4be4248da303bb91546ab92f2ad2968908c66fa",
+          "executedAt": "2026-12-17T07:07:19Z",
           "conclusion": "success"
         }
       }
@@ -1446,9 +1446,9 @@
         ],
         "result": {
           "path": "quality/compat-results.json",
-          "sha256": "1339a92afe56e608ad5b78bd2acdf57b7fdb737f3c91036f1f5ffb692b914cb1",
-          "commit": "63678095e1832ed1a89ff913a3040406c3834a4c",
-          "executedAt": "2026-11-24T16:41:55Z",
+          "sha256": "df2593310e9c4fd549160c0c0e934f53f5e31edddcbe2c81c21f412adcf782bc",
+          "commit": "e4be4248da303bb91546ab92f2ad2968908c66fa",
+          "executedAt": "2026-12-17T07:07:19Z",
           "conclusion": "success"
         }
       }
@@ -1483,9 +1483,9 @@
         ],
         "result": {
           "path": "quality/compat-results.json",
-          "sha256": "1339a92afe56e608ad5b78bd2acdf57b7fdb737f3c91036f1f5ffb692b914cb1",
-          "commit": "63678095e1832ed1a89ff913a3040406c3834a4c",
-          "executedAt": "2026-11-24T16:41:55Z",
+          "sha256": "df2593310e9c4fd549160c0c0e934f53f5e31edddcbe2c81c21f412adcf782bc",
+          "commit": "e4be4248da303bb91546ab92f2ad2968908c66fa",
+          "executedAt": "2026-12-17T07:07:19Z",
           "conclusion": "success"
         }
       }
@@ -1520,9 +1520,9 @@
         ],
         "result": {
           "path": "quality/compat-results.json",
-          "sha256": "1339a92afe56e608ad5b78bd2acdf57b7fdb737f3c91036f1f5ffb692b914cb1",
-          "commit": "63678095e1832ed1a89ff913a3040406c3834a4c",
-          "executedAt": "2026-11-24T16:41:55Z",
+          "sha256": "df2593310e9c4fd549160c0c0e934f53f5e31edddcbe2c81c21f412adcf782bc",
+          "commit": "e4be4248da303bb91546ab92f2ad2968908c66fa",
+          "executedAt": "2026-12-17T07:07:19Z",
           "conclusion": "success"
         }
       }
@@ -1533,7 +1533,7 @@
       "feature": "live preview against the real Payload admin, runtime baked in, origin rule as the gate",
       "version": {
         "kind": "exact",
-        "value": "2.5.1",
+        "value": "2.5.2",
         "package": "payload-live-preview",
         "source": {
           "kind": "root-package"
@@ -1555,9 +1555,9 @@
         ],
         "result": {
           "path": "quality/compat-results.json",
-          "sha256": "1339a92afe56e608ad5b78bd2acdf57b7fdb737f3c91036f1f5ffb692b914cb1",
-          "commit": "63678095e1832ed1a89ff913a3040406c3834a4c",
-          "executedAt": "2026-11-24T16:41:55Z",
+          "sha256": "df2593310e9c4fd549160c0c0e934f53f5e31edddcbe2c81c21f412adcf782bc",
+          "commit": "e4be4248da303bb91546ab92f2ad2968908c66fa",
+          "executedAt": "2026-12-17T07:07:19Z",
           "conclusion": "success"
         }
       }
@@ -1568,7 +1568,7 @@
       "feature": "the field findings from Payload's own messages: a moved row, an option's value, a changed block no renderer draws, closed details, a picture's sources, an internal link, the coverage warning, a route that waits for the save",
       "version": {
         "kind": "exact",
-        "value": "2.5.1",
+        "value": "2.5.2",
         "package": "payload-live-preview",
         "source": {
           "kind": "root-package"
@@ -1591,9 +1591,9 @@
         ],
         "result": {
           "path": "quality/compat-results.json",
-          "sha256": "1339a92afe56e608ad5b78bd2acdf57b7fdb737f3c91036f1f5ffb692b914cb1",
-          "commit": "63678095e1832ed1a89ff913a3040406c3834a4c",
-          "executedAt": "2026-11-24T16:41:55Z",
+          "sha256": "df2593310e9c4fd549160c0c0e934f53f5e31edddcbe2c81c21f412adcf782bc",
+          "commit": "e4be4248da303bb91546ab92f2ad2968908c66fa",
+          "executedAt": "2026-12-17T07:07:19Z",
           "conclusion": "success"
         }
       }
@@ -1624,9 +1624,9 @@
         "sources": ["tests/real-payload/surface-hook.spec.ts", "playwright.real-payload.config.ts"],
         "result": {
           "path": "quality/compat-results.json",
-          "sha256": "1339a92afe56e608ad5b78bd2acdf57b7fdb737f3c91036f1f5ffb692b914cb1",
-          "commit": "63678095e1832ed1a89ff913a3040406c3834a4c",
-          "executedAt": "2026-11-24T16:41:55Z",
+          "sha256": "df2593310e9c4fd549160c0c0e934f53f5e31edddcbe2c81c21f412adcf782bc",
+          "commit": "e4be4248da303bb91546ab92f2ad2968908c66fa",
+          "executedAt": "2026-12-17T07:07:19Z",
           "conclusion": "success"
         }
       }
@@ -1657,9 +1657,9 @@
         "sources": ["tests/real-payload/surface-hook.spec.ts", "playwright.real-payload.config.ts"],
         "result": {
           "path": "quality/compat-results.json",
-          "sha256": "1339a92afe56e608ad5b78bd2acdf57b7fdb737f3c91036f1f5ffb692b914cb1",
-          "commit": "63678095e1832ed1a89ff913a3040406c3834a4c",
-          "executedAt": "2026-11-24T16:41:55Z",
+          "sha256": "df2593310e9c4fd549160c0c0e934f53f5e31edddcbe2c81c21f412adcf782bc",
+          "commit": "e4be4248da303bb91546ab92f2ad2968908c66fa",
+          "executedAt": "2026-12-17T07:07:19Z",
           "conclusion": "success"
         }
       }
@@ -1670,7 +1670,7 @@
       "feature": "every export-map entry in isolated package consumers",
       "version": {
         "kind": "exact",
-        "value": "2.5.1",
+        "value": "2.5.2",
         "package": "payload-live-preview",
         "source": {
           "kind": "root-package"
@@ -1721,9 +1721,9 @@
         "sources": ["scripts/check-package.ts", "scripts/package-smoke-imports.ts"],
         "result": {
           "path": "quality/compat-results.json",
-          "sha256": "1339a92afe56e608ad5b78bd2acdf57b7fdb737f3c91036f1f5ffb692b914cb1",
-          "commit": "63678095e1832ed1a89ff913a3040406c3834a4c",
-          "executedAt": "2026-11-24T16:41:55Z",
+          "sha256": "df2593310e9c4fd549160c0c0e934f53f5e31edddcbe2c81c21f412adcf782bc",
+          "commit": "e4be4248da303bb91546ab92f2ad2968908c66fa",
+          "executedAt": "2026-12-17T07:07:19Z",
           "conclusion": "success"
         }
       }
@@ -1734,7 +1734,7 @@
       "feature": "code generation, annotation, doctor, migration and executable entrypoints",
       "version": {
         "kind": "exact",
-        "value": "2.5.1",
+        "value": "2.5.2",
         "package": "payload-live-preview",
         "source": {
           "kind": "root-package"
@@ -1755,9 +1755,9 @@
         "sources": ["scripts/check-package.ts", "scripts/package-smoke-imports.ts"],
         "result": {
           "path": "quality/compat-results.json",
-          "sha256": "1339a92afe56e608ad5b78bd2acdf57b7fdb737f3c91036f1f5ffb692b914cb1",
-          "commit": "63678095e1832ed1a89ff913a3040406c3834a4c",
-          "executedAt": "2026-11-24T16:41:55Z",
+          "sha256": "df2593310e9c4fd549160c0c0e934f53f5e31edddcbe2c81c21f412adcf782bc",
+          "commit": "e4be4248da303bb91546ab92f2ad2968908c66fa",
+          "executedAt": "2026-12-17T07:07:19Z",
           "conclusion": "success"
         }
       }
@@ -1792,9 +1792,9 @@
         ],
         "result": {
           "path": "quality/compat-results.json",
-          "sha256": "1339a92afe56e608ad5b78bd2acdf57b7fdb737f3c91036f1f5ffb692b914cb1",
-          "commit": "63678095e1832ed1a89ff913a3040406c3834a4c",
-          "executedAt": "2026-11-24T16:41:55Z",
+          "sha256": "df2593310e9c4fd549160c0c0e934f53f5e31edddcbe2c81c21f412adcf782bc",
+          "commit": "e4be4248da303bb91546ab92f2ad2968908c66fa",
+          "executedAt": "2026-12-17T07:07:19Z",
           "conclusion": "success"
         }
       }
@@ -1830,9 +1830,9 @@
         ],
         "result": {
           "path": "quality/compat-results.json",
-          "sha256": "1339a92afe56e608ad5b78bd2acdf57b7fdb737f3c91036f1f5ffb692b914cb1",
-          "commit": "63678095e1832ed1a89ff913a3040406c3834a4c",
-          "executedAt": "2026-11-24T16:41:55Z",
+          "sha256": "df2593310e9c4fd549160c0c0e934f53f5e31edddcbe2c81c21f412adcf782bc",
+          "commit": "e4be4248da303bb91546ab92f2ad2968908c66fa",
+          "executedAt": "2026-12-17T07:07:19Z",
           "conclusion": "success"
         }
       }
@@ -1868,9 +1868,9 @@
         ],
         "result": {
           "path": "quality/compat-results.json",
-          "sha256": "1339a92afe56e608ad5b78bd2acdf57b7fdb737f3c91036f1f5ffb692b914cb1",
-          "commit": "63678095e1832ed1a89ff913a3040406c3834a4c",
-          "executedAt": "2026-11-24T16:41:55Z",
+          "sha256": "df2593310e9c4fd549160c0c0e934f53f5e31edddcbe2c81c21f412adcf782bc",
+          "commit": "e4be4248da303bb91546ab92f2ad2968908c66fa",
+          "executedAt": "2026-12-17T07:07:19Z",
           "conclusion": "success"
         }
       }
@@ -1906,9 +1906,9 @@
         ],
         "result": {
           "path": "quality/compat-results.json",
-          "sha256": "1339a92afe56e608ad5b78bd2acdf57b7fdb737f3c91036f1f5ffb692b914cb1",
-          "commit": "63678095e1832ed1a89ff913a3040406c3834a4c",
-          "executedAt": "2026-11-24T16:41:55Z",
+          "sha256": "df2593310e9c4fd549160c0c0e934f53f5e31edddcbe2c81c21f412adcf782bc",
+          "commit": "e4be4248da303bb91546ab92f2ad2968908c66fa",
+          "executedAt": "2026-12-17T07:07:19Z",
           "conclusion": "success"
         }
       }
@@ -1944,9 +1944,9 @@
         ],
         "result": {
           "path": "quality/compat-results.json",
-          "sha256": "1339a92afe56e608ad5b78bd2acdf57b7fdb737f3c91036f1f5ffb692b914cb1",
-          "commit": "63678095e1832ed1a89ff913a3040406c3834a4c",
-          "executedAt": "2026-11-24T16:41:55Z",
+          "sha256": "df2593310e9c4fd549160c0c0e934f53f5e31edddcbe2c81c21f412adcf782bc",
+          "commit": "e4be4248da303bb91546ab92f2ad2968908c66fa",
+          "executedAt": "2026-12-17T07:07:19Z",
           "conclusion": "success"
         }
       }
@@ -1957,7 +1957,7 @@
       "feature": "manual navigation commit and accepted-document replay",
       "version": {
         "kind": "exact",
-        "value": "2.5.1",
+        "value": "2.5.2",
         "package": "payload-live-preview",
         "source": {
           "kind": "root-package"
@@ -1980,9 +1980,9 @@
         ],
         "result": {
           "path": "quality/compat-results.json",
-          "sha256": "1339a92afe56e608ad5b78bd2acdf57b7fdb737f3c91036f1f5ffb692b914cb1",
-          "commit": "63678095e1832ed1a89ff913a3040406c3834a4c",
-          "executedAt": "2026-11-24T16:41:55Z",
+          "sha256": "df2593310e9c4fd549160c0c0e934f53f5e31edddcbe2c81c21f412adcf782bc",
+          "commit": "e4be4248da303bb91546ab92f2ad2968908c66fa",
+          "executedAt": "2026-12-17T07:07:19Z",
           "conclusion": "success"
         }
       }
@@ -1993,7 +1993,7 @@
       "feature": "client navigation method and inline soft-navigation configuration",
       "version": {
         "kind": "exact",
-        "value": "2.5.1",
+        "value": "2.5.2",
         "package": "payload-live-preview",
         "source": {
           "kind": "root-package"
@@ -2016,9 +2016,9 @@
         ],
         "result": {
           "path": "quality/compat-results.json",
-          "sha256": "1339a92afe56e608ad5b78bd2acdf57b7fdb737f3c91036f1f5ffb692b914cb1",
-          "commit": "63678095e1832ed1a89ff913a3040406c3834a4c",
-          "executedAt": "2026-11-24T16:41:55Z",
+          "sha256": "df2593310e9c4fd549160c0c0e934f53f5e31edddcbe2c81c21f412adcf782bc",
+          "commit": "e4be4248da303bb91546ab92f2ad2968908c66fa",
+          "executedAt": "2026-12-17T07:07:19Z",
           "conclusion": "success"
         }
       }

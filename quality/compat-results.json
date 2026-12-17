@@ -1,11 +1,11 @@
 {
   "workflow": "ci.yml",
-  "id": 45405412178,
-  "url": "https://github.com/relative23/payload-live-preview/actions/runs/45405412178",
-  "commit": "63678095e1832ed1a89ff913a3040406c3834a4c",
+  "id": 49977232838,
+  "url": "https://github.com/relative23/payload-live-preview/actions/runs/49977232838",
+  "commit": "e4be4248da303bb91546ab92f2ad2968908c66fa",
   "event": "push",
   "conclusion": "success",
-  "executedAt": "2026-11-24T16:41:55Z",
+  "executedAt": "2026-12-17T07:07:19Z",
   "jobs": [
     {
       "conclusion": "success",
