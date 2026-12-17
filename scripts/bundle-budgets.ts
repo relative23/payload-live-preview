@@ -50,7 +50,7 @@
 // 2026-12-16 (a nested array stays in view where a custom element around its slot changes its classes):
 // measured 146_918 raw / 46_886 gzip / 40_830 brotli (+877 / +319 / +296); reserves unchanged.
 // 2026-12-17 (Astro's swap ends the route work of the page that was left):
-// measured 147_062 raw / 46_936 gzip / 40_866 brotli (+144 / +50 / +36); reserves unchanged.
-export const INLINE_BUDGET = { raw: 147_082, gzip: 46_961, brotli: 40_918 } as const;
+// measured 147_090 raw / 46_943 gzip / 40_841 brotli (+172 / +57 / +11); reserves unchanged.
+export const INLINE_BUDGET = { raw: 147_110, gzip: 46_968, brotli: 40_893 } as const;
 
 export { INLINE_FRAGMENT_BUDGET, INLINE_ROUTE_BUDGET } from './bundle-prelude-budgets';
