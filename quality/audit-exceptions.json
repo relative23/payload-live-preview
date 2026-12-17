@@ -23,7 +23,7 @@
     },
     "examples/nuxt-payload": {
       "exposure": "quality/audit-exposure/nuxt-payload.json",
-      "exposureSha256": "dae3c7914c4220944dbefecf166067a297542b565630491735aea98384976213",
+      "exposureSha256": "055d0a4fd7b6fd0042a300bb9412d39ea197832d1179bc8258815ec576c187ac",
       "exceptions": []
     },
     "examples/astro-hybrid": {

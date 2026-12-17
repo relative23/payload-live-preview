@@ -269,19 +269,22 @@ type HookFunction = (this: unknown, ...args: unknown[]) => unknown;
 
 /**
  * `@vitejs/plugin-vue` 6.1+ reads `this.environment.config` inside `load` and
- * `transform` for Vite's dev-server allowlist check. Nitro runs this plugin
+ * `transform` for Vite's dev-server allowlist check. Nitro 2 runs this plugin
  * inside plain Rollup, where `this.environment` does not exist and no Vite dev
  * server is attached; supply a prototype-delegating context with an empty
  * `environment` so Rollup's own `PluginContext` methods remain intact.
+ *
+ * Where it does exist, Vite builds the server (Nuxt 5 with Nitro 3) and Nuxt's
+ * own Vue plugin compiles the same component, with the page's scope id. A
+ * second compile would be handed the first one's output, so this one stands aside.
  */
-function withRollupEnvironment(fn: HookFunction): HookFunction {
+function inRollupOnly(fn: HookFunction): HookFunction {
   return function (this: unknown, ...args: unknown[]): unknown {
-    const context =
-      typeof this === 'object' && this !== null && !('environment' in this)
-        ? (Object.create(this, {
-            environment: { value: { config: undefined }, enumerable: true },
-          }) as unknown)
-        : this;
+    if (typeof this !== 'object' || this === null) return fn.apply(this, args);
+    if ('environment' in this) return undefined;
+    const context = Object.create(this, {
+      environment: { value: { config: undefined }, enumerable: true },
+    }) as unknown;
     return fn.apply(context, args);
   };
 }
@@ -289,7 +292,7 @@ function withRollupEnvironment(fn: HookFunction): HookFunction {
 function wrapPluginHook(plugin: Record<string, unknown>, key: 'load' | 'transform'): void {
   const hook = plugin[key];
   if (typeof hook === 'function') {
-    plugin[key] = withRollupEnvironment(hook as HookFunction);
+    plugin[key] = inRollupOnly(hook as HookFunction);
     return;
   }
   if (typeof hook === 'object' && hook !== null) {
@@ -297,7 +300,7 @@ function wrapPluginHook(plugin: Record<string, unknown>, key: 'load' | 'transfor
     if (typeof entry.handler === 'function') {
       // Mutate `handler` in place so plugin-vue's `options()` hook still writes
       // `plugin.transform.filter` onto the object Rollup actually invokes.
-      entry.handler = withRollupEnvironment(entry.handler as HookFunction);
+      entry.handler = inRollupOnly(entry.handler as HookFunction);
     }
   }
 }
@@ -337,5 +340,9 @@ export function fragmentComponentPlugins(
   const record = vuePlugin as unknown as Record<string, unknown>;
   wrapPluginHook(record, 'load');
   wrapPluginHook(record, 'transform');
+  // Rollup never calls these, and Vite warns of them on a plugin added for one environment.
+  for (const hook of ['config', 'configResolved', 'configureServer']) {
+    Reflect.deleteProperty(record, hook);
+  }
   return [styles, vuePlugin];
 }

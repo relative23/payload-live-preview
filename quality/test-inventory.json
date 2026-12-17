@@ -22,7 +22,7 @@
   "totals": {
     "files": 564,
     "suites": 1088,
-    "tests": 5064,
+    "tests": 5067,
     "benchmarks": 13
   },
   "groups": {
@@ -65,7 +65,7 @@
     "unit": {
       "files": 459,
       "suites": 976,
-      "tests": 4629,
+      "tests": 4632,
       "benchmarks": 0
     }
   },
@@ -970,7 +970,7 @@
       "path": "tests/unit/adapters/fragment-node-transport.test.ts",
       "group": "unit",
       "suites": 2,
-      "tests": 12,
+      "tests": 13,
       "benchmarks": 0
     },
     {
@@ -1026,7 +1026,7 @@
       "path": "tests/unit/adapters/nuxt-fragment-build.test.ts",
       "group": "unit",
       "suites": 1,
-      "tests": 4,
+      "tests": 6,
       "benchmarks": 0
     },
     {

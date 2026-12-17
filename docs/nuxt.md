@@ -4,6 +4,8 @@ Nuxt with server-side rendering. A Nitro plugin injects the runtime into authori
 
 Nuxt 4 is supported. Nuxt 3 reached its [end of life](https://nuxt.com/docs/4.x/community/roadmap) on 31 July 2026; since 3.0 nothing here runs against it, and it is not supported. CI runs the example ([`examples/nuxt-payload`](../examples/nuxt-payload), in Nuxt 4's `app/` layout) on every push: on its development server against the mock admin and from the real admin, and its production build from the real admin, each in Chromium, Firefox and WebKit. The `production-lifecycle` job builds a Nuxt 4 host from the stored package archive. The version CI installs is in the [README's table](../README.md#compatibility).
 
+Nuxt 5 is a pre-release and not supported yet; a scheduled job runs the example against it every day as an early warning. What changes for a project: [`nuxt/server` and Nuxt 5](#nuxtserver-and-nuxt-5).
+
 Environment names used below: `PUBLIC_PAYLOAD_ADMIN_ORIGIN` is the admin origin the browser sees, `PAYLOAD_URL` the Payload origin server code talks to, `SITE_ORIGIN` this site's own origin, and `TOKEN_SECRET` the secret the Payload side shares for signed tokens.
 
 ## Install
@@ -322,6 +324,56 @@ any render that throws; the runtime patches the boundary instead. The page owns 
 The alternative to the plugins is a `defineComponent` in a `.ts` file, which
 Nitro reads as it is.
 Registry, limits, the fallback and the abuse model: [hybrid.md](hybrid.md).
+
+## `nuxt/server` and Nuxt 5
+
+Nuxt 4.6 added `nuxt/server`, one set of server helpers for Nitro 2 and
+Nitro 3. Its handlers find the web request on `event.req`, so a route written
+with it runs unchanged on Nuxt 4 and on the Nuxt 5 pre-release:
+
+```ts
+// server/routes/payload/fragment.post.ts
+import { defineEventHandler } from 'nuxt/server';
+import { createFragmentEndpoint } from 'payload-live-preview/nuxt';
+import Hero from '../../../components/Hero.vue';
+import { heroProps } from '../../../lib/hero';
+
+const endpoint = createFragmentEndpoint({
+  // The origin the browser sees, where a proxy in front of Nuxt terminates TLS.
+  allowedOrigins: [SITE_ORIGIN],
+  authorize: { type: 'signed-token', secret: TOKEN_SECRET, audience: SITE_ORIGIN },
+  registry: { hero: { component: Hero, props: ({ fields }) => heroProps(fields) } },
+});
+
+export default defineEventHandler((event) => endpoint(event.req, event));
+```
+
+The asset route takes the same form, `asset(event.req)`. The fragment endpoint
+accepts `event.req` from payload-live-preview 3.1.1 on; 3.1.0 and older answer 500.
+
+`event.req.url` does not follow `X-Forwarded-Proto`, as the URL from
+`toWebRequest()` does. Behind a proxy that terminates TLS it begins with
+`http:` while the browser sends an `https:` origin, and the endpoint refuses the
+runtime's request with 403 and `{"error":"origin"}` until `allowedOrigins` names
+the site's public origin.
+
+For Nuxt 5 a project changes three things:
+
+- **Packages.** Nuxt 5 leaves the server and the router to the project:
+  `npm install nitro vue-router`. Without `nitro` the server stops at startup with
+  `NUXT_B1036`.
+- **Imports.** Nitro 3 has no server auto-imports by default and no
+  `toWebRequest()`. Import `defineEventHandler`, `useRuntimeConfig`, `setCookie` and
+  the like from `nuxt/server`.
+- **The setup.** Register the runtime through the [module](#the-short-setup). The
+  hand-written [Nitro plugin](#the-nitro-plugin) was not tried on Nuxt 5.
+
+`fragmentComponentPlugins` stays in `nuxt.config.ts`. Where Vite builds the
+server, as Nuxt 5 does with Nitro 3, Nuxt's own Vue plugin compiles the
+components and the one from the helper stands aside; on Nitro 2 it compiles them
+as before. The example ran on 5.0.0-alpha.0 on 18 December 2026 in Chromium, on
+its development server and as a production build, with Nitro 3 and with Nitro 2,
+and from the real admin with Nitro 3.
 
 ## Caveats
 

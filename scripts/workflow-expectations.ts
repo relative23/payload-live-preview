@@ -460,7 +460,7 @@ const LATEST_WATCH: WorkflowSpec = {
           run:
             'npm --prefix "examples/${{ matrix.fixture }}" install --no-audit --no-fund ' +
             '--no-package-lock --ignore-scripts ' +
-            '"${{ matrix.main }}@${{ steps.channel.outputs.tag }}" ${{ matrix.peers }}',
+            '"${{ matrix.main }}@${{ steps.channel.outputs.tag }}" ${{ matrix.peers }} ${{ matrix.lane-peers }}',
           condition: HAS_CHANNEL,
         },
         {
