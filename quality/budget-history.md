@@ -3,6 +3,72 @@
 Chronological ledger of why each inline, package-entry, tree-shaking, and whole-file byte budget moved.
 Moved out of the TypeScript budget modules on 2026-12-02 (`v3.0.0-rc.6`) so contributors never hit ESLint's 600-line file cap when recording a new budget change.
 
+## 2026-12-17 (Astro's swap ends the route work of the page that was left)
+
+- **Inline runtime (`scripts/bundle-budgets.ts`, `scripts/bundle-prelude-budgets.ts`):** the navigation lifecycle calls the runtime's `leaveRoute` at `astro:after-swap`, which cancels the update still under way, aborts the strategy work and forgets what the route owes (ADR 0004 §10, ADR 0018). Measured against the build of main (7fd2b8fc) at six commit times, Node 24.22.3 (raw / gzip / brotli, the same at every time): default `+172 / +57 / +11` (`147_090 / 46_943 / 40_841`), route `+172 / +183 / +196` (`156_753 / 49_999 / 43_332`), fragments `+172 / +193 / +140` (`162_326 / 51_887 / 44_941`); reserves unchanged. The default, route and fragment profiles rise alike in raw size, so the delivery overhead of the authorized Next.js row stays. The docs' rounded figure for the default script follows: about 144 KiB, 46 KiB gzip.
+- **Package entries (`scripts/entry-budgets.ts`):** the five entries that carry the generator `+172` to `+189` raw / `+68` to `+86` gzip / `+107` to `+178` Brotli, `client.js` `+140 / +41 / +29`, `index.js` `+312 / +108 / +1645` (its Brotli row, which fell with the previous entry, comes back: 83_391 to 83_424 over the base's six builds, 84_956 to 85_069 over these six), `ALL_JAVASCRIPT_BUDGET` `+312 / +121 / +242`; the three client bridges that carry the navigation lifecycle (`adapters/nextjs/client.js`, `adapters/nuxt/client.js`, `adapters/sveltekit/client.js`) `+17` raw / `+7` to `+10` gzip / `+4` to `+34` Brotli; each by the top of the six builds against the top of the base's six; reserves kept.
+- **Tree-shaking (`scripts/tree-shaking-budgets.ts`):** `initLivePreview` from `payload-live-preview` `+34 B gzip` (`57_506 → 57_540`), `generateInlineScript` `+63` (`59_692 → 59_755`), `initLivePreview` from `payload-live-preview/client` `+35` (`57_516 → 57_551`), `createLivePreviewMiddleware` `+63` (`65_983 → 66_046`); `docs/benchmarks.md` follows.
+- **Whole files (`scripts/whole-file-budgets.ts`):** `initLivePreview` from `dist/client.js` `+123 B raw` (`178_988 → 179_111`); `docs/benchmarks.md` follows, and `docs/deployment.md` and `docs/options.md` take the runtime artifact (147 030 B) and the authorized Next.js total (164 745 B).
+
+## 2026-12-16 (a nested array stays in view where a custom element around its slot changes its classes)
+
+- **Inline runtime (`scripts/bundle-budgets.ts`, `scripts/bundle-prelude-budgets.ts`):** in an array item each nested slot is named by the JSON of its scope (its key and the keys on it and around it) and its place in that scope, which the plan pairs first, apart from the elements around it, and each element around slots, the item included, by the names of those it holds; the morph takes such a name as a key, a protected item is kept only where its name equals the rendered one's, a slot whose nested template is empty is static content to the morph as to the plan, a slot's and a holder's name start with their own key, a slot in or as a protected element takes only its nested template, where the morph keeps it and where the applier moves it, another slot the applier moves takes the morph's attribute rule, a slot whose own key changed gives its rows to the rendered one, and the applier releases the islands an update takes out of the page, of those connected before it (ADR 0008 §12). Measured against the build of main (24749196, whose `pll init` moved no inline row) at six commit times, Node 24.22.3 (raw / gzip / brotli, the same at every time): default `+877 / +319 / +296` (`146_918 / 46_886 / 40_830`), route `+926 / +212 / +153` (`156_581 / 49_816 / 43_136`), fragments `+926 / +195 / +268` (`162_154 / 51_694 / 44_801`); reserves unchanged. The route and the fragment prelude carry the morph, which moves the delivery overhead of the authorized Next.js row (`tests/fixtures/delivery-budgets.ts`) by `+49`.
+- **Package entries (`scripts/entry-budgets.ts`):** the five entries that carry the generator `+975` raw / `+251` to `+268` gzip / `+137` to `+189` Brotli, `client.js` `+1032 / +353 / +260`, `fragment.js` `+1032 / +343 / +324`, `index.js` `+2007 / +619 / −1181` (its Brotli row fell from 84_452 to 84_605 over the base's six builds to 83_391 to 83_424 over these six), `ALL_JAVASCRIPT_BUDGET` `+2007 / +611 / +412`, each by the top of the six builds against the top of the base's six; reserves kept (the Brotli rows that move with the commit's time 114 to 137 B over the largest build).
+- **Tree-shaking (`scripts/tree-shaking-budgets.ts`):** `initLivePreview` from `payload-live-preview` `+396 B gzip` (`57_110 → 57_506`), `generateInlineScript` `+251` (`59_441 → 59_692`), `initLivePreview` from `payload-live-preview/client` `+398` (`57_118 → 57_516`), `morphElement` `+30` (`2_041 → 2_071`), `createLivePreviewMiddleware` `+256` (`65_727 → 65_983`); `docs/benchmarks.md` follows.
+- **Whole files (`scripts/whole-file-budgets.ts`):** `morphElement` from `dist/client.js` `+51 B raw` (`6_722 → 6_773`) and `initLivePreview` `+1032 B` (`177_956 → 178_988`); `docs/benchmarks.md` follows, and `docs/deployment.md` and `docs/options.md` take the runtime artifact (146 858 B) and the authorized Next.js total (164 573 B).
+
+## 2026-12-16 (`pll init` reads no comparison as type arguments, a `public` accessor as unreadable, and a missing manifest as naming nothing)
+
+- **Package entries (`scripts/entry-budgets.ts`):** `doctor-cli.js` `+202` raw, `+83` gzip, `+79` Brotli, the same in nine builds at the commit times of the 2026-12-15 measurement (100_003 / 34_028 / 29_469). The archive by the same raw difference, gzip `+84` (216_942..216_962) and Brotli `+77`, each at the top of the range. No other row moved.
+
+## 2026-12-16 (`pll init` reads type arguments before a call and a function's braced return type, and an escaped option key as unreadable)
+
+- **Package entries (`scripts/entry-budgets.ts`):** `doctor-cli.js` `+189` raw, `+77` gzip, `+67` Brotli, the same in nine builds at the commit times of the 2026-12-15 measurement (99_801 / 33_945 / 29_390). The archive by the same raw difference, gzip `+76` (216_858..216_878) and Brotli `+28`, each at the top of the range. No other row moved.
+
+## 2026-12-16 (`pll init` reads past parentheses only around one whole function, splits no declaration at a regular expression, and names a file whose draft stays)
+
+- **Package entries (`scripts/entry-budgets.ts`):** `doctor-cli.js` `+435` raw, `+118` gzip, `+108` Brotli, the same in nine builds at the commit times of the 2026-12-15 measurement (99_612 / 33_868 / 29_323). The archive by the same raw difference, gzip `+118` (216_782..216_802) and Brotli `+157` at the top of the range. No other row moved.
+
+## 2026-12-16 (`pll init` counts a typed default and a link that leads nowhere as the project's, and names what it wrote before a failure)
+
+- **Package entries (`scripts/entry-budgets.ts`):** `doctor-cli.js` `+344` raw, `+104` gzip, `+53` Brotli, the same in nine builds at the commit times of the 2026-12-15 measurement (99_177 / 33_750 / 29_215); the reading of a module's text moved to its own module, which the bundle joins again. The archive by the same raw difference, gzip `+101` (216_664..216_684) and Brotli `+73` at the top of the range. No other row moved.
+
+## 2026-12-16 (`pll init` reads the whole default export, so a called or comma-joined arrow is no default function)
+
+- **Package entries (`scripts/entry-budgets.ts`):** `doctor-cli.js` `+357` raw, `+132` gzip, `+165` Brotli, the same in nine builds at the commit times of the 2026-12-15 measurement (98_833 / 33_646 / 29_162). The archive by the same raw difference, gzip `+133` (216_563..216_583) and Brotli `+124` at the top of the range (187_764..187_910). No other row moved.
+
+## 2026-12-16 (`pll init` counts a parenthesised arrow as a default function, divides after a postfix operator, and withholds the hook where an option's key is computed)
+
+- **Package entries (`scripts/entry-budgets.ts`):** `doctor-cli.js` `+63` raw, `+21` gzip, `−6` Brotli, the same in nine builds at the commit times of the 2026-12-15 measurement (98_476 / 33_514 / 28_997). The archive by the same raw and gzip difference (216_430..216_450) and Brotli `+19` at the top of the range (187_640..187_786). No other row moved.
+
+## 2026-12-16 (`pll init` reads a regular expression as no string, and a default in parentheses only before an arrow)
+
+- **Package entries (`scripts/entry-budgets.ts`):** `doctor-cli.js` carries the scan of a regular expression literal and the narrower default-function check: `+515` raw, `+260` gzip, `+234` Brotli, the same in nine builds at the commit times of the 2026-12-15 measurement (98_413 / 33_493 / 29_003). The archive by the same raw difference, gzip `+261` (216_409..216_429) and Brotli `+204` at the top of the range (187_621..187_767). No other row moved.
+
+## 2026-12-16 (`pll init` reads the export SvelteKit reads, wires only an authorizer with a default function, and writes a file whole)
+
+- **Package entries (`scripts/entry-budgets.ts`):** `doctor-cli.js` carries the source with its strings blanked, the check of the site's own authorizer for a default function and the write beside the path that is then linked in: `+899` raw, `+357` gzip, `+286` Brotli, the same in nine builds at the commit times of the 2026-12-15 measurement (97_898 / 33_233 / 28_769). The archive by the same raw difference, gzip `+353` (216_148..216_168) and Brotli `+307` at the top of the range (187_417..187_563). No other row moved.
+
+## 2026-12-16 (`pll init` reads `src/env.ts`'s declarations and writes nothing through a link out of the project)
+
+- **Package entries (`scripts/entry-budgets.ts`):** `doctor-cli.js` reads the `defineEnvVars` call of the project's own `src/env.ts` with comments blanked, each name with the module that exports it, and checks a file's folder for a link out of the project before planning and before writing: `+1_918` raw, `+658` gzip, `+541` Brotli, the same in nine builds at the same commit times (96_999 / 32_876 / 28_483). The archive by the same raw difference, gzip `+654` (215_795..215_815) and Brotli `+547` at the top of the range (187_110..187_256). No other row moved.
+
+## 2026-12-16 (`pll init` holds a SvelteKit hook the project's environment does not declare)
+
+- **Package entries (`scripts/entry-budgets.ts`):** `doctor-cli.js` carries the check of the names a SvelteKit hook imports from `$app/env/private` and `$app/env/public` against the project's own `src/env.ts`: `+783` raw, `+255` gzip, `+226` Brotli, the same in nine builds at the same commit times (95_081 / 32_218 / 27_942). The archive by the same raw difference, gzip `+257` (215_141..215_161) and Brotli `+212` at the top of the range (186_563..186_709). No other row moved.
+
+## 2026-12-16 (`pll init` keeps a site's own authorizer)
+
+- **Package entries (`scripts/entry-budgets.ts`):** `doctor-cli.js` carries the check for a folder's index under the quick start's name and the hold on a file that names a module `pll init` did not write: `+857` raw, `+311` gzip, `+263` Brotli, the same in nine builds at the same commit times (94_298 / 31_963 / 27_716). The archive by the same raw difference, gzip `+310` (214_884..214_904) and Brotli `+260` at the top of the range (186_351..186_497). No other row moved.
+
+## 2026-12-16 (`pll init` prints what it must not write)
+
+- **Package entries (`scripts/entry-budgets.ts`):** `doctor-cli.js` carries the two checks `pll init` makes before it writes (a module of the same name under another extension, a package the manifest does not name): `+1_734` raw, `+596` gzip, `+498` Brotli, the same in nine builds at the commit times of the 2026-12-15 measurement (93_441 / 31_652 / 27_453). The archive by the same raw difference, gzip `+595` (214_574..214_594) and Brotli `+486` at the top of the range (186_091..186_237). No other row moved.
+
+## 2026-12-15 (`pll init` writes the README's quick start)
+
+- **Package entries (`scripts/entry-budgets.ts`):** `doctor-cli.js` carries `pll init` and the README extractor it shares with the quick start replay (ADR 0033): `+7_284` raw, `+2_752` gzip, `+2_250` Brotli against CI's row of main 8a29a050 (84_566 / 28_363 / 24_791); the row was the same in nine builds at different commit times. The archive by the same raw and gzip difference; its Brotli row 120 B over the largest of the nine builds (185_605..185_751 before the last `+86` of the CLI, 185_691..185_837 with it). No entry a page loads moved, and the inline, tree-shaking and whole-file rows are unchanged.
+
 ## 2026-12-15 (a refresh being aborted asks for no retry)
 
 - **Inline runtime (`scripts/bundle-budgets.ts`, `scripts/bundle-prelude-budgets.ts`):** `retryAfter` also refuses once its refresh's signal is aborted, which its abort listeners see while the refresh is still the one in flight (ADR 0018, addendum of 2026-12-15). Measured against the build of the commit before at the same commit time, with Node 24.22.3 first on the path (raw / gzip / brotli): default `+6 / +5 / −54` (`146_041 / 46_567 / 40_483`), route `+6 / +5 / −48`, fragments `+6 / +5 / +9`. Each budget moves by the measured difference; reserves unchanged. The docs' rounded figures follow the measurement: the default inline script is about 143 KiB raw and 45 KiB gzip, 48 to 50 KiB gzip with a prelude.

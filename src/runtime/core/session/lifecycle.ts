@@ -372,6 +372,16 @@ export class LivePreviewRuntime {
   }
 
   /**
+   * After Astro's swap, before its commit: the route being left owes nothing
+   * more, and its update still waiting (for its population, say) stops. The
+   * commit replays the last accepted message. @internal
+   */
+  leaveRoute(): void {
+    this.cancelActiveUpdate(true);
+    this.state.leaveRoute();
+  }
+
+  /**
    * Supersede work owned by the route being left, then rescan and locally
    * replay the last accepted snapshot. The ordinary public refresh keeps
    * buffered work; only a confirmed router commit crosses this boundary.

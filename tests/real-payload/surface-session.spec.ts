@@ -123,10 +123,15 @@ async function expectRecovery(
   }
 }
 
-/** One document the preview's origin served to a frame, and whether it carried the runtime. */
+/**
+ * One document the preview's origin served to a frame, and whether it carried the runtime; `cookie` says whether the
+ * frame's request carried `payload-token` (never its value) and `serverMs` how long the site took to its first byte.
+ */
 interface PreviewDocument {
   readonly atMs: number;
   readonly status: number;
+  readonly cookie: boolean | null;
+  readonly serverMs: number | null;
   readonly bytes: number | null;
   readonly runtime: boolean | null;
 }
@@ -134,8 +139,11 @@ interface PreviewDocument {
 /**
  * What the editor's frames were given, and what the preview's frames printed as errors or warnings. Once in about a
  * hundred CI runs (2026-12-14, astro-session in Chromium) the first frame after the sign-in stayed without a runtime
- * for the rest of the test, and the report could not say whether the site had refused the session or the runtime had
- * not started; local runs against a cold admin, on one core too, answered the session check in 6 to 97 ms.
+ * for the rest of the test; local runs against a cold admin, on one core too, answered the session check in 6 to 97
+ * ms. The record of the next one (2026-12-15, CI run 49623148793) showed the site had refused: the frame's only
+ * document was the public page, while a request with the same cookie 30 s later got the runtime and the admin knew
+ * the user. The cookie and the site's time tell the three refusals apart: no cookie on the frame's request, a session
+ * check that ran into its 3 s limit, or a quick refusal by the admin.
  */
 function watchPreview(page: Page): {
   readonly documents: PreviewDocument[];
@@ -148,19 +156,30 @@ function watchPreview(page: Page): {
     if (!response.url().startsWith(`${PREVIEW_ORIGIN}/`)) return;
     if (response.request().resourceType() !== 'document') return;
     const atMs = Date.now() - started;
-    void response.body().then(
-      (body) => {
-        documents.push({
-          atMs,
-          status: response.status(),
-          bytes: body.length,
-          runtime: body.includes('__livePreview'),
-        });
-      },
-      () => {
-        documents.push({ atMs, status: response.status(), bytes: null, runtime: null });
-      },
+    const request = response.request();
+    const timing = request.timing();
+    const serverMs =
+      timing.requestStart >= 0 && timing.responseStart >= timing.requestStart
+        ? Math.round(timing.responseStart - timing.requestStart)
+        : null;
+    const cookie = request.headerValue('cookie').then(
+      (value) => (value ?? '').split(/;\s*/u).some((pair) => pair.startsWith('payload-token=')),
+      () => null,
     );
+    const body = response.body().then(
+      (bytes) => bytes,
+      () => null,
+    );
+    void Promise.all([cookie, body]).then(([sent, bytes]) => {
+      documents.push({
+        atMs,
+        status: response.status(),
+        cookie: sent,
+        serverMs,
+        bytes: bytes?.length ?? null,
+        runtime: bytes === null ? null : bytes.includes('__livePreview'),
+      });
+    });
   });
   page.on('console', (message) => {
     if (!message.location().url.startsWith(PREVIEW_ORIGIN)) return;

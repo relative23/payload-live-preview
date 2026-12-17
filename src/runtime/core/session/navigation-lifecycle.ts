@@ -13,6 +13,12 @@ export interface NavigationLifecycleTarget {
   refreshCache(): void;
   /** Re-scan and replay the last accepted document after a committed router navigation. */
   refreshAfterNavigation?(): void;
+  /**
+   * Drop the work the route being left owes or has under way, once the router
+   * swapped the next route in and before it commits it (Astro's `astro:after-swap`).
+   * @internal
+   */
+  leaveRoute?(): void;
 }
 
 /** Package-owned event dispatched after a framework router commit. @internal */
@@ -54,6 +60,8 @@ export function bindNavigationLifecycle(
   };
   let astroNavigationArmed = false;
   const onAstroAfterSwap = (): void => {
+    // A save the admin reports before the commit must not render the route being left onto the next one.
+    target.leaveRoute?.();
     astroNavigationArmed = true;
   };
   const onSoftNavigation = (event: Event): void => {
