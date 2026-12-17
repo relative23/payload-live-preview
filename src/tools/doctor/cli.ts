@@ -7,6 +7,7 @@
  * the source that 3.0 changes, 4 a newer version on the registry.
  */
 import { runMigrateCommand } from '../migrate/cli';
+import { runInitCommand } from '../init/cli';
 import { formatReport } from './format';
 import { describeFailure, redactToken, runDoctor, type DoctorFetch } from './probe';
 import { formatUpdates, readUpdates } from './updates';
@@ -195,6 +196,7 @@ function parseArgs(argv: readonly string[]): ParsedArgs {
 
 const HELP_TEXT = `pll doctor — audit what a live-preview deployment actually serves
 pll migrate — rewrite the names and entries a major release renamed or moved
+pll init — lay the README's quick start for your framework into this project
 
 Usage:
   pll doctor <url> [--admin <origin>] [--header <name: value>]... [--header-env <var>]...
@@ -202,6 +204,7 @@ Usage:
   pll doctor --v3 <path> [--json]
   pll doctor --updates [--registry <url>] [--json]
   pll migrate <path> [--write] [--only <id,id>]
+  pll init [--framework <name>] [--dry-run]
 
 The URL is fetched twice: once as an ordinary visitor, without any intent
 parameter, and once the way the Payload admin's iframe loads it, with
@@ -340,6 +343,7 @@ export async function run(argv: readonly string[], fetchImpl?: DoctorFetch): Pro
     return subcommand === undefined ? 1 : 0;
   }
   if (subcommand === 'migrate') return runMigrateCommand(rest);
+  if (subcommand === 'init') return runInitCommand(rest);
   if (subcommand !== 'doctor') {
     process.stderr.write(`pll: unknown command "${subcommand}". Try \`pll --help\`.\n`);
     return 1;

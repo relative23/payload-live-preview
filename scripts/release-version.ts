@@ -22,9 +22,11 @@ function versionCore(version: string): readonly [number, number, number] {
  *
  * - a prerelease `X.Y.Z-<label>.<n>` → `<label>`, so `2.0.0-beta.0` lands on
  *   `beta` and installs keep resolving the stable `latest`;
- * - a stable version whose major is below the major of `latest` → `legacy`, so
- *   a 1.x security fix published after 2.0.0 cannot take `latest` back (`1.x`
- *   itself is refused by npm as a dist-tag, it parses as a semver range);
+ * - a stable version whose major is below the major of `latest` →
+ *   `legacy-<major>`, so a 2.x fix published after 3.0.0 cannot take `latest`
+ *   back and each older major keeps a tag of its own (`2.x` itself is refused
+ *   by npm as a dist-tag, it parses as a semver range). 1.x stays on `legacy`,
+ *   the tag `release/1.x` publishes it under;
  * - any other stable version → `latest`, refused when it is below `latest` in
  *   the same major, which would move `latest` backwards.
  *
@@ -38,7 +40,7 @@ export function distTagForVersion(version: string, latest: string | undefined): 
   if (!isPackageVersion(latest)) throw new Error(`invalid latest version: ${latest}`);
   const [major, minor, patch] = versionCore(version);
   const [latestMajor, latestMinor, latestPatch] = versionCore(latest);
-  if (major < latestMajor) return 'legacy';
+  if (major < latestMajor) return `legacy-${major}`;
   if (
     major === latestMajor &&
     (minor < latestMinor || (minor === latestMinor && patch < latestPatch))

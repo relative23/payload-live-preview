@@ -4,6 +4,7 @@
  * file (`// app/layout.tsx`, `<!-- src/routes/+layout.svelte -->`, or the first
  * line of an Astro frontmatter), so the page itself is the source of a replay: a
  * snippet that stops working fails where it is read, not in a copy of it.
+ * `pll init` writes from the same blocks, read off the README the package ships.
  */
 
 export interface QuickstartFile {
@@ -58,4 +59,17 @@ export function quickstartFiles(readme: string, heading: string): readonly Quick
   }
   if (files.length === 0) throw new Error(`"### ${heading}" has no code block`);
   return files;
+}
+
+/** The first block under "## Configure Payload": the config plugin a site's Payload config adds. */
+export function payloadPluginBlock(readme: string): string {
+  const heading = '\n## Configure Payload\n';
+  const start = readme.indexOf(heading);
+  if (start === -1) throw new Error('the README has no "## Configure Payload" section');
+  const rest = readme.slice(start + heading.length);
+  const end = rest.search(/\n## /u);
+  const section = end === -1 ? rest : rest.slice(0, end);
+  const [block] = section.matchAll(FENCE);
+  if (block === undefined) throw new Error('"## Configure Payload" has no code block');
+  return `${block[2] ?? ''}\n`;
 }

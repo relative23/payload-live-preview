@@ -20,9 +20,9 @@
     "vitest.stryker.config.ts"
   ],
   "totals": {
-    "files": 557,
-    "suites": 1078,
-    "tests": 4988,
+    "files": 563,
+    "suites": 1087,
+    "tests": 5064,
     "benchmarks": 13
   },
   "groups": {
@@ -47,7 +47,7 @@
     "integration": {
       "files": 25,
       "suites": 30,
-      "tests": 115,
+      "tests": 116,
       "benchmarks": 0
     },
     "real-payload": {
@@ -63,9 +63,9 @@
       "benchmarks": 0
     },
     "unit": {
-      "files": 452,
-      "suites": 966,
-      "tests": 4554,
+      "files": 458,
+      "suites": 975,
+      "tests": 4629,
       "benchmarks": 0
     }
   },
@@ -704,7 +704,7 @@
       "path": "tests/integration/runtime-preview-context.test.ts",
       "group": "integration",
       "suites": 1,
-      "tests": 16,
+      "tests": 17,
       "benchmarks": 0
     },
     {
@@ -1936,7 +1936,7 @@
       "path": "tests/unit/core/navigation-lifecycle.test.ts",
       "group": "unit",
       "suites": 1,
-      "tests": 9,
+      "tests": 10,
       "benchmarks": 0
     },
     {
@@ -2146,7 +2146,7 @@
       "path": "tests/unit/core/route-waits-for-the-save.test.ts",
       "group": "unit",
       "suites": 1,
-      "tests": 18,
+      "tests": 25,
       "benchmarks": 0
     },
     {
@@ -2185,10 +2185,24 @@
       "benchmarks": 0
     },
     {
+      "path": "tests/unit/core/structural-applier-copies.test.ts",
+      "group": "unit",
+      "suites": 1,
+      "tests": 10,
+      "benchmarks": 0
+    },
+    {
+      "path": "tests/unit/core/structural-applier-islands.test.ts",
+      "group": "unit",
+      "suites": 1,
+      "tests": 2,
+      "benchmarks": 0
+    },
+    {
       "path": "tests/unit/core/structural-applier-items.test.ts",
       "group": "unit",
       "suites": 1,
-      "tests": 11,
+      "tests": 12,
       "benchmarks": 0
     },
     {
@@ -2217,6 +2231,13 @@
       "group": "unit",
       "suites": 1,
       "tests": 1,
+      "benchmarks": 0
+    },
+    {
+      "path": "tests/unit/core/structural-applier-slot-holders.test.ts",
+      "group": "unit",
+      "suites": 1,
+      "tests": 25,
       "benchmarks": 0
     },
     {
@@ -2665,6 +2686,27 @@
       "group": "unit",
       "suites": 3,
       "tests": 9,
+      "benchmarks": 0
+    },
+    {
+      "path": "tests/unit/init/init-modules.test.ts",
+      "group": "unit",
+      "suites": 1,
+      "tests": 4,
+      "benchmarks": 0
+    },
+    {
+      "path": "tests/unit/init/init-publish.test.ts",
+      "group": "unit",
+      "suites": 0,
+      "tests": 2,
+      "benchmarks": 0
+    },
+    {
+      "path": "tests/unit/init/init.test.ts",
+      "group": "unit",
+      "suites": 5,
+      "tests": 24,
       "benchmarks": 0
     },
     {
@@ -3301,7 +3343,7 @@
       "path": "tests/unit/quality/complexity-budget.test.ts",
       "group": "unit",
       "suites": 3,
-      "tests": 16,
+      "tests": 15,
       "benchmarks": 0
     },
     {
