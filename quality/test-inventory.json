@@ -20,9 +20,9 @@
     "vitest.stryker.config.ts"
   ],
   "totals": {
-    "files": 560,
-    "suites": 1081,
-    "tests": 5025,
+    "files": 563,
+    "suites": 1087,
+    "tests": 5054,
     "benchmarks": 13
   },
   "groups": {
@@ -63,9 +63,9 @@
       "benchmarks": 0
     },
     "unit": {
-      "files": 455,
-      "suites": 969,
-      "tests": 4591,
+      "files": 458,
+      "suites": 975,
+      "tests": 4620,
       "benchmarks": 0
     }
   },
@@ -2689,6 +2689,27 @@
       "benchmarks": 0
     },
     {
+      "path": "tests/unit/init/init-modules.test.ts",
+      "group": "unit",
+      "suites": 1,
+      "tests": 4,
+      "benchmarks": 0
+    },
+    {
+      "path": "tests/unit/init/init-publish.test.ts",
+      "group": "unit",
+      "suites": 0,
+      "tests": 2,
+      "benchmarks": 0
+    },
+    {
+      "path": "tests/unit/init/init.test.ts",
+      "group": "unit",
+      "suites": 5,
+      "tests": 24,
+      "benchmarks": 0
+    },
+    {
       "path": "tests/unit/inline-fragment-guard.test.ts",
       "group": "unit",
       "suites": 1,
@@ -3322,7 +3343,7 @@
       "path": "tests/unit/quality/complexity-budget.test.ts",
       "group": "unit",
       "suites": 3,
-      "tests": 16,
+      "tests": 15,
       "benchmarks": 0
     },
     {

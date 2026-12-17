@@ -144,6 +144,11 @@ mechanism stays: `--freeze` and the comparison remain in
 `scripts/check-complexity.ts`, and seven unit cases hold them against a freeze
 the tests set themselves.
 
+2026-12-15 (3.1): the freeze of the 3.0 line, set at `v3.0.0-rc.7` (#328), ends
+the same way. `3.0.0` reached npm on 2026-12-08, and the first change of 3.1
+removes `frozen` and the snapshot together; the test case that read the snapshot
+goes with it.
+
 ### 7. 1.x security fixes: the way (added 2026-09-11)
 
 `SECURITY.md` promises 1.x security fixes until 2026-12-04 or 90 days after

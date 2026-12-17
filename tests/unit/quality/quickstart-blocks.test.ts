@@ -4,7 +4,7 @@
  */
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { quickstartFiles } from '../../../scripts/quickstart-blocks';
+import { quickstartFiles } from '../../../src/tools/init/quickstart-blocks';
 
 const readme = readFileSync('README.md', 'utf8');
 const paths = (heading: string): readonly string[] =>
