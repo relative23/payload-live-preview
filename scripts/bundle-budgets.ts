@@ -51,6 +51,8 @@
 // measured 146_918 raw / 46_886 gzip / 40_830 brotli (+877 / +319 / +296); reserves unchanged.
 // 2026-12-17 (Astro's swap ends the route work of the page that was left):
 // measured 147_090 raw / 46_943 gzip / 40_841 brotli (+172 / +57 / +11); reserves unchanged.
-export const INLINE_BUDGET = { raw: 147_110, gzip: 46_968, brotli: 40_893 } as const;
+// 2026-12-17 (the 3.1.0 version string): the Version PR's tree measures
+// 147_090 raw / 46_943 gzip / 40_894 brotli against main's 40_841 (+0 / +0 / +53); reserves unchanged.
+export const INLINE_BUDGET = { raw: 147_110, gzip: 46_968, brotli: 40_946 } as const;
 
 export { INLINE_FRAGMENT_BUDGET, INLINE_ROUTE_BUDGET } from './bundle-prelude-budgets';
