@@ -3,6 +3,10 @@
 Chronological ledger of why each inline, package-entry, tree-shaking, and whole-file byte budget moved.
 Moved out of the TypeScript budget modules on 2026-12-02 (`v3.0.0-rc.6`) so contributors never hit ESLint's 600-line file cap when recording a new budget change.
 
+## 2026-12-17 (the 3.1.0 version string)
+
+- **Inline runtime (`scripts/bundle-budgets.ts`):** the Version PR for 3.1.0 writes the new version into the inline runtime, and at the same raw and gzip size the default inline script's Brotli row moves from 40_841 (main's build in CI, 4b2456cf) to 40_894 on the Version PR's tree (Node 24.22.3), one byte over its budget. The row's budget moves by the measured `+53` to 40_946; its reserve stays 52 bytes. The route and fragment rows pass on that tree as they stand.
+
 ## 2026-12-17 (Astro's swap ends the route work of the page that was left)
 
 - **Inline runtime (`scripts/bundle-budgets.ts`, `scripts/bundle-prelude-budgets.ts`):** the navigation lifecycle calls the runtime's `leaveRoute` at `astro:after-swap`, which cancels the update still under way, aborts the strategy work and forgets what the route owes (ADR 0004 §10, ADR 0018). Measured against the build of main (7fd2b8fc) at six commit times, Node 24.22.3 (raw / gzip / brotli, the same at every time): default `+172 / +57 / +11` (`147_090 / 46_943 / 40_841`), route `+172 / +183 / +196` (`156_753 / 49_999 / 43_332`), fragments `+172 / +193 / +140` (`162_326 / 51_887 / 44_941`); reserves unchanged. The default, route and fragment profiles rise alike in raw size, so the delivery overhead of the authorized Next.js row stays. The docs' rounded figure for the default script follows: about 144 KiB, 46 KiB gzip.
