@@ -337,6 +337,12 @@ export class RuntimeState {
     this.fragmentControllers.clear();
   }
 
+  /** The route being left owes nothing more and has nothing under way, its route refresh included. */
+  leaveRoute(): void {
+    this.abortStrategies();
+    this.forgetOwedWork();
+  }
+
   /** Abort all strategy work, the route refresh included: a navigation, a lost connection or a stop. */
   abortStrategies(): void {
     this.routeRetryForSave = false;

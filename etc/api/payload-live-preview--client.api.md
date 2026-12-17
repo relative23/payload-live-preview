@@ -701,6 +701,8 @@ export interface NavigationLifecycleOptions {
 
 // @public
 export interface NavigationLifecycleTarget {
+    // @internal
+    leaveRoute?(): void;
     refreshAfterNavigation?(): void;
     refreshCache(): void;
     // (undocumented)
