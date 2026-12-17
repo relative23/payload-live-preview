@@ -17,8 +17,13 @@ import {
 } from './array-template';
 import { safeStringify } from '@field-types/utils';
 import { diffArray, type ArrayPatch } from '@schema/diff';
-import { isMorphBoundary, retainIslandBoundary } from './islands';
-import { captureFocus, isSameKind, restoreFocus, morphElement } from './morph';
+import {
+  astroIslandsIn,
+  isMorphBoundary,
+  releaseDisconnectedIslands,
+  retainIslandBoundary,
+} from './islands';
+import { captureFocus, isSameKind, restoreFocus, morphElement, syncAttributes } from './morph';
 import { templateSanitizeOptions } from './template-sanitize';
 
 /** @internal */
@@ -62,10 +67,15 @@ export interface StructuralApplyOptions {
 export function applyStructuralPatches(options: StructuralApplyOptions): boolean | null {
   const plan = prepareStructuralPlan(options.container, options.patches, options);
   if (plan === null) return null;
-  return commitStructuralPlan(plan, options.store, {
+  // An island the update takes out of the page is released, as a fragment morph does (ADR 0021);
+  // one already out of it, in a list the page holds detached, is not the update's to release.
+  const islands = astroIslandsIn(options.container).filter((island) => island.isConnected);
+  const mutated = commitStructuralPlan(plan, options.store, {
     morph: options.morph ?? true,
     onDuplicateKey: options.onDuplicateKey,
   });
+  releaseDisconnectedIslands(islands);
+  return mutated;
 }
 
 // Plan records are tuples: many are created per recursive render, and named
@@ -101,10 +111,65 @@ interface CommitOptions {
   readonly onDuplicateKey: ((container: Element, key: string) => void) | undefined;
 }
 
-/** A rendered slot that still carries a nested template keeps its children for its own plan. */
+/**
+ * A rendered slot with a nested template keeps its children for its own plan;
+ * one whose template is empty shows its rendered static content, as the plan
+ * reads it (`prepareNestedSlots`).
+ */
 function isManagedNestedSlot(_live: Element, rendered: Element): boolean {
   return (
-    rendered.hasAttribute(NESTED_KEY_ATTRIBUTE) && rendered.hasAttribute(NESTED_TEMPLATE_ATTRIBUTE)
+    rendered.hasAttribute(NESTED_KEY_ATTRIBUTE) &&
+    Boolean(rendered.getAttribute(NESTED_TEMPLATE_ATTRIBUTE))
+  );
+}
+
+/**
+ * Name each nested slot of an item by its scope (its nested key and the
+ * `data-payload-key` of the slot and of the elements around it) and its place
+ * among the item's slots of that scope, as the slot plans pair them
+ * (`prepareNestedSlots`), and
+ * each element around slots, the item included, by its own key and the names
+ * of those it holds: the morph pairs a named element only with the rendered one of the
+ * same name, so the slot it keeps is the one its plan fills (ADR 0008 §12).
+ */
+function nameSlots(item: Element, names: Map<Element, string>): void {
+  const places = new Map<string, number>();
+  for (const [slot, scope] of scopedSlots(item)) {
+    const place = places.get(scope) ?? 0;
+    places.set(scope, place + 1);
+    // JSON keeps a key's own characters apart from what joins the names; the scope
+    // keeps slots of one place under other keys apart, as the plans pair them.
+    const name = JSON.stringify([scope, place]);
+    // The slot is named apart from the elements around it, which may share its tag,
+    // and by its own key, as a holder is: a protected slot rekeyed is replaced.
+    names.set(slot, `${JSON.stringify(ownKey(slot))}=${name}`);
+    // A direct slot lies inside the item, so its ancestors reach it.
+    for (let holder = slot.parentElement ?? item; ; holder = holder.parentElement ?? item) {
+      // A holder's name starts with its own key, which tells it apart where it
+      // holds slots as where it holds none.
+      const start = names.get(holder) ?? JSON.stringify(ownKey(holder));
+      names.set(holder, `${start}${name}`);
+      if (holder === item) break;
+    }
+  }
+}
+
+/** Morph a live item toward its rendered one; whether the live one stays. */
+function morphItem(live: Element, rendered: Element, options: CommitOptions): boolean {
+  const names = new Map<Element, string>();
+  nameSlots(live, names);
+  nameSlots(rendered, names);
+  // The morph keeps a protected item whole without reading its children.
+  if (isMorphBoundary(live) && names.get(live) !== names.get(rendered)) return false;
+  return (
+    morphElement(live, rendered, {
+      keyAttributes: [KEY_ATTRIBUTE, NESTED_KEY_ATTRIBUTE],
+      boundary: isMorphBoundary,
+      retainBoundary: retainIslandBoundary,
+      retainChildrenOf: isManagedNestedSlot,
+      anchorOf: (element) => names.get(element),
+      ...(options.onDuplicateKey !== undefined ? { onDuplicateKey: options.onDuplicateKey } : {}),
+    }) === live
   );
 }
 
@@ -144,23 +209,21 @@ function commitStructuralPlan(
       // Morph a compatible live item in place; otherwise transplant its live
       // nested slots into the rendered item and swap.
       const retained =
-        options.morph && !replace && live !== null
-          ? morphElement(live, rendered, {
-              keyAttributes: [KEY_ATTRIBUTE, NESTED_KEY_ATTRIBUTE],
-              boundary: isMorphBoundary,
-              retainBoundary: retainIslandBoundary,
-              retainChildrenOf: isManagedNestedSlot,
-              ...(options.onDuplicateKey !== undefined
-                ? { onDuplicateKey: options.onDuplicateKey }
-                : {}),
-            }) === live
-          : false;
+        options.morph && !replace && live !== null && morphItem(live, rendered, options);
       for (const [liveSlot, renderedSlot, children] of nestedSlots) {
         let slot = liveSlot ?? renderedSlot;
-        // The morph keeps a slot, unless it replaced the slot or an element around it.
-        if (liveSlot !== null && !(retained && live?.contains(liveSlot) === true)) {
-          if (isSameKind(liveSlot, renderedSlot)) {
-            synchronizeAttributes(liveSlot, renderedSlot);
+        // The morph keeps a slot, unless it replaced the slot or an element around it;
+        // in or as a protected element it kept whole, only the template the slot's
+        // rows come from follows. A slot it replaced only around it moves into the
+        // rendered element by the same rules: a protected one keeps what it carries,
+        // another takes the morph's attribute rule, and one whose own key changed
+        // gives its rows to the rendered slot, as the morph replaces such an element.
+        if (liveSlot !== null && retained && live.contains(liveSlot)) {
+          syncNestedTemplate(liveSlot, renderedSlot);
+        } else if (liveSlot !== null) {
+          if (isSameKind(liveSlot, renderedSlot) && ownKey(liveSlot) === ownKey(renderedSlot)) {
+            if (isMorphBoundary(liveSlot)) syncNestedTemplate(liveSlot, renderedSlot);
+            else syncAttributes(liveSlot, renderedSlot);
             renderedSlot.replaceWith(liveSlot);
           } else {
             slot = renderedSlot;
@@ -281,13 +344,13 @@ function prepareNestedSlots(
   prevValue: unknown,
   env: RenderEnv,
 ): readonly NestedSlotPlan[] | null {
-  const oldSlots = oldItem === null ? [] : findDirectNestedSlots(oldItem);
-  const oldSlotsByKey = indexByAttribute(oldSlots, NESTED_KEY_ATTRIBUTE);
+  const newSlots = scopedSlots(newItem);
+  const oldSlotFor = pairSlots(oldItem === null ? [] : scopedSlots(oldItem), newSlots);
   const plans: NestedSlotPlan[] = [];
-  for (const newSlot of findDirectNestedSlots(newItem)) {
+  for (const [newSlot] of newSlots) {
     const key = newSlot.getAttribute(NESTED_KEY_ATTRIBUTE);
     if (key === null) continue;
-    const oldSlot = takeIndexedElement(oldSlotsByKey, key) ?? null;
+    const oldSlot = oldSlotFor.get(newSlot) ?? null;
     const nextTemplate = newSlot.getAttribute(NESTED_TEMPLATE_ATTRIBUTE);
     // Without a nested template the slot's rendered static content is authoritative.
     const liveSlot = nextTemplate ? oldSlot : null;
@@ -318,6 +381,56 @@ function prepareNestedSlots(
   return plans;
 }
 
+/** An element's own key; an empty value is none, as the morph reads it (ADR 0008 §5). */
+function ownKey(element: Element): string | null {
+  const key = element.getAttribute(KEY_ATTRIBUTE);
+  return key === '' ? null : key;
+}
+
+/**
+ * A slot with its scope (the `data-payload-key` of the slot and of the elements
+ * around it, then its nested key), then with its nested key alone.
+ */
+type ScopedSlot = readonly [slot: Element, scope: string, key: string];
+
+function scopedSlots(item: Element): readonly ScopedSlot[] {
+  return findDirectNestedSlots(item).map((slot) => {
+    const key = JSON.stringify(slot.getAttribute(NESTED_KEY_ATTRIBUTE));
+    const around: string[] = [];
+    // The slot's own key counts: copies that carry keys of their own stay apart.
+    // A direct slot lies inside the item, so its ancestors reach it.
+    for (let element: Element = slot; element !== item;) {
+      const own = ownKey(element);
+      if (own !== null) around.push(own);
+      element = element.parentElement ?? item;
+    }
+    return [slot, `${JSON.stringify(around)}${key}`, key];
+  });
+}
+
+/**
+ * Pair each rendered slot with a live one of its key, in order: first one under
+ * elements of the same keys, where the names place it alike (`nameSlots`), so a
+ * copy of a list stays with the keyed element around it; then any left.
+ */
+function pairSlots(
+  live: readonly ScopedSlot[],
+  rendered: readonly ScopedSlot[],
+): ReadonlyMap<Element, Element> {
+  const pairs = new Map<Element, Element>();
+  const left = new Set(live);
+  for (const by of [1, 2] as const) {
+    for (const slot of rendered) {
+      if (pairs.has(slot[0])) continue;
+      const match = live.find((candidate) => left.has(candidate) && candidate[by] === slot[by]);
+      if (match === undefined) continue;
+      pairs.set(slot[0], match[0]);
+      left.delete(match);
+    }
+  }
+  return pairs;
+}
+
 /** Only the outermost nested slots: a transplanted slot owns the recursion below it. */
 function findDirectNestedSlots(item: Element): readonly Element[] {
   return Array.from(item.querySelectorAll(`[${NESTED_KEY_ATTRIBUTE}]`)).filter((slot) => {
@@ -330,14 +443,12 @@ function findDirectNestedSlots(item: Element): readonly Element[] {
   });
 }
 
-function synchronizeAttributes(target: Element, source: Element): void {
-  for (const attribute of Array.from(target.attributes)) {
-    if (!source.hasAttribute(attribute.name)) target.removeAttribute(attribute.name);
-  }
-  for (const attribute of Array.from(source.attributes)) {
-    if (target.getAttribute(attribute.name) !== attribute.value) {
-      target.setAttribute(attribute.name, attribute.value);
-    }
+/** A kept slot's rows come from the rendered template, which the plan gives every live slot (`prepareNestedSlots`). */
+function syncNestedTemplate(live: Element, rendered: Element): void {
+  // eslint-disable-next-line @typescript-eslint/non-nullable-type-assertion-style
+  const template = rendered.getAttribute(NESTED_TEMPLATE_ATTRIBUTE) as string;
+  if (live.getAttribute(NESTED_TEMPLATE_ATTRIBUTE) !== template) {
+    live.setAttribute(NESTED_TEMPLATE_ATTRIBUTE, template);
   }
 }
 

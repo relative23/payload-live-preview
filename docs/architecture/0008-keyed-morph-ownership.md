@@ -375,3 +375,65 @@ and 16.0 ms, 1,000 keyed items reversed 7.2 ms and 8.1 ms, and 100 siblings
 against 100 others with nothing alike, the most it compares, 7.7 ms and 0.5 ms.
 `tests/unit/core/morph-siblings.test.ts` holds the cases and
 `tests/unit/property/morph-keyed.property.test.ts` the promise for any list.
+
+### 12. The element around a nested slot (2026-12-16)
+
+The pairing of §11 let the element around the slot of a nested array meet
+another partner than the one that held the slot. That costs nothing where the
+element is edited: the rendered slot comes into the page with it, and the live
+slot hands it its items. A protected element (§4) is not edited but kept whole,
+and the rendered element is dropped with the slot inside it. Two custom elements
+of an item, the second holding the slot, whose classes change from `a b` to
+`c a`, paired the first live one with the second rendered one: the live one with
+the slot was removed, the slot went into the dropped markup, and the items were
+out of view, while the applier counted the update as applied. Pairing by
+position had kept the second one and its slot, as it was before 3.0.1.
+
+Names keep every slot in view and its items in the slot they belong to. In an
+item, each nested slot is named by its key, the keys of the slot and of the
+elements around it, and its place among the item's slots under the same keys, as
+the applier pairs the live and the rendered slots, and each
+element around slots, the item included, by its own key and the names of the
+slots it holds, in order and not counting the slots inside a slot's items; a name is written so
+that no key, whatever characters it has, reads as two, and a slot's own name,
+which starts with its own key as well, is not that of an element around it,
+which may share its tag. A key attribute with an empty value counts as none
+here, as everywhere in the morph. A named element pairs
+only with the rendered element of the same name, before its key attributes are
+read; one without its partner goes and the rendered one comes in, as a keyed
+element does (§5). The rest is aligned as in §11. A slot the morph keeps is
+therefore the one the applier fills, where the template has it: the element that
+held the slot is kept, whole where it is protected, and two copies of one list,
+as a page that writes a list for a wide and a narrow screen has, keep their own
+rows where the page orders the elements around them otherwise than the template,
+and a copy that carries a key of its own, or lies inside an element with one,
+stays with its rows where the template reverses such copies or elements. The
+applier pairs a rendered slot first with a live one of its key under the same
+keys, its own included, then with one of its key left over, in order, so a copy whose keyed element changed its key gives its
+rows to the copy rendered there.
+A name stands for one slot of the item, so copies side by side are no duplicate
+key (§5), as they were while the morph keyed a slot by its key alone. A
+protected element, a protected item included, is kept whole only around the
+slots the rendered one holds; where a page's markup put a slot elsewhere than
+its template does, or holds a slot the template no longer has, the rendered
+element replaces it and the slots go there. A slot inside a protected element
+the morph kept, or one that is itself protected, takes from the applier only its
+nested template, which its rows come from; what else it carries stays as the
+page has it, as everything inside a protected element does, also where the
+applier moves it into a rendered element. Another slot the applier moves there
+takes the rendered attributes by the rule of §3 for the visitor's state, as a
+slot the morph edits does. A slot whose own key changed is not moved: its rows
+go into the rendered slot, as the morph replaces an element whose key changed. The morph reads a slot
+whose nested template is empty as the applier's plan does: as static content
+the rendered item decides (ADR 0004).
+
+An island the update takes out of the page, with an item it removes or an
+element it replaces, receives `astro:unmount` once, as one a fragment morph
+removes does (ADR 0021): the applier releases the islands that were connected
+before the update and are no longer once every item and slot is placed. A list
+the page holds out of the document for a moment releases none.
+
+The morph takes the names as an option, `anchorOf`, which only the applier
+hands in; the morph of a fragment or a page has no slots and pairs as in §11.
+`tests/unit/core/structural-applier-slot-holders.test.ts` and, for copies of one
+list, `structural-applier-copies.test.ts` hold the cases.
