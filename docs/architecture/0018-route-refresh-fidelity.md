@@ -232,3 +232,20 @@ that step and showed the end 1705 to 1730 ms after the last key.
 `tests/unit/core/route-after-save.test.ts` pin both, and
 `tests/e2e/specs/unbound-route-fallback.spec.ts` the three renders in Chromium,
 Firefox and WebKit.
+
+## Addendum (2026-12-17): Astro's swap ends the route's work
+
+Astro swaps the next route's content in (`astro:after-swap`) before it commits
+it (`astro:page-load`), and the runtime forgot the work of the route being left
+only at the commit (ADR 0004 §10). A save the admin reported in between found
+the next save still armed, by an edit made on the page that was left or, since
+the addendum of 2026-12-15, by an edit made while Payload saved, and started
+the render that page had asked for against the next page's markup before the
+commit read it; a save's render the strategy's window held back ran there as
+well. The swap now drops that work: the save it armed, a save's render a window
+holds back and a refresh in flight. The commit then rescans and replays as
+before. `tests/unit/core/route-waits-for-the-save.test.ts` pins the four cases,
+and `tests/unit/core/navigation-lifecycle.test.ts` that
+the swap reaches the runtime before the commit, and
+`tests/integration/runtime-preview-context.test.ts` that the inline bootstrap
+hands it on.

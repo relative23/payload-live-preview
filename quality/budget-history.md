@@ -3,6 +3,13 @@
 Chronological ledger of why each inline, package-entry, tree-shaking, and whole-file byte budget moved.
 Moved out of the TypeScript budget modules on 2026-12-02 (`v3.0.0-rc.6`) so contributors never hit ESLint's 600-line file cap when recording a new budget change.
 
+## 2026-12-17 (Astro's swap ends the route work of the page that was left)
+
+- **Inline runtime (`scripts/bundle-budgets.ts`, `scripts/bundle-prelude-budgets.ts`):** the navigation lifecycle calls the runtime's `leaveRoute` at `astro:after-swap`, which aborts the strategy work and forgets what the route owes (ADR 0004 §10, ADR 0018). Measured against the build of main (24749196) at six commit times, Node 24.22.3 (raw / gzip / brotli, the same at every time): default `+144 / +40 / −7` (`146_185 / 46_607 / 40_527`), route `+144 / +44 / −47` (`155_799 / 49_648 / 42_936`), fragments `+144 / +40 / +97` (`161_372 / 51_539 / 44_630`); reserves unchanged. The default, route and fragment profiles rise alike in raw size, so the delivery overhead of the authorized Next.js row stays.
+- **Package entries (`scripts/entry-budgets.ts`):** the entries that carry the runtime: the five that carry the generator `+144` to `+161` raw / `+48` to `+59` gzip / `+39` to `+71` Brotli, `client.js` `+112 / +38 / +61`, `index.js` `+256 / +85 / −20`, `ALL_JAVASCRIPT_BUDGET` `+256 / +97 / +26`; the three client bridges that carry the navigation lifecycle (`adapters/nextjs/client.js`, `adapters/nuxt/client.js`, `adapters/sveltekit/client.js`) `+17` raw / `+7` to `+10` gzip / `+4` to `+34` Brotli; each by the top of the six builds against the top of the base's six; reserves kept.
+- **Tree-shaking (`scripts/tree-shaking-budgets.ts`):** `initLivePreview` from `payload-live-preview` `+29 B gzip` (`57_110 → 57_139`), `generateInlineScript` `+38` (`59_441 → 59_479`), `initLivePreview` from `payload-live-preview/client` `+28` (`57_118 → 57_146`), `createLivePreviewMiddleware` `+45` (`65_727 → 65_772`); `docs/benchmarks.md` follows.
+- **Whole files (`scripts/whole-file-budgets.ts`):** `initLivePreview` from `dist/client.js` `+95 B raw` (`177_956 → 178_051`); `docs/benchmarks.md` follows, and `docs/deployment.md` and `docs/options.md` take the runtime artifact (146 125 B) and the authorized Next.js total (163 791 B).
+
 ## 2026-12-16 (`pll init` reads no comparison as type arguments, a `public` accessor as unreadable, and a missing manifest as naming nothing)
 
 - **Package entries (`scripts/entry-budgets.ts`):** `doctor-cli.js` `+202` raw, `+83` gzip, `+79` Brotli, the same in nine builds at the commit times of the 2026-12-15 measurement (100_003 / 34_028 / 29_469). The archive by the same raw difference, gzip `+84` (216_942..216_962) and Brotli `+77`, each at the top of the range. No other row moved.

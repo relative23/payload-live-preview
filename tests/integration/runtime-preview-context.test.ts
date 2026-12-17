@@ -319,6 +319,23 @@ describe('bootstrapInlineRuntime — preview context', () => {
     expect(sendReady).toHaveBeenCalledTimes(2);
     sendReady.mockRestore();
   });
+  it("hands Astro's swap to the runtime before the page load", async () => {
+    document.body.innerHTML = '<h1 data-payload-field="title">first route</h1>';
+    (globalThis as { __LIVE_PREVIEW_CONFIG__?: BakedConfigTuple }).__LIVE_PREVIEW_CONFIG__ =
+      bakeConfig({ softNavigationEvents: ['astro:page-load'] });
+    const { LivePreviewRuntime } = await import('@core/session/lifecycle');
+    const leaveRoute = vi.spyOn(LivePreviewRuntime.prototype, 'leaveRoute');
+    const { bootstrapInlineRuntime } = await import('@core/session/runtime');
+    const api = bootstrapInlineRuntime();
+
+    document.dispatchEvent(new Event('astro:after-swap'));
+    expect(leaveRoute).toHaveBeenCalledOnce();
+
+    api?.destroy();
+    document.dispatchEvent(new Event('astro:after-swap'));
+    expect(leaveRoute).toHaveBeenCalledOnce();
+    leaveRoute.mockRestore();
+  });
   it('destroy tears down the listener so subsequent messages are ignored', async () => {
     document.body.innerHTML = '<h1 data-payload-field="title">stable</h1>';
     (globalThis as { __LIVE_PREVIEW_CONFIG__?: BakedConfigTuple }).__LIVE_PREVIEW_CONFIG__ =

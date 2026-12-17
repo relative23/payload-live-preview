@@ -111,6 +111,26 @@ describe('bindNavigationLifecycle', () => {
     unbind();
   });
 
+  it("lets the route being left drop its work at Astro's swap, before the commit", () => {
+    const windowTarget = new EventTarget();
+    const documentTarget = new EventTarget();
+    const client = { ...target(), refreshAfterNavigation: vi.fn(), leaveRoute: vi.fn() };
+    const unbind = bindNavigationLifecycle(client, {
+      windowTarget,
+      documentTarget,
+      softNavigationEvents: ['astro:page-load'],
+    });
+
+    documentTarget.dispatchEvent(new Event('astro:after-swap'));
+    expect(client.leaveRoute).toHaveBeenCalledOnce();
+    expect(client.refreshAfterNavigation).not.toHaveBeenCalled();
+    documentTarget.dispatchEvent(new Event('astro:page-load'));
+    expect(client.refreshAfterNavigation).toHaveBeenCalledOnce();
+    unbind();
+    documentTarget.dispatchEvent(new Event('astro:after-swap'));
+    expect(client.leaveRoute).toHaveBeenCalledOnce();
+  });
+
   it('guards only the initial Astro signal in a mixed event list', () => {
     const windowTarget = new EventTarget();
     const documentTarget = new EventTarget();

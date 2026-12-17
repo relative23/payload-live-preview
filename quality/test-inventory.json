@@ -22,7 +22,7 @@
   "totals": {
     "files": 560,
     "suites": 1084,
-    "tests": 5016,
+    "tests": 5022,
     "benchmarks": 13
   },
   "groups": {
@@ -47,7 +47,7 @@
     "integration": {
       "files": 25,
       "suites": 30,
-      "tests": 115,
+      "tests": 116,
       "benchmarks": 0
     },
     "real-payload": {
@@ -65,7 +65,7 @@
     "unit": {
       "files": 455,
       "suites": 972,
-      "tests": 4582,
+      "tests": 4587,
       "benchmarks": 0
     }
   },
@@ -704,7 +704,7 @@
       "path": "tests/integration/runtime-preview-context.test.ts",
       "group": "integration",
       "suites": 1,
-      "tests": 16,
+      "tests": 17,
       "benchmarks": 0
     },
     {
@@ -1936,7 +1936,7 @@
       "path": "tests/unit/core/navigation-lifecycle.test.ts",
       "group": "unit",
       "suites": 1,
-      "tests": 9,
+      "tests": 10,
       "benchmarks": 0
     },
     {
@@ -2146,7 +2146,7 @@
       "path": "tests/unit/core/route-waits-for-the-save.test.ts",
       "group": "unit",
       "suites": 1,
-      "tests": 18,
+      "tests": 22,
       "benchmarks": 0
     },
     {
