@@ -355,6 +355,64 @@ describe("routeStrategy: 'after-save'", () => {
     runtime.destroy();
   });
 
+  it('renders nothing for a save after Astro swapped the next route in, for an edit made on the route being left', async () => {
+    const route = fakeRoute();
+    const runtime = start(route, true);
+    await type('a', 'z');
+    runtime.leaveRoute();
+    await save();
+    expect(route.refreshes).toBe(0);
+    runtime.destroy();
+  });
+
+  it('renders nothing for a save after Astro swapped the next route in, though an edit came while Payload saved', async () => {
+    const route = fakeRoute();
+    const runtime = start(route, true);
+    await type('a', 'z');
+    await save();
+    await type('b', 'c');
+    await save();
+    expect(route.refreshes).toBe(2);
+    // The swap comes before the next route's commit: the save the edit armed was the route being left's.
+    runtime.leaveRoute();
+    await save();
+    expect(route.refreshes).toBe(2);
+    runtime.destroy();
+  });
+
+  it('aborts a save’s render still in flight when Astro swaps the next route in', async () => {
+    let signal: AbortSignal | undefined;
+    const route: RouteStrategy = {
+      plan: () => false,
+      refresh: (context: RouteContext) => {
+        signal = context.signal;
+        return new Promise<'partial'>(() => {});
+      },
+    };
+    const runtime = start(route, true);
+    await type('a', 'z');
+    await save();
+    expect(signal?.aborted).toBe(false);
+    runtime.leaveRoute();
+    expect(signal?.aborted).toBe(true);
+    runtime.destroy();
+  });
+
+  it('drops a save’s render its window held back when Astro swaps the next route in before the window closes', async () => {
+    const route = pacedRoute(1_000);
+    const runtime = start(route, true);
+    await type('a', 'z');
+    await save();
+    fireMessage({ type: 'payload-live-preview', data: { title: 'Title', subtitle: 'b' } });
+    await vi.advanceTimersByTimeAsync(50);
+    await save();
+    expect(route.refused).toBe(1);
+    runtime.leaveRoute();
+    await vi.advanceTimersByTimeAsync(1_200);
+    expect(route.refreshes).toBe(1);
+    runtime.destroy();
+  });
+
   it('says the revision waits for the save', async () => {
     const route = fakeRoute();
     const runtime = start(route, true);

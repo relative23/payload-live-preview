@@ -22,7 +22,7 @@
   "totals": {
     "files": 566,
     "suites": 1085,
-    "tests": 4973,
+    "tests": 4982,
     "benchmarks": 12
   },
   "groups": {
@@ -47,7 +47,7 @@
     "integration": {
       "files": 26,
       "suites": 31,
-      "tests": 120,
+      "tests": 121,
       "benchmarks": 0
     },
     "real-payload": {
@@ -65,7 +65,7 @@
     "unit": {
       "files": 466,
       "suites": 972,
-      "tests": 4551,
+      "tests": 4559,
       "benchmarks": 0
     }
   },
@@ -662,7 +662,7 @@
       "path": "tests/integration/runtime-preview-context.test.ts",
       "group": "integration",
       "suites": 1,
-      "tests": 16,
+      "tests": 17,
       "benchmarks": 0
     },
     {
@@ -2041,7 +2041,7 @@
       "path": "tests/unit/core/navigation-lifecycle.test.ts",
       "group": "unit",
       "suites": 1,
-      "tests": 9,
+      "tests": 10,
       "benchmarks": 0
     },
     {
@@ -2237,7 +2237,7 @@
       "path": "tests/unit/core/route-waits-for-the-save.test.ts",
       "group": "unit",
       "suites": 1,
-      "tests": 18,
+      "tests": 22,
       "benchmarks": 0
     },
     {
@@ -2342,7 +2342,7 @@
       "path": "tests/unit/core/structural-applier-slot-holders.test.ts",
       "group": "unit",
       "suites": 1,
-      "tests": 22,
+      "tests": 25,
       "benchmarks": 0
     },
     {

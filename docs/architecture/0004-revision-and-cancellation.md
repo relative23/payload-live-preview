@@ -453,6 +453,10 @@ delay, or reaching into framework-private state.
 
 Astro supplies a package-owned signal: the adapter declares `astro:page-load`, and
 the lifecycle accepts it as a navigation commit only after `astro:after-swap`.
+The swap itself already ends the work the route being left owes or has under
+way: its route refresh, a render a window holds back and a save it armed
+(ADR 0018), so an admin event between swap and commit renders nothing for the
+old route onto the new markup.
 This rejects Astro's initial `astro:page-load` while still accepting a client-router
 swap that commits before the browser's initial `load` event. The Next.js,
 SvelteKit, and Nuxt adapters declare the package event

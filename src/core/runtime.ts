@@ -187,6 +187,9 @@ export function bootstrapInlineRuntime(): LivePreviewGlobalApi | undefined {
       refreshAfterNavigation: () => {
         runtime.navigationCommit();
       },
+      leaveRoute: () => {
+        runtime.leaveRoute();
+      },
     },
     { softNavigationEvents },
   );
