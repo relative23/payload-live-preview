@@ -287,6 +287,12 @@ export class RuntimeState {
     this.routeRetry = null;
   }
 
+  /** The route being left owes nothing more and has nothing under way, its route refresh included. */
+  leaveRoute(): void {
+    this.abortStrategies();
+    this.forgetOwedWork();
+  }
+
   /** Abort all strategy work, the route refresh included: a navigation, a lost connection or a stop. */
   abortStrategies(): void {
     this.routeRetryForSave = false;
