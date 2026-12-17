@@ -20,6 +20,15 @@ function setup() {
   return { events, logs, manager };
 }
 
+/**
+ * The cases that read the plugin's `<style>` ask for the fallback a document
+ * takes when it cannot adopt a constructed sheet: jsdom adopts one since 31, as
+ * browsers do, and the style element would never be written.
+ */
+function withoutConstructedSheets(): void {
+  vi.stubGlobal('CSSStyleSheet', undefined);
+}
+
 describe('highlight plugin', () => {
   beforeEach(() => {
     vi.useFakeTimers();
@@ -29,6 +38,8 @@ describe('highlight plugin', () => {
     vi.unstubAllGlobals();
     vi.restoreAllMocks();
     document.getElementById('payload-live-preview-highlight')?.remove();
+    // A case that never unregisters leaves its sheet; the next case must not inherit it.
+    document.adoptedStyleSheets = [];
   });
 
   it('adds and removes the lp-highlight class on elementUpdate', async () => {
@@ -49,6 +60,7 @@ describe('highlight plugin', () => {
   });
 
   it('appends only one style tag even after re-registration', async () => {
+    withoutConstructedSheets();
     const { manager } = setup();
     await manager.register(highlightPlugin);
     await manager.unregister('highlight');
@@ -56,7 +68,26 @@ describe('highlight plugin', () => {
     expect(document.querySelectorAll('style#payload-live-preview-highlight')).toHaveLength(1);
   });
 
+  it('adopts one constructed sheet where the document can, until the last release', async () => {
+    const first = setup();
+    const second = setup();
+    await first.manager.register(highlightPlugin);
+    await second.manager.register(highlightPlugin);
+    expect(document.getElementById('payload-live-preview-highlight')).toBeNull();
+    expect(document.adoptedStyleSheets).toHaveLength(1);
+    const [sheet] = document.adoptedStyleSheets;
+    expect([...(sheet?.cssRules ?? [])].map((rule) => rule.cssText.split(' {', 1)[0])).toEqual([
+      '@keyframes lp-highlight',
+      '.lp-highlight',
+    ]);
+    await first.manager.unregister('highlight');
+    expect(document.adoptedStyleSheets).toEqual([sheet]);
+    await second.manager.unregister('highlight');
+    expect(document.adoptedStyleSheets).toEqual([]);
+  });
+
   it('removes the style tag on destroy', async () => {
+    withoutConstructedSheets();
     const { manager } = setup();
     await manager.register(highlightPlugin);
     await manager.unregister('highlight');
@@ -122,6 +153,7 @@ describe('highlight plugin', () => {
   });
 
   it('keeps the shared style until every client registration releases it', async () => {
+    withoutConstructedSheets();
     const first = setup().manager;
     const second = setup().manager;
     await first.register(highlightPlugin);
@@ -160,6 +192,7 @@ describe('highlight plugin', () => {
   });
 
   it('uses a non-animated style and longer lease for reduced-motion users', async () => {
+    withoutConstructedSheets();
     vi.stubGlobal(
       'matchMedia',
       vi.fn(() => ({ matches: true }) as MediaQueryList),
@@ -208,6 +241,7 @@ describe('highlight plugin', () => {
   });
 
   it('replaces a disconnected owned style without disturbing the new lease', async () => {
+    withoutConstructedSheets();
     const first = setup().manager;
     const second = setup().manager;
     await first.register(highlightPlugin);
