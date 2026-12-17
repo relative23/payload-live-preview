@@ -116,7 +116,7 @@ describe('nightly mutation policy', () => {
       profile: 'pr-critical',
       report: {
         schemaVersion: '1.0',
-        framework: { name: 'StrykerJS', version: '9.6.1' },
+        framework: { name: 'StrykerJS', version: '10.1.1' },
         strykerConfigFile: 'stryker.config.js',
         vitestConfigFile: 'vitest.stryker.config.ts',
         testRunner: 'vitest',
@@ -130,8 +130,8 @@ describe('nightly mutation policy', () => {
         'src/runtime/security/url-validator.ts',
       ],
       baseline: {
-        total: 514,
-        mutationScoreMinimum: 96.69,
+        total: 523,
+        mutationScoreMinimum: 96.75,
         mutationScorePrecision: 2,
         // One timeout on a loaded runner moves the score by one mutant.
         mutationScoreDriftMutants: 2,

@@ -5,7 +5,7 @@
     "schemaVersion": "1.0",
     "framework": {
       "name": "StrykerJS",
-      "version": "9.6.1"
+      "version": "10.1.1"
     },
     "strykerConfigFile": "stryker.config.js",
     "vitestConfigFile": "vitest.stryker.config.ts",
@@ -24,8 +24,8 @@
     "src/runtime/security/url-validator.ts"
   ],
   "baseline": {
-    "total": 514,
-    "mutationScoreMinimum": 96.69,
+    "total": 523,
+    "mutationScoreMinimum": 96.75,
     "mutationScorePrecision": 2,
     "mutationScoreDriftMutants": 2,
     "noCoverageMaximum": 0,
