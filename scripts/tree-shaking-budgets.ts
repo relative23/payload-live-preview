@@ -55,8 +55,8 @@ export const TREE_SHAKING_FIXTURES: readonly Fixture[] = [
     from: 'payload-live-preview',
     symbol: 'initLivePreview',
     use: 'export const out = initLivePreview({});',
-    // 2026-12-17, Astro's swap ends the route work of the page that was left: +29 B gzip; reserve kept.
-    gzip: 57_139,
+    // 2026-12-16, a nested array stays in view where a custom element around its slot changes its classes: +396 B gzip; reserve kept.
+    gzip: 57_506,
     why: 'the client with its built-in renderers from the root barrel, on par with payload-live-preview/client',
   },
   {
@@ -79,8 +79,8 @@ export const TREE_SHAKING_FIXTURES: readonly Fixture[] = [
     from: 'payload-live-preview',
     symbol: 'generateInlineScript',
     use: 'export const out = generateInlineScript({});',
-    // 2026-12-17, Astro's swap ends the route work of the page that was left: +38 B gzip; reserve kept.
-    gzip: 59_479,
+    // 2026-12-16, a nested array stays in view where a custom element around its slot changes its classes: +251 B gzip; reserve kept.
+    gzip: 59_692,
     why: 'the generator carries the inline runtime source and nothing of the client',
   },
   {
@@ -103,8 +103,8 @@ export const TREE_SHAKING_FIXTURES: readonly Fixture[] = [
     from: 'payload-live-preview/client',
     symbol: 'initLivePreview',
     use: 'export const out = initLivePreview({});',
-    // 2026-12-17, Astro's swap ends the route work of the page that was left: +28 B gzip; reserve kept.
-    gzip: 57_146,
+    // 2026-12-16, a nested array stays in view where a custom element around its slot changes its classes: +398 B gzip; reserve kept.
+    gzip: 57_516,
     why: 'the client from the browser entry: the same code, the same size',
   },
   {
@@ -119,7 +119,8 @@ export const TREE_SHAKING_FIXTURES: readonly Fixture[] = [
     from: 'payload-live-preview/client',
     symbol: 'morphElement',
     use: 'export const out = morphElement(document.body, document.body, { keyAttributes: [] });',
-    gzip: 2_041,
+    // 2026-12-16, a nested array stays in view where a custom element around its slot changes its classes: +30 B gzip; reserve kept.
+    gzip: 2_071,
     why: 'the keyed morph alone: the browser entry gives a bundler the morph without the client',
   },
   {
@@ -143,8 +144,8 @@ export const TREE_SHAKING_FIXTURES: readonly Fixture[] = [
     from: 'payload-live-preview/nextjs',
     symbol: 'createLivePreviewMiddleware',
     use: 'export const out = createLivePreviewMiddleware({});',
-    // 2026-12-17, Astro's swap ends the route work of the page that was left: +45 B gzip; reserve kept.
-    gzip: 65_772,
+    // 2026-12-16, a nested array stays in view where a custom element around its slot changes its classes: +256 B gzip; reserve kept.
+    gzip: 65_983,
     why: 'the Next.js middleware without the fragment endpoint: ~2.4 KB gzip less than the whole entry, so a project that registers no fragment ships none of it. It does carry the bootstrap source, because delivery is decided where the script body is built',
   },
   {

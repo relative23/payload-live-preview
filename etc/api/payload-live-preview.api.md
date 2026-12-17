@@ -907,6 +907,8 @@ export function morphElement(live: Element, rendered: Element, options: MorphOpt
 
 // @beta (undocumented)
 export interface MorphOptions {
+    // @internal
+    readonly anchorOf?: (element: Element) => string | undefined;
     readonly boundary?: (element: Element) => boolean;
     readonly keyAttributes: readonly string[];
     readonly onDuplicateKey?: (parent: Element, key: string) => void;

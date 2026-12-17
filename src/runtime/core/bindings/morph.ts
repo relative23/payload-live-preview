@@ -58,6 +58,15 @@ export interface MorphOptions {
    * props through Astro's own handoff (ADR 0021).
    */
   readonly retainBoundary?: (live: Element, rendered: Element) => boolean;
+  /**
+   * A name the caller gives a child before its key attributes are read, such
+   * as the nested array slots it is or holds: a named child pairs only with the
+   * rendered child of the same name, so a slot stays the one the caller plans
+   * for (ADR 0008 §12). The structural applier's.
+   *
+   * @internal
+   */
+  readonly anchorOf?: (element: Element) => string | undefined;
 }
 
 /** Whether `live` can be edited toward `rendered` instead of being replaced by it, under `boundary` (the package's rule by default). @internal */
@@ -178,10 +187,10 @@ interface Alignment {
  */
 function pairChildren(live: Element, rendered: Element, options: MorphOptions): ChildPairs {
   const pairs: ChildPairs = new Map();
-  const liveChildren = indexChildren(live, options.keyAttributes);
+  const liveChildren = indexChildren(live, options);
   // Only the live side reports: the page is what the author can look at.
   if (liveChildren.duplicate !== undefined) options.onDuplicateKey?.(live, liveChildren.duplicate);
-  const renderedChildren = indexChildren(rendered, options.keyAttributes);
+  const renderedChildren = indexChildren(rendered, options);
   for (const [key, next] of renderedChildren.keyed) {
     const candidate = liveChildren.keyed.get(key);
     if (candidate !== undefined) pairs.set(next, candidate);
@@ -203,12 +212,12 @@ interface IndexedChildren {
 }
 
 /** First element per key; a later duplicate keeps its attributes and counts as unkeyed. */
-function indexChildren(parent: Element, keyAttributes: readonly string[]): IndexedChildren {
+function indexChildren(parent: Element, options: MorphOptions): IndexedChildren {
   const keyed = new Map<string, Element>();
   const unkeyed: Element[] = [];
   let duplicate: string | undefined;
   for (const child of Array.from(parent.children)) {
-    const key = keyOf(child, keyAttributes);
+    const key = keyOf(child, options);
     if (key !== undefined && !keyed.has(key.name)) {
       keyed.set(key.name, child);
     } else {
@@ -222,8 +231,10 @@ function indexChildren(parent: Element, keyAttributes: readonly string[]): Index
 /** Empty attribute values (boolean markers such as `data-payload-island`) are not keys. */
 function keyOf(
   element: Element,
-  keyAttributes: readonly string[],
+  { keyAttributes, anchorOf }: MorphOptions,
 ): { readonly name: string; readonly value: string } | undefined {
+  const anchor = anchorOf?.(element);
+  if (anchor !== undefined) return { name: anchor, value: anchor };
   for (const attribute of keyAttributes) {
     const value = element.getAttribute(attribute);
     if (value !== null && value.length > 0) return { name: `${attribute}=${value}`, value };

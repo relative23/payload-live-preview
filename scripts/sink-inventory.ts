@@ -102,8 +102,10 @@ export const ATTRIBUTE_SINKS: ReadonlyMap<string, AttributeSinkJustification> = 
     'src/runtime/core/bindings/morph.ts::live.setAttribute(attribute.name, attribute.value)',
     'copied',
   ],
+  // A kept nested slot takes the template its rows come from, the attribute of
+  // the rendered slot, which is part of the sanitised item.
   [
-    'src/runtime/core/bindings/structural-applier.ts::target.setAttribute(attribute.name, attribute.value)',
+    'src/runtime/core/bindings/structural-applier.ts::live.setAttribute(NESTED_TEMPLATE_ATTRIBUTE, template)',
     'copied',
   ],
   // What every existing item of the list already carried, filtered through
