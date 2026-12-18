@@ -93,7 +93,11 @@ export async function withNodeFragmentRequest(
             },
             { highWaterMark: 0 },
           );
-    const effective = new Request(request, {
+    // From its parts: a `nuxt/server` route's `event.req` is a proxy (Nuxt 4.6 and newer) or a class of
+    // the server's own (Nitro 3), and the constructor cannot copy one without native state.
+    const effective = new Request(request.url, {
+      method: request.method,
+      headers: request.headers,
       body,
       signal: controller.signal,
       // Node requires this for streaming requests; other hosts never enter here.

@@ -140,16 +140,6 @@ describe('fragmentComponentPlugins (ADR 0030)', () => {
       { hook: 'transform', config: undefined, watched: 'Hero.vue' },
     ]);
 
-    // An existing Vite environment on `this` is preserved unchanged.
-    const viteConfig = { root: '/vite' };
-    const viteContext = {
-      environment: { config: viteConfig },
-      warn: () => undefined,
-      addWatchFile: () => undefined,
-    };
-    runtime.load.handler.call(viteContext, 'Hero.vue?vue&type=template');
-    expect(observed.at(-1)?.config).toBe(viteConfig);
-
     // Plain function hook shapes are wrapped the same way.
     let fnConfig: unknown = 'unset';
     const [, fnWrapped] = fragmentComponentPlugins(
@@ -165,5 +155,44 @@ describe('fragmentComponentPlugins (ADR 0030)', () => {
     const loadFn = (fnWrapped as unknown as { load: (this: unknown) => string }).load;
     expect(loadFn.call({})).toBe('ok');
     expect(fnConfig).toBeUndefined();
+  });
+
+  it('leaves every module to the Vue plugin of a server that Vite builds — Nuxt 5', () => {
+    const called: string[] = [];
+    const [, wrapped] = fragmentComponentPlugins(
+      () => ({
+        name: 'vite:vue',
+        load: () => called.push('load'),
+        transform: {
+          filter: { id: /\.vue/u },
+          handler: () => called.push('transform'),
+        },
+      }),
+      { srcDir: process.cwd() },
+    );
+    const runtime = wrapped as unknown as {
+      load: (this: unknown, id: string) => unknown;
+      transform: { handler: (this: unknown, code: string, id: string) => unknown };
+    };
+    const vite = { environment: { name: 'nitro', config: { root: '/site' } } };
+
+    expect(runtime.load.call(vite, 'Hero.vue?vue&type=template')).toBeUndefined();
+    expect(runtime.transform.handler.call(vite, 'export default {}', 'Hero.vue')).toBeUndefined();
+    expect(called).toEqual([]);
+  });
+
+  it('carries no hook Vite would have to ignore on a plugin for one environment', () => {
+    const [, plugin] = fragmentComponentPlugins(
+      () => ({
+        name: 'vite:vue',
+        config: () => undefined,
+        configResolved: () => undefined,
+        configureServer: () => undefined,
+        buildStart: () => undefined,
+      }),
+      { srcDir: process.cwd() },
+    );
+
+    expect(Object.keys(plugin ?? {})).toEqual(['name', 'buildStart']);
   });
 });

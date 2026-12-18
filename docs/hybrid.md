@@ -404,6 +404,10 @@ const endpoint = createFragmentEndpoint({
 export default defineEventHandler((event) => endpoint(toWebRequest(event), event));
 ```
 
+A route written with `nuxt/server` passes `event.req` instead, on Nuxt 4.6 and
+newer and on the Nuxt 5 pre-release:
+[nuxt.md](nuxt.md#nuxtserver-and-nuxt-5).
+
 Rendered with `renderToString()` from `vue/server-renderer`, one SSR app per
 render because an app carries the props it was created with. `vue` is an
 optional peer imported at the first render.

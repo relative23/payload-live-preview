@@ -130,6 +130,53 @@ describe('fragment document capability', () => {
     expect(props).not.toHaveBeenCalled();
     expect(render).not.toHaveBeenCalled();
   });
+
+  it('compares the audience with the origin of the request URL, whatever `allowedOrigins` names', async () => {
+    // Behind TLS termination a server may see its upstream URL. Naming the public origin admits the
+    // browser's `Origin`; the capability stays bound to the origin the request was made on.
+    const props = vi.fn(() => ({ title: 'not allowed' }));
+    const render = vi.fn(() => Promise.resolve('<h1>not allowed</h1>'));
+    const context = await scopedContext();
+    const endpoint = createFragmentEndpointHandler(
+      {
+        registry: { hero: { component: {}, props } },
+        authorizePreview: () => context,
+        allowedOrigins: ['https://preview.example.test'],
+      },
+      { rendererName: 'test', render },
+    );
+    const body = JSON.stringify({
+      fragment: 'hero',
+      route: '/preview',
+      search: '?locale=de',
+      revision: 1,
+      locale: 'de',
+      collectionSlug: 'posts',
+      fields: { id: 'post-a', title: 'unsaved' },
+    });
+    const headers = { 'content-type': 'application/json', origin: 'https://preview.example.test' };
+
+    const upstream = await endpoint(
+      new Request('http://preview.example.test/payload/fragment', {
+        method: 'POST',
+        headers,
+        body,
+      }),
+    );
+    expect(upstream.status).toBe(403);
+    expect(await upstream.json()).toEqual({ error: 'unauthorized' });
+    expect(props).not.toHaveBeenCalled();
+    expect(render).not.toHaveBeenCalled();
+
+    const site = await endpoint(
+      new Request('https://preview.example.test/payload/fragment', {
+        method: 'POST',
+        headers,
+        body,
+      }),
+    );
+    expect(site.status).toBe(200);
+  });
 });
 
 function fragmentRequest(change: Record<string, unknown> = {}): Request {

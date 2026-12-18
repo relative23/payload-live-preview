@@ -100,3 +100,44 @@ Nuxt's own type (`NuxtTemplate.filename` is optional there), so the key types as
   production 54/54 and `vue-tsc` without errors on the Nuxt 4 copy.
 - The Nuxt adapter grows by the error handler; the module entry by the helper
   and `getMeta()`. The budgets move by the measured bytes.
+
+## Addendum (2026-12-18): a server that Vite builds
+
+Read on Nuxt 5.0.0-alpha.0 with Nitro 3.0.261211-rc (h3 2.1.1, srvx 1.0.10) and
+on Nuxt 4.7.0 with Nitro 2.14.0.
+
+**The Vue plugin stands aside under Vite.** Nitro 2 bundles the server with
+Rollup, which knows no single-file components, so decision 3 adds Vue's plugin.
+Nuxt 5 builds the Nitro 3 server as an environment of its own Vite build, and
+passes `nitro.rollupConfig.plugins` into it. There Nuxt's Vue plugin has already
+compiled the component, with the page's scope ids. The added one failed: in
+development its compiler was never resolved (`Cannot read properties of null
+(reading 'parse')`), and with a compiler handed in it was given compiled code
+(`At least one <template> or <script> is required`). Vite sets
+`this.environment` on a plugin's context and Rollup does not, so `load` and
+`transform` now return nothing where it is set. The choice is made per call, not
+from Nuxt's version, because Nuxt 5 also runs on Nitro 2, where Rollup still
+bundles and the plugin still compiles. The helper drops `config`,
+`configResolved` and `configureServer` from the plugin: Rollup never calls them,
+and Vite warns about them on a plugin that belongs to one environment. The
+plugin for styles is unchanged.
+
+**The endpoint's request is built from parts.** A `nuxt/server` handler's
+`event.req` passes `instanceof Request` and has none of the platform's state: a
+proxy for a request with a body on Nuxt 4.6 and newer, srvx's own class on
+Nitro 3. `new Request(request, init)` reads that state and threw, on both. The
+Node binding now passes the URL, the method and the headers, which are all the
+endpoint reads beside the body and the signal it replaces (ADR 0011 §4a).
+
+**F5 — the endpoint behind a TLS proxy.** `event.req.url` does not follow
+`X-Forwarded-Proto`, and the endpoint reads the page's origin from the request's
+URL. The same-origin check then compares `http:` with the browser's `https:`
+and answers 403 `origin` (measured on both versions), and the audience of a
+Payload scope is compared with the same `http:` origin and answers 403
+`unauthorized`, also where `allowedOrigins` names the public origin (a unit case
+holds this). The endpoint trusts no forwarded header on its own. The route
+states the trust: it asks `getRequestURL(event, { xForwardedProto: true })` of
+`nuxt/server` for the URL and makes the request again on it, which is what
+`toWebRequest()` of h3 1 did by default. Measured behind the TLS front without
+`allowedOrigins`: 403 with `event.req`, 200 with the request made on that URL,
+on Nuxt 4.7.0 with Nitro 2 and on Nuxt 5.0.0-alpha.0 with Nitro 2 and Nitro 3.

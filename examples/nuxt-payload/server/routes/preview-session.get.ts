@@ -4,6 +4,7 @@
  * page. In a real deployment the Payload side mints the token and this route
  * does not exist: one that hands a session to anyone would defeat the point.
  */
+import { defineEventHandler, setCookie, setResponseStatus } from 'nuxt/server';
 import { issuePreviewToken } from 'payload-live-preview/server';
 import { PREVIEW_AUDIENCE, PREVIEW_COOKIE, PREVIEW_TOKEN_SECRET } from '../../lib/preview';
 

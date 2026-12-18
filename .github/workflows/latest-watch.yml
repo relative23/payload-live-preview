@@ -123,6 +123,10 @@ jobs:
             servers: nuxt
             specs: tests/e2e/specs/nuxt-live-preview.spec.ts tests/e2e/specs/nuxt-asset-delivery.spec.ts tests/e2e/specs/nuxt-fragment.spec.ts
             real-admin: nuxt
+          # Nuxt 5 leaves the server and the router to the project (optional peers); Nuxt 4 brings its own.
+          - integration: nuxt
+            lane: prerelease
+            lane-peers: nitro@latest vue-router@latest
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -154,7 +158,7 @@ jobs:
       - name: Install the integration's channel over the fixture
         id: install
         if: steps.channel.outputs.tag != ''
-        run: npm --prefix "examples/${{ matrix.fixture }}" install --no-audit --no-fund --no-package-lock --ignore-scripts "${{ matrix.main }}@${{ steps.channel.outputs.tag }}" ${{ matrix.peers }}
+        run: npm --prefix "examples/${{ matrix.fixture }}" install --no-audit --no-fund --no-package-lock --ignore-scripts "${{ matrix.main }}@${{ steps.channel.outputs.tag }}" ${{ matrix.peers }} ${{ matrix.lane-peers }}
       - if: steps.channel.outputs.tag != ''
         env:
           PLP_E2E_SERVERS: ${{ matrix.servers }}

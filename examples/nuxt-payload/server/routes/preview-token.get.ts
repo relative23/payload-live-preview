@@ -3,6 +3,7 @@
  * Payload side mints it and this route does not exist — one that hands tokens
  * to anyone would defeat the point.
  */
+import { defineEventHandler, getQuery } from 'nuxt/server';
 import { issuePreviewToken } from 'payload-live-preview/server';
 import { PREVIEW_AUDIENCE, PREVIEW_TOKEN_SECRET } from '../../lib/preview';
 

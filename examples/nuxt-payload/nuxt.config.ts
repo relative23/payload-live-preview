@@ -1,7 +1,7 @@
 import { fileURLToPath } from 'node:url';
 import vue from '@vitejs/plugin-vue';
 import { fragmentComponentPlugins } from 'payload-live-preview/nuxt-module';
-import { livePreviewOptions } from './lib/live-preview';
+import { livePreviewOptions } from './lib/live-preview.ts';
 
 export default defineNuxtConfig({
   // The whole setup: the module registers the Nitro plugin and hands it these
