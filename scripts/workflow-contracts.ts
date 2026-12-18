@@ -35,6 +35,8 @@ export interface UsesStepSpec extends ConditionalStep {
   readonly uses: string;
   readonly name?: string;
   readonly with?: Readonly<Record<string, string>>;
+  /** The step may carry no input beside those in `with`. */
+  readonly withOnly?: true;
   readonly continueOnError?: string;
 }
 
@@ -145,12 +147,12 @@ export function findActionPinViolations(workflows: readonly WorkflowDocument[]):
 }
 
 /**
- * The jobs that push with the checkout's credentials: the publish job pushes the release tag, and
- * changesets/action pushes the Version PR branch. Every other checkout leaves no token in
- * `.git/config` for a later step, installed package or action to read.
+ * The jobs that push with the checkout's credentials: the publish job pushes the release tag.
+ * changesets/action v2 commits the Version PR through the API with its own token. Every other
+ * checkout leaves no token in `.git/config` for a later step, installed package or action to read.
  */
 const PUSHING_JOBS: Readonly<Record<string, readonly string[]>> = {
-  'release.yml': ['publish', 'version'],
+  'release.yml': ['publish'],
 };
 
 export function findCheckoutCredentialViolations(
@@ -217,6 +219,13 @@ function checkStep(step: YamlRecord, spec: StepSpec, label: string, violations: 
       normalizeExpression(actual[name]) !== normalizeExpression(value)
     ) {
       violations.push(`${label} ${key}.${name} is not ${JSON.stringify(value)}`);
+    }
+  }
+  if (!('run' in spec) && spec.withOnly === true) {
+    for (const name of Object.keys(actual)) {
+      if (!Object.hasOwn(expected ?? {}, name)) {
+        violations.push(`${label} with.${name} is not a reviewed input`);
+      }
     }
   }
   if ('run' in spec) {

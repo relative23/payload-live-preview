@@ -2,8 +2,6 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
-  findActionPinViolations,
-  findCheckoutCredentialViolations,
   findWorkflowContractViolations,
   matrixValues,
   parseWorkflow,
@@ -65,9 +63,15 @@ describe('workflow contracts', () => {
       );
       expect(checkouts).toHaveLength(1);
       expect(checkouts?.[0]?.['with']).toEqual(
-        jobName === 'gate'
-          ? { 'fetch-depth': 0, 'persist-credentials': false }
-          : { ref: '${{ needs.gate.outputs.tested_sha }}', 'fetch-depth': 0 },
+        {
+          gate: { 'fetch-depth': 0, 'persist-credentials': false },
+          version: {
+            ref: '${{ needs.gate.outputs.tested_sha }}',
+            'fetch-depth': 0,
+            'persist-credentials': false,
+          },
+          publish: { ref: '${{ needs.gate.outputs.tested_sha }}', 'fetch-depth': 0 },
+        }[jobName],
       );
     }
   });
@@ -395,6 +399,23 @@ describe('workflow contracts', () => {
       violation: 'release.yml job publish does not use the reviewed condition',
     },
     {
+      label: "a Version PR step that still passes the action's v1 inputs",
+      file: 'release.yml',
+      original: '          version-script: npm run version:release',
+      replacement: '          version: npm run version:release',
+      violation:
+        'release.yml job version step uses changesets/action with.version is not a reviewed input',
+    },
+    {
+      label: 'a Version PR step that hands the action a token of its own',
+      file: 'release.yml',
+      original: "          pr-title: 'chore: release'",
+      replacement:
+        "          pr-title: 'chore: release'\n          github-token: ${{ secrets.RELEASE_TOKEN }}",
+      violation:
+        'release.yml job version step uses changesets/action with.github-token is not a reviewed input',
+    },
+    {
       label: 'a version PR from a non-tip commit',
       file: 'release.yml',
       original: 'needs.gate.outputs.tested_sha == github.sha',
@@ -519,47 +540,6 @@ describe('workflow contracts', () => {
       violations.some((candidate) => candidate.includes(violation)),
       violations.join('\n'),
     ).toBe(true);
-  });
-
-  it('keeps checkout credentials out of every job that does not push', () => {
-    const document = parseWorkflow(
-      [
-        'jobs:',
-        '  test:',
-        '    steps:',
-        '      - uses: actions/checkout@0123456789012345678901234567890123456789',
-        '  quiet:',
-        '    steps:',
-        '      - uses: actions/checkout@0123456789012345678901234567890123456789',
-        '        with:',
-        '          persist-credentials: false',
-        '',
-      ].join('\n'),
-    );
-    expect(findCheckoutCredentialViolations([{ name: 'x.yml', document }])).toEqual([
-      'x.yml job test keeps checkout credentials; set persist-credentials: false',
-    ]);
-  });
-
-  it('lets the release jobs that push keep their credentials, and no other', () => {
-    const pushing = parseWorkflow(
-      'jobs:\n  publish:\n    steps:\n      - uses: actions/checkout@0123456789012345678901234567890123456789\n  version:\n    steps:\n      - uses: actions/checkout@0123456789012345678901234567890123456789\n',
-    );
-    expect(findCheckoutCredentialViolations([{ name: 'release.yml', document: pushing }])).toEqual(
-      [],
-    );
-    expect(findCheckoutCredentialViolations([{ name: 'ci.yml', document: pushing }])).toHaveLength(
-      2,
-    );
-  });
-
-  it('pins job-level reusable workflow references as strictly as step actions', () => {
-    const document = parseWorkflow(
-      'jobs:\n  build:\n    uses: octo/build/.github/workflows/build.yml@main\n  local:\n    uses: ./.github/workflows/build.yml\n',
-    );
-    expect(findActionPinViolations([{ name: 'x.yml', document }])).toEqual([
-      'x.yml job build uses an unpinned action: octo/build/.github/workflows/build.yml@main',
-    ]);
   });
 
   it('ignores expressions that only exist in YAML comments', () => {

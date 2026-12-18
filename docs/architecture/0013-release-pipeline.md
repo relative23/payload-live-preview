@@ -399,6 +399,25 @@ range (`2.x`, `v2`); `legacy-2` does not parse as one. The GitHub Release of
 such a version is not marked Latest, as before: `scripts/github-release.ts`
 passes `--latest=false` for every dist-tag but `latest`.
 
+### 13. The release workflow is the one of `main` (2026-12-18)
+
+`main` moved its Version PR job to changesets/action v2.2.0 on 2026-12-17. The
+inputs are `version-script`, `commit-message` and `pr-title`, the action commits
+through the GitHub API with the job's own token, and the job's checkout keeps
+no credentials. The publish job, which pushes the release tag, still keeps
+them.
+
+This branch carries that `release.yml` byte for byte, because the router of §11
+refuses a receiver workflow that differs from the one on the default branch.
+The workflow contract follows it: the Version PR step admits the three inputs
+and no other, and the Version PR job is no longer among the jobs that push with
+checkout credentials.
+
+The Version PR job never runs for this branch: the gate opens a Version PR on
+`main` only, and a 2.x release is versioned by hand (§8). So `@changesets/cli`
+stays at 2.31.1 here, which action v2 would refuse, and the publish script
+tags with `changeset tag`.
+
 ## Consequences
 
 - What is on npm is what CI tested, provably: manifest and registry archive are
