@@ -77,6 +77,35 @@ describe('native request borrowing', () => {
     },
   );
 
+  it.each([
+    ['a proxy, as `nuxt/server` hands a POST route on Nuxt 4.6 and newer', proxied],
+    ['a class without native state, as Nitro 3 hands every route', stateless],
+  ])('copies a request that only looks native: %s', async (_host, view) => {
+    let received: unknown;
+    const response = await withNodeFragmentRequest(
+      view(request()),
+      nativeRequest(),
+      async (effective) => {
+        received = {
+          method: effective.method,
+          url: effective.url,
+          type: effective.headers.get('content-type'),
+          origin: effective.headers.get('origin'),
+          body: await effective.text(),
+        };
+        return new Response('host');
+      },
+    );
+    expect(received).toEqual({
+      method: 'POST',
+      url: 'https://site.example/fragment',
+      type: 'application/json',
+      origin: 'https://site.example',
+      body: '{"fragment":"probe","route":"/page","search":"","revision":1,"fields":{}}',
+    });
+    expect(await response.text()).toBe('host');
+  });
+
   it('retains Web-signal cancellation while a body read is pending', async () => {
     vi.useFakeTimers();
     const native = nativeRequest();
@@ -211,6 +240,24 @@ function request(body: string | ReadableStream<Uint8Array> = BODY, signal?: Abor
     ...(signal ? { signal } : {}),
     duplex: 'half',
   } as RequestInit & { duplex: 'half' });
+}
+
+/** Every read goes to the request behind it; the platform's own constructor finds no state here. */
+function proxied(target: Request): Request {
+  return new Proxy(target, {
+    get(real, property) {
+      const value: unknown = Reflect.get(real, property, real);
+      return typeof value === 'function' ? (value.bind(real) as unknown) : value;
+    },
+  });
+}
+
+function stateless(target: Request): Request {
+  const view = Object.create(Request.prototype) as Request;
+  for (const key of ['method', 'url', 'headers', 'body', 'bodyUsed', 'signal'] as const) {
+    Object.defineProperty(view, key, { get: () => target[key] });
+  }
+  return view;
 }
 
 function options(

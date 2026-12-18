@@ -374,7 +374,8 @@ export const ADAPTER_ENTRY_BUDGETS: Readonly<Record<string, BundleBudget>> = {
   // 2026-11-05 (2.4.2, the payload-session check asks /me for redirect: 'manual' and refuses a 3xx): paired Node24.22.1/npm12.0.2; +18/+13/+84 B; prior reserves kept.
   // 2026-11-05 (2.4.2, a full-mode union into script-src also reaches the page's own script-src-elem): paired Node24.22.1/npm12.0.2; +90/+27/-28 B; the Brotli ceiling stays, it fell; prior reserves kept.
   // 2026-11-24 (each strict refusal names its remedy, and that the 1.x profile ends with 3.0): paired Node22.23.2/zlib1.3.1; +338/+116/+34 B; prior reserves kept.
-  'adapters/nuxt/index.js': { raw: 220_563, gzip: 69_489, brotli: 58_773 },
+  // 2026-12-18 (the Node fragment binding builds its request from the URL, the method and the headers): paired Node24.22.3; +38/+10/+30 B; prior reserves kept.
+  'adapters/nuxt/index.js': { raw: 220_601, gzip: 69_499, brotli: 58_803 },
   // 2026-09-14 (2.0.1, three diagnostics that said what did not happen): brotli 42 740 → 42 835 (measured 42 715, 25 B left, inside brotli's run-to-run swing; ~120 B as the other brotli rows).
   // 2026-09-15 (2.0.1: merge-race fix, doctor --header, migrate notice): raw 157 966 → 158 015 (+49 B, measured 157 932 → 157 981).
   // 2026-09-17 (2.0.3: the Trusted Types policy on the realm, islands hearing every change, the owed route refresh, the doctor's --token-param): raw 158 015 → 158 466 (+451 B, measured 157 999 → 158 450); gzip 49 998 → 50 123 (+125 B, measured 49 983 → 50 108).
@@ -435,5 +436,6 @@ export const ADAPTER_ENTRY_BUDGETS: Readonly<Record<string, BundleBudget>> = {
   // 2026-11-05 (2.4.2, the payload-session check asks /me for redirect: 'manual' and refuses a 3xx): paired Node24.22.1/npm12.0.2; +18/+13/-34 B; the Brotli ceiling stays, it fell; prior reserves kept.
   // 2026-11-05 (2.4.2, a full-mode union into script-src also reaches the page's own script-src-elem): paired Node24.22.1/npm12.0.2; +89/+20/+106 B; prior reserves kept.
   // 2026-11-24 (each strict refusal names its remedy, and that the 1.x profile ends with 3.0): paired Node22.23.2/zlib1.3.1; +338/+119/+150 B; prior reserves kept.
-  'adapters/sveltekit/index.js': { raw: 219_645, gzip: 69_183, brotli: 58_833 },
+  // 2026-12-18 (the Node fragment binding builds its request from the URL, the method and the headers): paired Node24.22.3; +38/+9/+2 B; prior reserves kept.
+  'adapters/sveltekit/index.js': { raw: 219_683, gzip: 69_192, brotli: 58_835 },
 };
