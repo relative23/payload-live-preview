@@ -217,9 +217,9 @@ Nothing is published from a laptop. From a merge to npm:
    `npm run compat:record`. The second records the CI run that triggered the
    workflow as the result of the compatibility rows it ran
    (`quality/compat-results.json`, rows in `quality/compat-matrix.json` set to
-   `passed`). The action opens or updates the PR titled `chore: release` with
-   both. Review the CHANGELOG entry and merge it; that merge is the push that
-   publishes.
+   `passed`). The action commits both through the GitHub API and opens or
+   updates the PR titled `chore: release`. Review the CHANGELOG entry and merge
+   it; that merge is the push that publishes.
 4. Publish: the workflow downloads the exact CI artifact, reruns the package
    gate on it, publishes those bytes with provenance (`npm run release`),
    verifies the registry copy, pushes the `v<version>` tag, creates the GitHub
