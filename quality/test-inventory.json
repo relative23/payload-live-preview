@@ -22,7 +22,7 @@
   "totals": {
     "files": 566,
     "suites": 1085,
-    "tests": 4985,
+    "tests": 4986,
     "benchmarks": 12
   },
   "groups": {
@@ -65,7 +65,7 @@
     "unit": {
       "files": 466,
       "suites": 972,
-      "tests": 4562,
+      "tests": 4563,
       "benchmarks": 0
     }
   },
@@ -942,7 +942,7 @@
       "path": "tests/unit/adapters/fragment-node-transport.test.ts",
       "group": "unit",
       "suites": 2,
-      "tests": 12,
+      "tests": 13,
       "benchmarks": 0
     },
     {

@@ -255,6 +255,14 @@ needed in this package's signature. Point the script at the route — `fragments
 '/payload/fragment' }` in the plugin's options — and mark the region with
 `data-payload-fragment="hero"`.
 
+A route written with `nuxt/server` (Nuxt 4.6 and newer) finds the same request
+on `event.req`. The endpoint accepts it from payload-live-preview 2.5.3 on; on
+Node 24, 2.5.2 and older fail on it with `Cannot read private member #state`.
+`event.req.url` does not follow `X-Forwarded-Proto` as the URL from
+`toWebRequest()` does: behind a proxy that terminates TLS it begins with
+`http:`, and the endpoint refuses the runtime's request with 403 and
+`{"error":"origin"}`. Keep `toWebRequest(event)` there.
+
 Vue renders through `renderToString()` from `vue/server-renderer`, one SSR app
 per render. `vue` is an optional peer imported at the first render.
 
