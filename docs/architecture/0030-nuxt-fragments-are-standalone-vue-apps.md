@@ -130,7 +130,14 @@ Node binding now passes the URL, the method and the headers, which are all the
 endpoint reads beside the body and the signal it replaces (ADR 0011 §4a).
 
 **F5 — the endpoint behind a TLS proxy.** `event.req.url` does not follow
-`X-Forwarded-Proto`, so the same-origin check compares `http:` with the
-browser's `https:` and answers 403 (measured on both versions). The endpoint
-trusts no forwarded header on its own; the site names its public origin in
-`allowedOrigins`.
+`X-Forwarded-Proto`, and the endpoint reads the page's origin from the request's
+URL. The same-origin check then compares `http:` with the browser's `https:`
+and answers 403 `origin` (measured on both versions), and the audience of a
+Payload scope is compared with the same `http:` origin and answers 403
+`unauthorized`, also where `allowedOrigins` names the public origin (a unit case
+holds this). The endpoint trusts no forwarded header on its own. The route
+states the trust: it asks `getRequestURL(event, { xForwardedProto: true })` of
+`nuxt/server` for the URL and makes the request again on it, which is what
+`toWebRequest()` of h3 1 did by default. Measured behind the TLS front without
+`allowedOrigins`: 403 with `event.req`, 200 with the request made on that URL,
+on Nuxt 4.7.0 with Nitro 2 and on Nuxt 5.0.0-alpha.0 with Nitro 2 and Nitro 3.

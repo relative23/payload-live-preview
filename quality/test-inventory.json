@@ -22,7 +22,7 @@
   "totals": {
     "files": 564,
     "suites": 1088,
-    "tests": 5067,
+    "tests": 5068,
     "benchmarks": 13
   },
   "groups": {
@@ -65,7 +65,7 @@
     "unit": {
       "files": 459,
       "suites": 976,
-      "tests": 4632,
+      "tests": 4633,
       "benchmarks": 0
     }
   },
@@ -935,7 +935,7 @@
       "path": "tests/unit/adapters/fragment-document-scope.test.ts",
       "group": "unit",
       "suites": 1,
-      "tests": 4,
+      "tests": 5,
       "benchmarks": 0
     },
     {

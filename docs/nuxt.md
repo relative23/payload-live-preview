@@ -339,8 +339,6 @@ import Hero from '../../../components/Hero.vue';
 import { heroProps } from '../../../lib/hero';
 
 const endpoint = createFragmentEndpoint({
-  // The origin the browser sees, where a proxy in front of Nuxt terminates TLS.
-  allowedOrigins: [SITE_ORIGIN],
   authorize: { type: 'signed-token', secret: TOKEN_SECRET, audience: SITE_ORIGIN },
   registry: { hero: { component: Hero, props: ({ fields }) => heroProps(fields) } },
 });
@@ -351,11 +349,25 @@ export default defineEventHandler((event) => endpoint(event.req, event));
 The asset route takes the same form, `asset(event.req)`. The fragment endpoint
 accepts `event.req` from payload-live-preview 3.1.1 on; 3.1.0 and older answer 500.
 
-`event.req.url` does not follow `X-Forwarded-Proto`, as the URL from
-`toWebRequest()` does. Behind a proxy that terminates TLS it begins with
-`http:` while the browser sends an `https:` origin, and the endpoint refuses the
-runtime's request with 403 and `{"error":"origin"}` until `allowedOrigins` names
-the site's public origin.
+`event.req.url` is the URL the server was asked on. It does not follow
+`X-Forwarded-Proto`, as the URL from `toWebRequest()` does, so behind a proxy
+that terminates TLS it begins with `http:`. The endpoint reads the page's
+origin from that URL. It then refuses the runtime's request with 403 and
+`{"error":"origin"}`, because the browser sends an `https:` origin, and it
+refuses a context whose `scope.payload` carries an `audience` with
+`{"error":"unauthorized"}`, because the audience is compared with the same
+origin. Behind such a proxy, hand the endpoint a request made on the URL the
+proxy forwards:
+
+```ts
+import { defineEventHandler, getRequestURL } from 'nuxt/server';
+
+export default defineEventHandler((event) =>
+  endpoint(new Request(getRequestURL(event, { xForwardedProto: true }), event.req), event),
+);
+```
+
+`allowedOrigins` on the endpoint settles the first refusal alone.
 
 For Nuxt 5 a project changes three things:
 
@@ -371,9 +383,10 @@ For Nuxt 5 a project changes three things:
 `fragmentComponentPlugins` stays in `nuxt.config.ts`. Where Vite builds the
 server, as Nuxt 5 does with Nitro 3, Nuxt's own Vue plugin compiles the
 components and the one from the helper stands aside; on Nitro 2 it compiles them
-as before. The example ran on 5.0.0-alpha.0 on 18 December 2026 in Chromium, on
-its development server and as a production build, with Nitro 3 and with Nitro 2,
-and from the real admin with Nitro 3.
+as before. The example ran on 5.0.0-alpha.0 on 18 December 2026 in Chromium,
+Firefox and WebKit, on its development server and as a production build behind
+a TLS proxy, with Nitro 3 and with Nitro 2, and from the real admin with
+Nitro 3.
 
 ## Caveats
 

@@ -24,7 +24,7 @@
     "examples/nuxt-payload/server/api/navigation-generation.get.ts": "869b2cb6bfb9b703609bba4da554fa992315c4c2ab7d7ed0d4212250d9b26b77",
     "examples/nuxt-payload/server/middleware/edition.ts": "0c31db7bfaf8485ef585facd1c4e98ee1799b9cb5543b02534e02027d0f8263f",
     "examples/nuxt-payload/server/routes/payload-live-preview/[file].get.ts": "2e86084de95962580c06319d953854c21fc8c05f8ea5f83aa48d6f9a4ebb4107",
-    "examples/nuxt-payload/server/routes/payload/fragment.post.ts": "e2345d4155078f620d8b15cc2e5c42d44d60fe17702eaf483ef5f71286de189b",
+    "examples/nuxt-payload/server/routes/payload/fragment.post.ts": "6f92aad0846bedc11c594da4ff576fd3ecec6396c7b2a8552ea316ca1ece1d92",
     "examples/nuxt-payload/server/routes/payload/lifetime-probe.ts": "27af2a86f46551f7a03bef2f63d7a82d81a61f0c37a150dd352aa55224f91c63",
     "examples/nuxt-payload/server/routes/preview-session.get.ts": "02042aa9175254ae8636837a80530f5a77aa8ebfd507015aa071e52596ac4f2c",
     "examples/nuxt-payload/server/routes/preview-token.get.ts": "dd433a2e24a3e2fc0f70ca80eec2538e38410228fa1fea7940739b20d9996bbb",
