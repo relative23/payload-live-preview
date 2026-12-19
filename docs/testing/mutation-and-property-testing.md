@@ -58,10 +58,11 @@ fails the run, and so does an entry whose mutant is killed now (a ratchet to
 take), moved, or described with other text — so the score below 100 is not a
 gap but a reviewed remainder, and the survivors stay visible in every report.
 It runs on every push to `main`, in the Critical Gates workflow beside the six
-nightly shards. Its 2,080 mutants take 29 minutes with four workers on a
-development host and 85 to over 90 on the runner, about 40 minutes less than
-the slowest shard of the same run (63 to 137 minutes in two runs), so it costs
-runner minutes and no wall clock; its cap is 150 minutes and theirs 180. The
+nightly shards. The scope, 2,137 mutants now, took 83 to 128 minutes on the
+runner in seven green runs up to 2026-12-18, less than the slowest shard of the
+same run each time (127 to 168 minutes), so it costs runner minutes and no wall
+clock. One attempt on a slower runner was cancelled at the former cap of 150
+minutes with 18 mutants to go; its cap is 180 minutes, as theirs. The
 nightly report cannot stand in for it — that one is a single score over
 eighty files, while this one asks 98.94 % of nine and names every survivor. 2.0.3 is what the gate is for: a registry name
 moved onto the realm, no test held it, and only the core run said so.

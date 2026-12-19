@@ -446,7 +446,7 @@ export const CRITICAL_GATES: WorkflowSpec = {
     // policy. The nightly report cannot stand in for it — one score over sixty
     // files says nothing about nine that carry the capabilities.
     'trusted-core-mutation': {
-      timeoutMinutes: 150,
+      timeoutMinutes: 180,
       permissions: READ_ONLY,
       steps: [
         ...PINNED_SETUP,
