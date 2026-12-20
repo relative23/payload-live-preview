@@ -82,7 +82,8 @@ export const TREE_SHAKING_FIXTURES: readonly Fixture[] = [
     use: 'export const out = generateInlineScript({});',
     // 2026-12-16, a nested array stays in view where a custom element around its slot changes its classes: +251 B gzip; reserve kept.
     // 2026-12-17, Astro's swap ends the route work of the page that was left: +63 B gzip; reserve kept.
-    gzip: 59_755,
+    // 2026-12-20, Vite 8.4.4 and Rolldown 1.5.1: +23 B gzip on the same dist, reserve kept.
+    gzip: 59_778,
     why: 'the generator carries the inline runtime source and nothing of the client',
   },
   {
@@ -177,7 +178,8 @@ export const TREE_SHAKING_FIXTURES: readonly Fixture[] = [
     from: 'payload-live-preview/plugin',
     symbol: 'livePreview',
     use: "export const out = livePreview({ baseUrl: 'https://site.example.com', fallback: '/' });",
-    gzip: 1_196,
+    // 2026-12-20, Vite 8.4.4 and Rolldown 1.5.1: +6 B gzip on the same dist, reserve kept.
+    gzip: 1_202,
     why: 'the Payload config transform and URL builder, without Payload itself',
   },
 ];

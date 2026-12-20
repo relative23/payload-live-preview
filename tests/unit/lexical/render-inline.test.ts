@@ -261,8 +261,8 @@ describe('lexicalToHtml & lexicalToPlainText — depth ceiling and cycle guards'
 
     const selfLoop: { type: string; children: unknown[] } = { type: 'quote', children: [] };
     selfLoop.children.push({ type: 'text', text: 'ok' }, selfLoop);
-    expect(lexicalToHtml(makeRoot([selfLoop as never]), RAW)).toBe('<blockquote>ok</blockquote>');
-    expect(lexicalToPlainText(makeRoot([selfLoop as never]))).toBe('ok');
+    expect(lexicalToHtml(makeRoot([selfLoop]), RAW)).toBe('<blockquote>ok</blockquote>');
+    expect(lexicalToPlainText(makeRoot([selfLoop]))).toBe('ok');
 
     const a: { type: string; children: unknown[] } = { type: 'quote', children: [] };
     const b: { type: string; children: unknown[] } = {
@@ -270,10 +270,10 @@ describe('lexicalToHtml & lexicalToPlainText — depth ceiling and cycle guards'
       children: [{ type: 'text', text: 'inner' }, a],
     };
     a.children.push(b);
-    expect(lexicalToHtml(makeRoot([a as never]), RAW)).toBe(
+    expect(lexicalToHtml(makeRoot([a]), RAW)).toBe(
       '<blockquote><blockquote>inner</blockquote></blockquote>',
     );
-    expect(lexicalToPlainText(makeRoot([a as never]))).toBe('inner');
+    expect(lexicalToPlainText(makeRoot([a]))).toBe('inner');
   });
 
   it('caps depth and breaks cycles inside nested code node children while preserving DAGs', () => {
@@ -287,7 +287,7 @@ describe('lexicalToHtml & lexicalToPlainText — depth ceiling and cycle guards'
 
     const cyclic: { type: string; children: unknown[] } = { type: 'code', children: [] };
     cyclic.children.push({ type: 'code-highlight', text: 'a' }, cyclic);
-    expect(lexicalToHtml(makeRoot([cyclic as never]), RAW)).toBe('<pre><code>a</code></pre>');
+    expect(lexicalToHtml(makeRoot([cyclic]), RAW)).toBe('<pre><code>a</code></pre>');
 
     let inner: { type: string; text?: string; children?: unknown[] } = {
       type: 'code-highlight',

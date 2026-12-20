@@ -257,7 +257,7 @@
     "@eslint/js": "^10.0.1",
     "@fast-check/vitest": "^0.4.1",
     "@microsoft/api-extractor": "^7.58.12",
-    "@payloadcms/live-preview": "^3.88.0",
+    "@payloadcms/live-preview": "^3.97.0",
     "@playwright/test": "^1.62.1",
     "@stryker-mutator/core": "^10.1.1",
     "@stryker-mutator/vitest-runner": "^10.1.1",
@@ -299,7 +299,6 @@
   },
   "allowScripts": {
     "esbuild@0.28.2": true,
-    "fsevents@2.3.2": false,
     "fsevents@2.3.3": false
   },
   "keywords": [

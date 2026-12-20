@@ -64,9 +64,9 @@ describe('an option 3.0 removed is refused, not ignored', () => {
         'value turned round; `pll migrate` rewrites a literal (ADR 0007, row 38).';
       const removed = { [before]: value };
 
-      expect(() => resolvePolicyOptions(removed as PreviewPolicyOptions)).toThrow(refusal);
-      expect(() => generateInlineScript(removed as InlineScriptConfig)).toThrow(refusal);
-      expect(() => generateLoaderScript(removed as InlineScriptConfig, target)).toThrow(refusal);
+      expect(() => resolvePolicyOptions(removed)).toThrow(refusal);
+      expect(() => generateInlineScript(removed)).toThrow(refusal);
+      expect(() => generateLoaderScript(removed, target)).toThrow(refusal);
       expect(() => {
         refuseRemovedClientOptions(removed);
       }).toThrow(refusal);

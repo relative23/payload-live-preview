@@ -139,10 +139,10 @@ describe('app two: the Next.js fixture at v1.8.1, upgraded to 2.0', () => {
 
     // Both are the configuration the upgraded app served, read back with curl —
     // plus the `defaults` marker every script has carried since (Z37, slot 24).
-    expect(configLine(generateInlineScript(before as InlineScriptConfig))).toBe(
+    expect(configLine(generateInlineScript(before))).toBe(
       'var __LIVE_PREVIEW_CONFIG__=[["http://localhost:4174"],,,,true,25,,,,,,,,,,,,,,,,,,,"v2"];',
     );
-    expect(configLine(generateInlineScript(after as InlineScriptConfig))).toBe(
+    expect(configLine(generateInlineScript(after))).toBe(
       'var __LIVE_PREVIEW_CONFIG__=[["http://localhost:4174"],,,,true,25,,,,,,,,,,,,,,,,,,"react","v2"];',
     );
   });

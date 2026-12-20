@@ -39,7 +39,7 @@ https://github.com/user-attachments/assets/d3db30b1-f62c-4cae-8910-a9c521b6d2bd
 
 | Payload | Status                                          | Tested                                                                                                     |
 | ------- | ----------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
-| 3.90.0+ | supported                                       | the real admin on every push (3.94.2; Chromium, Firefox, WebKit), and against `payload@latest` every day   |
+| 3.90.0+ | supported                                       | the real admin on every push (3.97.0; Chromium, Firefox, WebKit), and against `payload@latest` every day   |
 | 4.x     | pre-release, followed; official with 4.0        | captured beta messages on every push; the real admin against `payload@beta` every day, as an early warning |
 | 2.x     | not supported: use the 2.x line of this package | —                                                                                                          |
 
@@ -47,10 +47,10 @@ https://github.com/user-attachments/assets/d3db30b1-f62c-4cae-8910-a9c521b6d2bd
 
 | Framework | Supported               | Tested in CI on every push (version, browsers)      |
 | --------- | ----------------------- | --------------------------------------------------- |
-| Astro     | >=7.2.8 <8.0.0          | 7.4.13 (chromium, firefox, webkit)                  |
-| Next.js   | App Router, 15.5 and 16 | 16.4.6 (chromium, firefox, webkit); 15.x (chromium) |
-| SvelteKit | 3.x                     | 3.4.0 (chromium, firefox, webkit)                   |
-| Nuxt      | 4.x                     | 4.7.0 (chromium, firefox, webkit)                   |
+| Astro     | >=7.2.8 <8.0.0          | 7.5.2 (chromium, firefox, webkit)                   |
+| Next.js   | App Router, 15.5 and 16 | 16.5.3 (chromium, firefox, webkit); 15.x (chromium) |
+| SvelteKit | 3.x                     | 3.5.3 (chromium, firefox, webkit)                   |
+| Nuxt      | 4.x                     | 4.7.1 (chromium, firefox, webkit)                   |
 
 Node >=24.0.0; the unit and integration suites run on Node 24, 26.
 

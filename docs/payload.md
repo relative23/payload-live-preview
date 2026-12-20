@@ -130,7 +130,7 @@ saved document; the suite does not test that part.
 
 The real-admin fixture runs the Astro (static, hybrid and middleware), Next.js,
 SvelteKit, Nuxt and plain HTML examples, a React hook page and a Vue composable
-page against a real Payload 3.94.2 admin and proves unsaved edits on an existing
+page against a real Payload 3.97.0 admin and proves unsaved edits on an existing
 global. CI runs the static Astro target in Chromium and every other target in
 Chromium, Firefox and WebKit, and runs the Next.js session and hook targets once
 more in Chromium with Payload's `csrf` list set
