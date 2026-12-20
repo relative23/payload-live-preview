@@ -1,6 +1,6 @@
 {
   "sources": {
-    ".github/workflows/release.yml": "0a2302c87da1e02916b206145113df74752cfe53d62dd144d4835c1fb326f73b"
+    ".github/workflows/release.yml": "1821c4d49ae1067c1cd44de69727153ac3a269cb00cb37e91cbba8d1c3738e69"
   },
   "directories": [],
   "absentFiles": ["pnpm-workspace.yaml", "lerna.json"],
