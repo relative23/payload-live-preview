@@ -41,6 +41,8 @@
     "src/fragment/inline.ts",
     "src/fragment/route-inline.ts",
     "scripts/api-contracts.ts",
+    // The build:runtime launcher passes this entry as an argument to node -e.
+    "scripts/build-runtime.ts",
     "tests/**/*.{test,spec,bench}.ts",
     // The hardening config discovers this characterization through a Vitest
     // include glob, which Knip cannot follow as a static import.

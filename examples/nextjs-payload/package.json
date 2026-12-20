@@ -9,7 +9,7 @@
     "start": "next start --port 4174"
   },
   "dependencies": {
-    "next": "^16.4.2",
+    "next": "^16.5.3",
     "payload-live-preview": "file:../..",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
