@@ -33,7 +33,7 @@ One runtime serves every framework. The Astro, Next.js, SvelteKit and Nuxt adapt
 
 | Payload | Status                                   | Tested                                                                                                     |
 | ------- | ---------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
-| 3.x     | supported                                | the real admin on every push (3.92.1; Chromium, Firefox, WebKit), and against `payload@latest` every day   |
+| 3.x     | supported                                | the real admin on every push (3.97.0; Chromium, Firefox, WebKit), and against `payload@latest` every day   |
 | 4.x     | pre-release, followed; official with 4.0 | captured beta messages on every push; the real admin against `payload@beta` every day, as an early warning |
 | 2.x     | supported in 2.x; ends with 3.0          | captured admin messages on every push                                                                      |
 
@@ -41,10 +41,10 @@ One runtime serves every framework. The Astro, Next.js, SvelteKit and Nuxt adapt
 
 | Framework | Supported                                                                         | Tested in CI on every push (version, browsers)                                    |
 | --------- | --------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
-| Astro     | >=4.0.0 <8.0.0                                                                    | 7.4.5 (chromium, firefox, webkit); 6.x (chromium); 5.x (chromium); 4.x (chromium) |
-| Next.js   | App Router, 15.5 and 16                                                           | 16.4.3 (chromium, firefox, webkit); 15.x (chromium)                               |
-| SvelteKit | 3.x                                                                               | 3.1.1 (chromium, firefox, webkit)                                                 |
-| Nuxt      | 4.x; 3.x (end of life since 31 July 2026: kept working, not officially supported) | 4.6.3 (chromium, firefox, webkit); 3.21.11 (chromium, firefox, webkit)            |
+| Astro     | >=4.0.0 <8.0.0                                                                    | 7.5.2 (chromium, firefox, webkit); 6.x (chromium); 5.x (chromium); 4.x (chromium) |
+| Next.js   | App Router, 15.5 and 16                                                           | 16.5.3 (chromium, firefox, webkit); 15.x (chromium)                               |
+| SvelteKit | 3.x                                                                               | 3.5.3 (chromium, firefox, webkit)                                                 |
+| Nuxt      | 4.x; 3.x (end of life since 31 July 2026: kept working, not officially supported) | 4.7.1 (chromium, firefox, webkit); 3.21.11 (chromium, firefox, webkit)            |
 
 Node >=20.19.0; the unit and integration suites run on Node 20, 22, 24, 26.
 

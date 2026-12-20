@@ -146,7 +146,9 @@ export const ADAPTER_ENTRY_BUDGETS: Readonly<Record<string, BundleBudget>> = {
   // 2026-11-05 (2.4.2, a full-mode merge leaves the nonce out where the page's script-src allows inline scripts with 'unsafe-inline'): paired Node24.22.1/npm12.0.2; +278/+142/+29 B; prior reserves kept.
   // 2026-11-05 (2.4.2, a full-mode union into script-src also reaches the page's own script-src-elem): paired Node24.22.1/npm12.0.2; +92/+26/+14 B; prior reserves kept.
   // 2026-11-24 (each strict refusal names its remedy, and that the 1.x profile ends with 3.0): paired Node22.23.2/zlib1.3.1; +338/+116/+44 B; prior reserves kept.
-  'adapters/astro/middleware-entry.js': { raw: 201_149, gzip: 63_247, brotli: 53_448 },
+  // 2026-12-20, Terser 5.51.4: 201_120 raw / 63_232 gzip / 53_470 Brotli on Node 24.24.0.
+  // Leave raw and gzip unchanged. Restore the 120 B reserve for timestamp variation in Brotli.
+  'adapters/astro/middleware-entry.js': { raw: 201_149, gzip: 63_247, brotli: 53_590 },
   //
   // 2026-09-07 (Z8, an async server component for Next): one row moves, and only
   // this one. `adapters/nextjs/index.js` rises +177 B raw / +43 B gzip for
