@@ -55,7 +55,7 @@ jobs:
 
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
-          node-version: 24.22.3
+          node-version: 24.24.0
           cache: npm
           registry-url: https://registry.npmjs.org
 
@@ -120,7 +120,7 @@ jobs:
 
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
-          node-version: 24.22.3
+          node-version: 24.24.0
           cache: npm
 
       - name: Use repository npm version
@@ -229,7 +229,7 @@ jobs:
 
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
-          node-version: 24.22.3
+          node-version: 24.24.0
           cache: npm
           registry-url: https://registry.npmjs.org
 

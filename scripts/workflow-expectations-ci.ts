@@ -354,7 +354,7 @@ export const CI: WorkflowSpec = {
       timeoutMinutes: 10,
       steps: [
         { uses: 'actions/checkout', with: { 'persist-credentials': 'false' } },
-        { uses: 'actions/setup-node', with: { 'node-version': '22.23.4' } },
+        { uses: 'actions/setup-node', with: { 'node-version': '22.24.0' } },
         {
           uses: 'actions/download-artifact',
           with: { pattern: 'repeated-attempts-*', path: 'repeated-attempts' },
@@ -492,7 +492,7 @@ export const CRITICAL_GATES: WorkflowSpec = {
         {
           uses: 'actions/setup-node',
           with: {
-            'node-version': '22.23.4',
+            'node-version': '22.24.0',
             'cache-dependency-path': 'package-lock.json\nexamples/*/package-lock.json',
           },
         },

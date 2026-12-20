@@ -183,7 +183,7 @@ const RELEASE: WorkflowSpec = {
         testedCommit(TESTED_SHA),
         {
           uses: 'actions/setup-node',
-          with: { 'node-version': '24.22.3', 'registry-url': 'https://registry.npmjs.org' },
+          with: { 'node-version': '24.24.0', 'registry-url': 'https://registry.npmjs.org' },
         },
         NPM_VERSION,
         NPM_CI,
