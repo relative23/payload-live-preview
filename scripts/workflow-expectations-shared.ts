@@ -6,7 +6,7 @@ export const CHECKOUT: StepSpec = { uses: 'actions/checkout' };
 export const SETUP_NODE: StepSpec = { uses: 'actions/setup-node' };
 export const PINNED_NODE: StepSpec = {
   uses: 'actions/setup-node',
-  with: { 'node-version': '22.23.2' },
+  with: { 'node-version': '22.24.0' },
 };
 /**
  * The Node of the build job alone. The release workflow is main's, byte for byte (ADR 0013
@@ -15,7 +15,7 @@ export const PINNED_NODE: StepSpec = {
  */
 export const BUILD_NODE: StepSpec = {
   uses: 'actions/setup-node',
-  with: { 'node-version': '24.22.3' },
+  with: { 'node-version': '24.24.0' },
 };
 export const NPM_VERSION: StepSpec = {
   run: 'npm install --global "$(node -p "require(\'./package.json\').packageManager")"',
@@ -51,7 +51,15 @@ export const FIXTURE_CACHE: StepSpec = {
   with: { 'cache-dependency-path': 'package-lock.json\nexamples/*/package-lock.json' },
 };
 export const SETUP = [CHECKOUT, SETUP_NODE, NPM_VERSION, NPM_CI] as const;
-export const MATRIX_SETUP = [CHECKOUT, SETUP_NODE, NPM_VERSION_WHERE_SUPPORTED, NPM_CI] as const;
+export const MATRIX_SETUP = [
+  CHECKOUT,
+  {
+    uses: 'actions/setup-node',
+    with: { 'node-version': '${{ matrix.node }}', 'check-latest': 'true' },
+  },
+  NPM_VERSION_WHERE_SUPPORTED,
+  NPM_CI,
+] as const;
 export const PINNED_SETUP = [CHECKOUT, PINNED_NODE, NPM_VERSION, NPM_CI] as const;
 export const BUILD_SETUP = [CHECKOUT, BUILD_NODE, NPM_VERSION, NPM_CI] as const;
 export const FIXTURE_SETUP = [CHECKOUT, FIXTURE_CACHE, NPM_VERSION, NPM_CI] as const;

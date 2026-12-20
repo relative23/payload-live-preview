@@ -18,8 +18,6 @@ import { ADMIN_ORIGIN, PREVIEW_ORIGIN } from './origins';
 const PORT = process.env['PLP_REAL_PAYLOAD_PORT'] ?? '4474';
 const SURFACE = process.env['PLP_REAL_PAYLOAD_SURFACE'] ?? 'nextjs';
 const PREVIEW_IFRAME = `iframe[src*="localhost:${PORT}"]`;
-/** The admin's own requests carry its origin; with Payload's CSRF list on, one without it is not the editor's. */
-const FROM_ADMIN = { origin: ADMIN_ORIGIN };
 
 /** The editor signs in through the real login form: Payload issues `payload-token`. */
 async function signIn(page: Page): Promise<void> {
@@ -157,17 +155,27 @@ async function cutPopulation(
 
 test.describe(`real Payload session → ${SURFACE} preview`, () => {
   test('a request without the session gets no runtime, the editor’s gets it', async ({
+    browser,
     page,
-    request,
   }) => {
     await signIn(page);
 
-    const anonymous = await request.get(`${PREVIEW_ORIGIN}/?preview=true`);
-    expect(anonymous.status()).toBe(200);
-    expect(await anonymous.text()).not.toContain('__livePreview');
-    const editor = await page.context().request.get(`${PREVIEW_ORIGIN}/?preview=true`);
-    expect(editor.status()).toBe(200);
-    expect(await editor.text()).toContain('__livePreview');
+    // Read the HTML from the server. A new browser context has no editor cookie.
+    const previewHtml = async (visitor: Page): Promise<string> => {
+      const response = await visitor.goto(`${PREVIEW_ORIGIN}/?preview=true`, {
+        waitUntil: 'commit',
+      });
+      if (!response) throw new Error('The preview navigation returned no response.');
+      expect(response.status()).toBe(200);
+      return response.text();
+    };
+    const anonymous = await browser.newPage();
+    try {
+      expect(await previewHtml(anonymous)).not.toContain('__livePreview');
+    } finally {
+      await anonymous.close();
+    }
+    expect(await previewHtml(page)).toContain('__livePreview');
   });
 
   test('a frame reloaded after the editor signs out is the public page, and signing in again brings the runtime back', async ({
@@ -185,20 +193,27 @@ test.describe(`real Payload session → ${SURFACE} preview`, () => {
 
     await expect.poll(runtime, { timeout: 60_000 }).toBe('object');
 
-    // Payload's own route ends the session: it expires `payload-token`. The admin page stays where it
-    // is, so the frame is the only thing that can show what the preview site decides next.
-    const loggedOut = await page
-      .context()
-      .request.post('/api/users/logout', { headers: FROM_ADMIN });
-    expect(loggedOut.ok()).toBe(true);
+    // Use the open admin's browser for both POSTs so Payload sees its real Origin and cookies.
+    // The page stays in place. Only the frame reloads to check the new session state.
+    expect(new URL(page.url()).origin).toBe(ADMIN_ORIGIN);
+    const loggedOut = await page.evaluate(async () => {
+      const response = await fetch('/api/users/logout', { method: 'POST', redirect: 'error' });
+      return response.ok;
+    });
+    expect(loggedOut).toBe(true);
     await reload();
     await expect.poll(runtime, { timeout: 30_000 }).toBe('undefined');
 
-    const loggedIn = await page.context().request.post('/api/users/login', {
-      data: { email: 'e2e@example.com', password: 'test1234' },
-      headers: FROM_ADMIN,
+    const loggedIn = await page.evaluate(async () => {
+      const response = await fetch('/api/users/login', {
+        method: 'POST',
+        redirect: 'error',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: 'e2e@example.com', password: 'test1234' }),
+      });
+      return response.ok;
     });
-    expect(loggedIn.ok()).toBe(true);
+    expect(loggedIn).toBe(true);
     await reload();
     await expect.poll(runtime, { timeout: 30_000 }).toBe('object');
   });
