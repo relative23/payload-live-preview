@@ -4,9 +4,9 @@ Thanks for contributing to `payload-live-preview`. This document covers everythi
 
 ## Development setup
 
-Requirements: Node.js 24.22.3 or newer, the version every CI job runs, and the
-npm version declared by `packageManager`. The published package supports
-Node >= 24.0.0 (`engines`).
+Use Node.js 24.24.0 to match the release build and the npm version declared by
+`packageManager`. The unit tests also run on the latest Node.js 24 and 26.
+The published package supports Node >= 24.0.0 (`engines`).
 
 ```sh
 git clone https://github.com/relative23/payload-live-preview.git

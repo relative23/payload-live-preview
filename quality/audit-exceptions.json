@@ -3,7 +3,7 @@
   "projects": {
     ".": {
       "exposure": "quality/audit-exposure/root.json",
-      "exposureSha256": "d0dc86464e118bfe2b4466eb8bda022e6674f78d0a41734773aa81ab2de96976",
+      "exposureSha256": "cda79b43806132881c1fcf8d7e6ab175e96cce1fed85bba43ac7b0faa2f0447a",
       "exceptions": []
     },
     "examples/astro-payload": {

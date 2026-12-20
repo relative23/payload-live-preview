@@ -401,10 +401,10 @@ describe('workflow contracts', () => {
     {
       label: 'a floating build Node version',
       file: 'build.yml',
-      original: 'node-version: 24.22.3',
+      original: 'node-version: 24.24.0',
       replacement: 'node-version: 24',
       violation:
-        'build.yml job build step uses actions/setup-node with.node-version is not "24.22.3"',
+        'build.yml job build step uses actions/setup-node with.node-version is not "24.24.0"',
     },
     {
       label: 'a publish job that ignores the gate',
@@ -499,8 +499,8 @@ describe('workflow contracts', () => {
     {
       label: 'a floating action tag',
       file: 'ci.yml',
-      original: `      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4\n        with:\n          persist-credentials: false\n      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4\n        with:\n          node-version: 24.22.3\n          cache: npm\n${NPM_VERSION_STEP}      - run: npm ci\n      # The generated`,
-      replacement: `      - uses: actions/checkout@v4\n        with:\n          persist-credentials: false\n      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4\n        with:\n          node-version: 24.22.3\n          cache: npm\n${NPM_VERSION_STEP}      - run: npm ci\n      # The generated`,
+      original: `      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4\n        with:\n          persist-credentials: false\n      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4\n        with:\n          node-version: 24.24.0\n          cache: npm\n${NPM_VERSION_STEP}      - run: npm ci\n      # The generated`,
+      replacement: `      - uses: actions/checkout@v4\n        with:\n          persist-credentials: false\n      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4\n        with:\n          node-version: 24.24.0\n          cache: npm\n${NPM_VERSION_STEP}      - run: npm ci\n      # The generated`,
       violation: 'ci.yml job lint uses an unpinned action: actions/checkout@v4',
     },
     {

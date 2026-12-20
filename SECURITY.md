@@ -1,5 +1,20 @@
 # Security Policy
 
+## Node.js security update, December 2026
+
+If you run Node.js 26, upgrade to **26.15.1 or later**. Rebuild container images
+and restart all Node.js processes, including preview servers. Check the version
+inside each running service.
+
+[CVE-2026-143945](https://nodejs.org/en/blog/vulnerability/december-2026-json-parse-vulnerability)
+affects the JSON parser in Node.js 26 through 26.15.0. The optional fragment
+endpoint uses that parser to read request bodies before it checks preview
+authorization. Updating `payload-live-preview` alone leaves the runtime unchanged.
+
+Node.js 22 and 24 are unaffected by this issue. The
+[December 9 security updates](https://nodejs.org/en/blog/vulnerability/december-2026-security-releases)
+address separate issues on those lines.
+
 ## Supported versions
 
 | Version            | Supported                                             |
