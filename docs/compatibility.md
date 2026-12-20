@@ -65,7 +65,7 @@ line fixes.
 
 On every push:
 
-- Payload 3.94.2: every adapter's example runs against the real admin, `examples/payload-backend`, in Chromium, Firefox and WebKit.
+- Payload 3.97.0: every adapter's example runs against the real admin, `examples/payload-backend`, in Chromium, Firefox and WebKit.
 - Payload 3.85.0, 3.88.0, 3.89.0, 4.0.0-beta.4, 4.0.0-beta.6: the messages a real admin of each version sent, captured once and replayed in `tests/integration/wire-corpus.test.ts`.
 
 Every day:
@@ -81,11 +81,11 @@ Outside CI:
 
 Every version in the README's framework table is what the fixture lockfile or the matrix job installs, checked by `npm run compat:check`.
 
-Of the 49 feature rows of `quality/compat-matrix.json`, 47 passed in the CI run the last Version PR recorded (commit `9f49d9b`, 2026-12-18, `quality/compat-results.json`); the other 2 have no recorded result.
+Of the 49 feature rows of `quality/compat-matrix.json`, 11 passed in the CI run the last Version PR recorded (commit `9f49d9b`, 2026-12-18, `quality/compat-results.json`); the other 38 have no recorded result.
 
-Vite 8: that is what the supported framework majors install (Astro 7 → 8, SvelteKit 3 → 8, Nuxt 4 → 8), measured 2026-11-27. `npm run compat:check` keeps the devDependency and the fixture lockfiles inside that span; `npm run compat:refresh` re-reads it from the registry.
+Vite 8: that is what the supported framework majors install (Astro 7 → 8, SvelteKit 3 → 8, Nuxt 4 → 8), measured 2026-12-20. `npm run compat:check` keeps the devDependency and the fixture lockfiles inside that span; `npm run compat:refresh` re-reads it from the registry.
 
-The framework hooks and fragment renderers run twice on every push: at the floor of each peer range, as unit tests in jsdom that the `hook-matrix` job runs after installing the floors over the lockfile (React 18.0.0, Vue 3.3.0, Svelte 5.0.0), and at what the lockfile installs (React 19.3.1, Vue 3.5.46, Svelte 5.59.1), in the unit tests and the browser suites; the SvelteKit renderer is measured against a component compiled by `svelte/compiler` and rendered by the real `svelte/server`.
+The framework hooks and fragment renderers run twice on every push: at the floor of each peer range, as unit tests in jsdom that the `hook-matrix` job runs after installing the floors over the lockfile (React 18.0.0, Vue 3.3.0, Svelte 5.0.0), and at what the lockfile installs (React 19.3.1, Vue 3.5.48, Svelte 5.62.0), in the unit tests and the browser suites; the SvelteKit renderer is measured against a component compiled by `svelte/compiler` and rendered by the real `svelte/server`.
 
 <!-- compat-evidence:end -->
 

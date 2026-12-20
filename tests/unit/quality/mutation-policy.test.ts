@@ -116,7 +116,7 @@ describe('nightly mutation policy', () => {
       profile: 'pr-critical',
       report: {
         schemaVersion: '1.0',
-        framework: { name: 'StrykerJS', version: '10.1.1' },
+        framework: { name: 'StrykerJS', version: '10.2.0' },
         strykerConfigFile: 'stryker.config.js',
         vitestConfigFile: 'vitest.stryker.config.ts',
         testRunner: 'vitest',

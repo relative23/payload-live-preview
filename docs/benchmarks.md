@@ -291,7 +291,7 @@ size.
 | `escapeHtml` from `payload-live-preview`                         | 223 B        |
 | `lexicalToHtml` from `payload-live-preview`                      | 6,420 B      |
 | `initLivePreview` from `payload-live-preview`                    | 57,540 B     |
-| `generateInlineScript` from `payload-live-preview`               | 59,755 B     |
+| `generateInlineScript` from `payload-live-preview`               | 59,778 B     |
 | `initLivePreview` from `payload-live-preview/client`             | 57,551 B     |
 | `lexicalToHtml` from `payload-live-preview/lexical`              | 6,420 B      |
 | `morphElement` from `payload-live-preview/client`                | 2,071 B      |
@@ -299,7 +299,7 @@ size.
 | `useLivePreviewDocument` from `payload-live-preview/react`       | 6,383 B      |
 | `useLivePreviewDocument` from `payload-live-preview/vue`         | 6,270 B      |
 | `PluginManager` from `payload-live-preview/client`               | 3,299 B      |
-| `livePreview` from `payload-live-preview/plugin`                 | 1,196 B      |
+| `livePreview` from `payload-live-preview/plugin`                 | 1,202 B      |
 
 Vite drops what a project does not use inside a file. webpack and Turbopack
 take a file whole once one export of it is used, so for them the same gate

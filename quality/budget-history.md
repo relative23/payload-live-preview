@@ -3,6 +3,10 @@
 Chronological ledger of why each inline, package-entry, tree-shaking, and whole-file byte budget moved.
 Moved out of the TypeScript budget modules on 2026-12-02 (`v3.0.0-rc.6`) so contributors never hit ESLint's 600-line file cap when recording a new budget change.
 
+## 2026-12-20 (Vite 8.4.4 and Rolldown 1.5.1)
+
+- **Tree-shaking (`scripts/tree-shaking-budgets.ts`)** — Bundling the same `dist` with Vite 8.4.0 and Rolldown 1.3.4, then 8.4.4 and 1.5.1, reduced the raw sizes by 102 B for the root `generateInlineScript` and 23 B for the plugin’s `livePreview`. Gzip sizes rose from 59_737 to 59_760 B and from 1_191 to 1_197 B. The limits move from 59_755 to 59_778 B and from 1_196 to 1_202 B to preserve the 18 B and 5 B reserves.
+
 ## 2026-12-17 (the 3.1.0 version string)
 
 - **Inline runtime (`scripts/bundle-budgets.ts`):** the Version PR for 3.1.0 writes the new version into the inline runtime, and at the same raw and gzip size the default inline script's Brotli row moves from 40_841 (main's build in CI, 4b2456cf) to 40_894 on the Version PR's tree (Node 24.22.3), one byte over its budget. The row's budget moves by the measured `+53` to 40_946; its reserve stays 52 bytes. The route and fragment rows pass on that tree as they stand.
