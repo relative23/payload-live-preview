@@ -4,9 +4,9 @@ Thanks for contributing to `payload-live-preview`. This document covers everythi
 
 ## Development setup
 
-Requirements: Node.js >= 22.22 and the npm version declared by
-`packageManager`. npm 12 needs Node 22.22 or newer, so development does too;
-the published package still supports Node >= 20.19 (`engines`).
+Use Node.js 24.24.0 to match the release build and the npm version declared by
+`packageManager`. Most checks run on Node.js 22.24.0. The published package
+still supports Node >= 20.19 (`engines`).
 
 ```sh
 git clone https://github.com/relative23/payload-live-preview.git

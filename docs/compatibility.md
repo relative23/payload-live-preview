@@ -40,7 +40,7 @@ Payload outside that range gets npm's `ERESOLVE` error.
 
 On every push:
 
-- Payload 3.92.1: every adapter's example runs against the real admin, `examples/payload-backend`, in Chromium, Firefox and WebKit.
+- Payload 3.97.0: every adapter's example runs against the real admin, `examples/payload-backend`, in Chromium, Firefox and WebKit.
 - Payload 2.32.3: `fieldSchemaJSON` typing in `tests/integration/schema-driven.test.ts`.
 - Payload 2.32.3, 3.85.0, 3.88.0, 3.89.0, 4.0.0-beta.4, 4.0.0-beta.6: the messages a real admin of each version sent, captured once and replayed in `tests/integration/wire-corpus.test.ts`.
 
@@ -58,11 +58,11 @@ Outside CI:
 
 Every version in the README's framework table is what the fixture lockfile or the matrix job installs, checked by `npm run compat:check`.
 
-Of the 56 feature rows of `quality/compat-matrix.json`, 53 passed in the CI run the last Version PR recorded (commit `cde9986`, 2026-12-18, `quality/compat-results.json`); the other 3 have no recorded result.
+Of the 56 feature rows of `quality/compat-matrix.json`, 15 passed in the CI run the last Version PR recorded (commit `cde9986`, 2026-12-18, `quality/compat-results.json`); the other 41 have no recorded result.
 
-Vite 5 through 8: that is what the supported framework majors install (Astro 7 → 8, Astro 6 → 7, Astro 5 → 6, Astro 4 → 5, SvelteKit 3 → 8, Nuxt 4 → 8, Nuxt 3 → 7), measured 2026-11-03. `npm run compat:check` keeps the devDependency and the fixture lockfiles inside that span; `npm run compat:refresh` re-reads it from the registry.
+Vite 5 through 8: that is what the supported framework majors install (Astro 7 → 8, Astro 6 → 7, Astro 5 → 6, Astro 4 → 5, SvelteKit 3 → 8, Nuxt 4 → 8, Nuxt 3 → 7), measured 2026-12-20. `npm run compat:check` keeps the devDependency and the fixture lockfiles inside that span; `npm run compat:refresh` re-reads it from the registry.
 
-The framework hooks and fragment renderers run twice on every push: at the floor of each peer range, as unit tests in jsdom that the `hook-matrix` job runs after installing the floors over the lockfile (React 18.0.0, Vue 3.3.0, Svelte 5.0.0), and at what the lockfile installs (React 19.3.1, Vue 3.5.44, Svelte 5.57.3), in the unit tests and the browser suites; the SvelteKit renderer is measured against a component compiled by `svelte/compiler` and rendered by the real `svelte/server`.
+The framework hooks and fragment renderers run twice on every push: at the floor of each peer range, as unit tests in jsdom that the `hook-matrix` job runs after installing the floors over the lockfile (React 18.0.0, Vue 3.3.0, Svelte 5.0.0), and at what the lockfile installs (React 19.3.1, Vue 3.5.48, Svelte 5.62.0), in the unit tests and the browser suites; the SvelteKit renderer is measured against a component compiled by `svelte/compiler` and rendered by the real `svelte/server`.
 
 <!-- compat-evidence:end -->
 
