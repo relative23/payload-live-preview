@@ -73,15 +73,21 @@ jobs:
   trusted-core-mutation:
     name: Trusted Core Mutation
     runs-on: ubuntu-latest
-    # Nine modules and 2,080 mutants: 29 minutes on a development host with four
-    # workers, 85 minutes on this runner in the run for e03f369 and more than 90
-    # in the run for ae95f71, which the former 90-minute cap cancelled. The cap is
-    # 150, two thirds above the 90 it is known to need. The scope is graded against
+    # Nine modules and 2,137 mutants. At 2,080 the scope took 29 minutes on a
+    # development host with four workers, 85 minutes on this runner in the run
+    # for e03f369 and more than 90 in the run for ae95f71, which the 90-minute
+    # cap of the time cancelled; the cap became 150. Seven green runs on
+    # release/2.x up to 2026-12-18 took 83, 85, 88, 96, 102, 106 and 128 minutes,
+    # and the first attempt of the run for e4e5ffb sat on a runner that did the
+    # same work 1.5 to 1.8 times slower: the cap cancelled it at 2,119 of 2,137
+    # mutants, with no test failed, and the release of 2.5.3 waited for a second
+    # attempt. The cap is 180, the shards' own, about 40 % above the slowest
+    # green run. The scope is graded against
     # a policy the nightly one cannot stand in for: the nightly report is one score
     # over sixty-odd files, while this one demands 98.94 % and an `equivalent` entry
     # for every survivor by name. That is the check that would have caught the
     # registry name no test held in 2.0.3.
-    timeout-minutes: 150
+    timeout-minutes: 180
     permissions:
       contents: read
     steps:
