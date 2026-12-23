@@ -33,7 +33,7 @@
     "playwright.config.ts": "c4a981693ff5aa6754a40b6c2eba28b41285f9d32107465946819f2922193301",
     "playwright.fragment-lifetime.config.ts": "c2dac52bfb8d24ecc72b8e2fa81c343be404baa85601254c5a6f9b023899a071",
     "playwright.nuxt-production.config.ts": "cd46c65535ba0df2f133ec9ef66d21eb2a7e7ce7f148aff64e4106e073ef5a07",
-    "playwright.real-payload.config.ts": "3e46cf2c503cb7e372e248d24868f7b009956bf930982a461183536b7d72a140",
+    "playwright.real-payload.config.ts": "f1ede625ea8b8fb6171dc9f07323d850a88cdcfe208310c0e53ac148a54c0da7",
     "scripts/fixture-proxy-lifetime.mjs": "1404361dbfc1d740daa0b80cb40301016c351726210ae865daca85784700a3f5",
     "scripts/node-production-fixture.mjs": "49cae197cc4e7cbb8f6f44653888c888c9488aea8bed8d3395e6efa68bf9b1bd",
     "scripts/nuxt-production-fixture.mjs": "23f0901a640383662021cd08722d7ad511327ab72aff0ed88c08d401b7eed8be",

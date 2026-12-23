@@ -19,7 +19,7 @@
     "examples/astro-payload/src/sanitizer.ts": "91dccf9b97bd9041a64f32c465ed2670efe496e51d17bd3b693a3cac579802c8",
     "examples/astro-payload/tsconfig.json": "b5b0a5b04a14cddd7713c5e1c82e86c79c17c2f86b170e26e9b170b3d5e01cd9",
     "playwright.config.ts": "c4a981693ff5aa6754a40b6c2eba28b41285f9d32107465946819f2922193301",
-    "playwright.real-payload.config.ts": "3e46cf2c503cb7e372e248d24868f7b009956bf930982a461183536b7d72a140"
+    "playwright.real-payload.config.ts": "f1ede625ea8b8fb6171dc9f07323d850a88cdcfe208310c0e53ac148a54c0da7"
   },
   "directories": ["examples/astro-payload"],
   "absentFiles": [],

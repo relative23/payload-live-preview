@@ -21,6 +21,7 @@ const TOUCHED = [
   'PLP_REAL_PAYLOAD_SURFACE',
   'PLP_REAL_PAYLOAD_PATH',
   'PLP_REAL_PAYLOAD_ADMIN_ORIGIN',
+  'PLP_REAL_PAYLOAD_ADMIN_SERVER',
   'PLP_REAL_PAYLOAD_PREVIEW_ORIGIN',
 ] as const;
 
@@ -56,6 +57,8 @@ describe('real-admin targets built for production', () => {
       expect(servers(config)).toHaveLength(3);
       expect(admin?.command).toBe('npm --prefix examples/payload-backend run e2e:serve');
       expect(admin?.url).toBe('http://localhost:3001/admin');
+      expect(config.globalSetup).toBe('./tests/real-payload/warm-admin-api.ts');
+      expect(process.env['PLP_REAL_PAYLOAD_ADMIN_SERVER']).toBe('http://localhost:3001');
       expect(front?.command).toBe('node scripts/admin-tls-front.mjs');
       expect(front?.env).toEqual({
         PLP_ADMIN_ORIGIN: 'https://localhost:3443',
@@ -94,6 +97,8 @@ describe('real-admin targets built for production', () => {
     expect(config.use?.baseURL).toBe('http://localhost:3001');
     expect(config.use?.ignoreHTTPSErrors).toBe(false);
     expect(process.env['PLP_REAL_PAYLOAD_ADMIN_ORIGIN']).toBe('http://localhost:3001');
+    expect(config.globalSetup).toBe('./tests/real-payload/warm-admin-api.ts');
+    expect(process.env['PLP_REAL_PAYLOAD_ADMIN_SERVER']).toBe('http://localhost:3001');
   });
 
   it('the launchers take the admin origin a run names, and their own otherwise', () => {
