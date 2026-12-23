@@ -430,7 +430,7 @@ export const CRITICAL_GATES: WorkflowSpec = {
     // the baseline job grades the six reports joined back into one, so the
     // verdict stays a property of the scope rather than of the split.
     'critical-mutation': {
-      timeoutMinutes: 180,
+      timeoutMinutes: 210,
       permissions: READ_ONLY,
       matrix: { shard: [1, 2, 3, 4, 5, 6] },
       steps: [

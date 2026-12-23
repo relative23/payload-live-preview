@@ -62,7 +62,7 @@ nightly shards. The scope, 2,137 mutants now, took 83 to 128 minutes on the
 runner in seven green runs up to 2026-12-18, less than the slowest shard of the
 same run each time (127 to 168 minutes), so it costs runner minutes and no wall
 clock. One attempt on a slower runner was cancelled at the former cap of 150
-minutes with 18 mutants to go; its cap is 180 minutes, as theirs. The
+minutes with 18 mutants to go; its cap is 180 minutes, and theirs is 210. The
 nightly report cannot stand in for it — that one is a single score over
 eighty files, while this one asks 98.94 % of nine and names every survivor. 2.0.3 is what the gate is for: a registry name
 moved onto the realm, no test held it, and only the core run said so.
