@@ -235,8 +235,12 @@ a stall that grows common is looked into instead of absorbed.
   waits for is carried by the request count instead. The limits and the reason
   for each of them are in `scripts/interaction-budgets.ts`. Request counts are
   exact rather than ceilings, and the latency rows carry a floor as well as a
-  ceiling: an improvement nobody records fails the gate too. Runs inside
-  `npm run build`.
+  ceiling: an improvement nobody records fails the gate too. The runtime closes
+  its merge window after 50 ms without a keystroke, so a host that stalls that
+  long inside a burst turns one burst into two. The gate measures the gaps it
+  kept, types such a burst again and leaves its count out; five stalled bursts
+  in a row fail it. A burst that kept its rhythm is judged at once, whatever it
+  cost. Runs inside `npm run build`.
 - `tests/fixtures/protocol-model.ts` · `npm run test:protocol-semantics` — what
   each field on the wire _means_, and what the runtime must therefore do with
   it. Two halves. The form half is compared by the protocol watch against the

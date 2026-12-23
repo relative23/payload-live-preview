@@ -20,9 +20,9 @@
     "vitest.stryker.config.ts"
   ],
   "totals": {
-    "files": 564,
-    "suites": 1088,
-    "tests": 5068,
+    "files": 565,
+    "suites": 1090,
+    "tests": 5075,
     "benchmarks": 13
   },
   "groups": {
@@ -63,9 +63,9 @@
       "benchmarks": 0
     },
     "unit": {
-      "files": 459,
-      "suites": 976,
-      "tests": 4633,
+      "files": 460,
+      "suites": 978,
+      "tests": 4640,
       "benchmarks": 0
     }
   },
@@ -3659,6 +3659,13 @@
       "group": "unit",
       "suites": 4,
       "tests": 13,
+      "benchmarks": 0
+    },
+    {
+      "path": "tests/unit/quality/typing-burst.test.ts",
+      "group": "unit",
+      "suites": 2,
+      "tests": 7,
       "benchmarks": 0
     },
     {
