@@ -35,8 +35,11 @@ jobs:
     # Two runs of the 2.1 scope measured 79, 82, 89, 101, 129 and 137 minutes
     # (ae95f71) and 63, 65, 83, 104, 127 and 127 (e03f369): the same shard took 79
     # minutes in one run and 127 in the other, and 137 left 9 % of a 150-minute cap.
-    # The cap is 180, a third above the slowest.
-    timeout-minutes: 180
+    # The cap became 180, a third above the slowest. The longest shard of seven
+    # runs on release/2.x from 2026-12-17 to 2026-12-22 then took 141, 168, 166,
+    # 146, 135, 170 and 136 minutes (shards 2, 4 and 5 in turn), and 170 left 6 %
+    # of it. The cap is 210, about a quarter above the slowest.
+    timeout-minutes: 210
     permissions:
       contents: read
     strategy:
@@ -81,8 +84,8 @@ jobs:
     # and the first attempt of the run for e4e5ffb sat on a runner that did the
     # same work 1.5 to 1.8 times slower: the cap cancelled it at 2,119 of 2,137
     # mutants, with no test failed, and the release of 2.5.3 waited for a second
-    # attempt. The cap is 180, the shards' own, about 40 % above the slowest
-    # green run. The scope is graded against
+    # attempt. The cap is 180, about 40 % above the slowest green run
+    # of the time. The scope is graded against
     # a policy the nightly one cannot stand in for: the nightly report is one score
     # over sixty-odd files, while this one demands 98.94 % and an `equivalent` entry
     # for every survivor by name. That is the check that would have caught the
