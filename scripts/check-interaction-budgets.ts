@@ -3,6 +3,7 @@
  * arrival. It imports runtime sources into jsdom with an immediate modelled
  * merge endpoint. Timings include host scheduling; request counts describe work
  * under that model. Each attempt preserves its warm-up and measured samples.
+ * A burst with a gap that closes the merge window is typed again and kept in the report.
  */
 
 import { createHash, randomUUID } from 'node:crypto';
@@ -22,6 +23,14 @@ import {
   SCENARIOS,
   type InteractionScenario,
 } from './interaction-scenarios';
+import {
+  BURST_ATTEMPTS,
+  longestGapMs,
+  MERGE_WINDOW_MS,
+  typeUndisturbed,
+  type Burst,
+  type Keystroke,
+} from './typing-burst';
 
 const ADMIN = 'http://localhost:3001';
 const PREVIEW = 'http://localhost:4173/';
@@ -50,7 +59,15 @@ interface LatencySample {
   readonly latencyMs: number;
 }
 
+interface MeasuredBurst extends Burst {
+  readonly requests: number;
+  readonly refreshes: number;
+  readonly searchMs: number | undefined;
+}
+
 const latencySamples = new Map<string, LatencySample[]>();
+/** Every burst typed per scenario, the ones with a gap first and the judged one last. */
+const typedBursts = new Map<string, MeasuredBurst[]>();
 const measurements = new Map<string, InteractionMeasurement>();
 
 const sleep = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
@@ -225,9 +242,7 @@ function openPage(scenario: InteractionScenario): Session {
 }
 
 /** The audit's typing pattern, and what it costs in merge requests and route refreshes. */
-async function measureBurst(
-  scenario: InteractionScenario,
-): Promise<{ requests: number; refreshes: number; searchMs: number | undefined }> {
+async function measureBurst(scenario: InteractionScenario): Promise<MeasuredBurst> {
   const session = openPage(scenario);
   try {
     // The saved document first: it is what the server already rendered, which
@@ -238,12 +253,22 @@ async function measureBurst(
     // that message alone, and it is the one cost here that is paid once.
     const searchMs = session.searchMs();
     session.reset();
+    const keystrokes: Keystroke[] = [];
     for (let step = 0; step < KEYSTROKES; step += 1) {
+      const startedAtMs = performance.now();
       post(scenario.keystroke(step), true);
+      keystrokes.push({ startedAtMs, finishedAtMs: performance.now() });
       await sleep(KEYSTROKE_INTERVAL_MS);
     }
     await sleep(scenario.routeStrategy === true ? ROUTE_SETTLE_MS : SETTLE_MS);
-    return { requests: session.requests(), refreshes: session.refreshes(), searchMs };
+    const burst: MeasuredBurst = {
+      requests: session.requests(),
+      refreshes: session.refreshes(),
+      searchMs,
+      longestGapMs: longestGapMs(keystrokes),
+    };
+    typedBursts.set(scenario.name, [...(typedBursts.get(scenario.name) ?? []), burst]);
+    return burst;
   } finally {
     await session.destroy();
   }
@@ -290,7 +315,13 @@ async function measureLatency(scenario: InteractionScenario): Promise<readonly n
 }
 
 async function measure(scenario: InteractionScenario): Promise<InteractionMeasurement> {
-  const { requests, refreshes, searchMs } = await measureBurst(scenario);
+  const { burst, disturbed } = await typeUndisturbed(scenario.name, () => measureBurst(scenario));
+  for (const { longestGapMs: gap, requests } of disturbed) {
+    console.log(
+      `${scenario.name}: typed again, a gap of ${gap.toFixed(1)} ms inside the burst (${String(requests)} requests, not counted)`,
+    );
+  }
+  const { requests, refreshes, searchMs } = burst;
   const routed = scenario.routeStrategy === true ? { routeRefreshes: refreshes } : {};
   const searched = searchMs === undefined ? {} : { baselineSearchMs: searchMs };
   const samples = [...(await measureLatency(scenario))].sort((a, b) => a - b);
@@ -327,6 +358,12 @@ function report(
   );
   for (const violation of violations) {
     console.error(`  ${violation.metric} ${violation.actual}: ${violation.reason}`);
+  }
+  const judged = typedBursts.get(scenario.name)?.at(-1);
+  if (violations.length > 0 && judged !== undefined) {
+    console.error(
+      `  the burst kept its rhythm: ${judged.longestGapMs.toFixed(1)} ms at most between two keystrokes`,
+    );
   }
   return violations.length;
 }
@@ -413,7 +450,12 @@ async function main(): Promise<void> {
           .update(readFileSync(new URL('./interaction-scenarios.ts', import.meta.url)))
           .digest('hex'),
         pinnedBudgets: INTERACTION_BUDGETS,
-        typingBurst: { keystrokes: KEYSTROKES, intervalMs: KEYSTROKE_INTERVAL_MS },
+        typingBurst: {
+          keystrokes: KEYSTROKES,
+          intervalMs: KEYSTROKE_INTERVAL_MS,
+          mergeWindowMs: MERGE_WINDOW_MS,
+          attempts: BURST_ATTEMPTS,
+        },
         latencyPopulation: {
           warmupSamples: LATENCY_WARMUP,
           measuredSamples: LATENCY_SAMPLES,
@@ -433,6 +475,7 @@ async function main(): Promise<void> {
               measurement === undefined || budget === undefined
                 ? []
                 : findInteractionViolations(measurement, budget),
+            typedBursts: typedBursts.get(scenario.name) ?? [],
             latencySamples: latencySamples.get(scenario.name) ?? [],
           };
         }),
