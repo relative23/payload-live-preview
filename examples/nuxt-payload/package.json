@@ -25,6 +25,9 @@
   },
   "overrides": {
     "simple-git": "4.0.2",
-    "tar": "8.1.0"
+    "tar": "8.1.0",
+    "svgo": {
+      "css-select": "7.0.0"
+    }
   }
 }
