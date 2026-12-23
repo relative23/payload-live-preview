@@ -1,8 +1,8 @@
 /**
- * The interaction gate counts what one burst of typing costs. A host that
- * stalls inside the burst makes the runtime see two, so the gate has to tell
- * its own stall from a runtime that asks too often, and must not excuse the
- * second with the first.
+ * The interaction gate counts what one burst of typing costs. A gap inside the
+ * burst, most often a stalled host, makes the runtime see two, so the gate has
+ * to tell such a burst from a runtime that asks too often, and must not excuse
+ * the second with the first.
  */
 
 import { describe, expect, it } from 'vitest';
@@ -73,7 +73,7 @@ describe('typeUndisturbed', () => {
   it('fails after five stalled bursts instead of passing without a measurement', async () => {
     const { type, typed } = typist([57, 60, 51, 50, 72.4, 31]);
     await expect(typeUndisturbed('a field', type)).rejects.toThrow(
-      'a field: the host stalled in 5 bursts out of 5 (longest gaps 57.0, 60.0, 51.0, 50.0, 72.4 ms)',
+      'a field: no burst out of 5 kept its keystrokes inside the 50 ms merge window (longest gaps 57.0, 60.0, 51.0, 50.0, 72.4 ms); the host stalled, or the runtime held the thread',
     );
     expect(typed()).toBe(5);
   });
