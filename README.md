@@ -18,9 +18,9 @@ One runtime serves every framework. The Astro, Next.js, SvelteKit and Nuxt adapt
 
 ## Walkthrough
 
-Two-minute walkthrough of `payload-live-preview` 3.0.0 running against a real Payload admin across Next.js App Router, Astro 7, SvelteKit 3, Nuxt 4, React, Vue 3 and plain HTML: install and Payload config, in-place field patches, server-rendered fragments, arrays, Lexical rich text, relationships and `pll doctor`.
+A two-minute tour of `payload-live-preview` 3.1.1 in the Payload 3.97 admin, with sound: the setup, then the three ways a page follows the form, each first as code and then in the admin (a template without markup that the server renders again after a save, a named field that changes while it is typed, a component rendered from the unsaved form), lists, images, rich text and relationships, one edit followed by eight frontends, what a visitor receives, and `pll doctor`. The pictures come from the running admin and sites, with the admin's form enlarged, and the sound follows what happens in them. The prints on the demo site are by Utagawa Hiroshige, from the open collection of The Metropolitan Museum of Art.
 
-https://github.com/user-attachments/assets/d3db30b1-f62c-4cae-8910-a9c521b6d2bd
+https://github.com/user-attachments/assets/e86bbe8a-237d-431d-b412-9a655def49c8
 
 ## Highlights
 
