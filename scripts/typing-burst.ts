@@ -1,15 +1,15 @@
 /**
- * One burst of typing, and whether the host let it be one. The interaction gate
- * counts what a burst costs, and the runtime starts a new count once its merge
- * window passes without a keystroke: a host that stalls that long turns one
- * burst into two. Such a burst says nothing about the runtime, so it is typed
- * again; one that kept its rhythm is judged as it stands.
+ * One burst of typing, and whether it stayed one. The interaction gate counts
+ * what a burst costs, and the runtime starts a new count once its merge window
+ * passes without a keystroke: a gap that long, most often a stalled host, turns
+ * one burst into two. Its count answers another question, so it is typed again;
+ * a burst that kept its rhythm is judged as it stands.
  */
 
 /**
  * The runtime's merge window, its default debounce. Written out and not
  * imported: a runtime that closes the window sooner has to show up as more
- * requests, not as a stalled host.
+ * requests, not as a gap in the typing.
  */
 export const MERGE_WINDOW_MS = 50;
 /** The runtime reads whole milliseconds, so the window can close up to one early. */
@@ -28,7 +28,8 @@ export interface Burst {
 /**
  * The most the runtime can have waited between two keystrokes: from the start
  * of one to the end of the next. It reads its clock somewhere inside each, so
- * this counts a stall in the handler as well and never understates the gap.
+ * this never understates the gap. It counts the time a keystroke's handler held
+ * the thread, so a slow runtime and a stalled host look the same from here.
  */
 export function longestGapMs(keystrokes: readonly Keystroke[]): number {
   let longest = 0;
@@ -56,6 +57,6 @@ export async function typeUndisturbed<B extends Burst>(
   }
   const gaps = disturbed.map((burst) => burst.longestGapMs.toFixed(1)).join(', ');
   throw new Error(
-    `${scenario}: the host stalled in ${String(BURST_ATTEMPTS)} bursts out of ${String(BURST_ATTEMPTS)} (longest gaps ${gaps} ms), so none measured the runtime`,
+    `${scenario}: no burst out of ${String(BURST_ATTEMPTS)} kept its keystrokes inside the ${String(MERGE_WINDOW_MS)} ms merge window (longest gaps ${gaps} ms); the host stalled, or the runtime held the thread`,
   );
 }

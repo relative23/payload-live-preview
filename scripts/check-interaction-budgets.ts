@@ -3,7 +3,7 @@
  * arrival. It imports runtime sources into jsdom with an immediate modelled
  * merge endpoint. Timings include host scheduling; request counts describe work
  * under that model. Each attempt preserves its warm-up and measured samples.
- * A burst the host stalled in is typed again and kept in the report.
+ * A burst with a gap that closes the merge window is typed again and kept in the report.
  */
 
 import { createHash, randomUUID } from 'node:crypto';
@@ -66,7 +66,7 @@ interface MeasuredBurst extends Burst {
 }
 
 const latencySamples = new Map<string, LatencySample[]>();
-/** Every burst typed per scenario, the stalled ones first and the judged one last. */
+/** Every burst typed per scenario, the ones with a gap first and the judged one last. */
 const typedBursts = new Map<string, MeasuredBurst[]>();
 const measurements = new Map<string, InteractionMeasurement>();
 
@@ -318,7 +318,7 @@ async function measure(scenario: InteractionScenario): Promise<InteractionMeasur
   const { burst, disturbed } = await typeUndisturbed(scenario.name, () => measureBurst(scenario));
   for (const { longestGapMs: gap, requests } of disturbed) {
     console.log(
-      `${scenario.name}: typed again, the host stalled for ${gap.toFixed(1)} ms inside the burst (${String(requests)} requests, not counted)`,
+      `${scenario.name}: typed again, a gap of ${gap.toFixed(1)} ms inside the burst (${String(requests)} requests, not counted)`,
     );
   }
   const { requests, refreshes, searchMs } = burst;
