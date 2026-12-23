@@ -20,9 +20,9 @@
     "vitest.stryker.config.ts"
   ],
   "totals": {
-    "files": 565,
-    "suites": 1090,
-    "tests": 5075,
+    "files": 566,
+    "suites": 1091,
+    "tests": 5077,
     "benchmarks": 13
   },
   "groups": {
@@ -63,9 +63,9 @@
       "benchmarks": 0
     },
     "unit": {
-      "files": 460,
-      "suites": 978,
-      "tests": 4640,
+      "files": 461,
+      "suites": 979,
+      "tests": 4642,
       "benchmarks": 0
     }
   },
@@ -3565,6 +3565,13 @@
     },
     {
       "path": "tests/unit/quality/real-payload-targets.test.ts",
+      "group": "unit",
+      "suites": 1,
+      "tests": 2,
+      "benchmarks": 0
+    },
+    {
+      "path": "tests/unit/quality/real-payload-warm-up.test.ts",
       "group": "unit",
       "suites": 1,
       "tests": 2,

@@ -155,6 +155,7 @@ process.env['PLP_REAL_PAYLOAD_PORT'] = previewPort;
 process.env['PLP_REAL_PAYLOAD_SURFACE'] = target;
 process.env['PLP_REAL_PAYLOAD_PATH'] = surface?.path ?? '/';
 process.env['PLP_REAL_PAYLOAD_ADMIN_ORIGIN'] = ADMIN;
+process.env['PLP_REAL_PAYLOAD_ADMIN_SERVER'] = ADMIN_SERVER;
 process.env['PLP_REAL_PAYLOAD_PREVIEW_ORIGIN'] = previewURL;
 /** Browsers to run; the hybrid gate wants all three. */
 const browsers = (process.env['PLP_REAL_PAYLOAD_BROWSERS'] ?? 'chromium').split(',');
@@ -277,6 +278,9 @@ const adminFront: WebServer = {
  */
 const config: PlaywrightTestConfig = {
   testDir: './tests/real-payload',
+  // Runs once the servers below are up. They wait for the admin page, and `next dev` compiles the
+  // API apart from it, which on a loaded runner outlasted a test's first expectation.
+  globalSetup: './tests/real-payload/warm-admin-api.ts',
   // Playwright empties its output directory before every run, and by default
   // that directory is test-results/ — where Stryker, the soak and the bench
   // also write their reports. An E2E run after a mutation run deleted the
