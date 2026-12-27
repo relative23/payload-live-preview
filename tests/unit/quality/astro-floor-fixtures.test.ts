@@ -103,7 +103,7 @@ describe.each(consumers)('$label consumer', ({ label, directory, direct, allowSc
       label,
       directory,
       npmrc: NPMRC,
-      packageManager: 'npm@12.0.2',
+      packageManager: 'npm@12.2.3',
       allowScripts,
     };
     expect(

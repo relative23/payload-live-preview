@@ -18,8 +18,8 @@ const archive = readFileSync(join(app, 'vendor', 'payload-live-preview.tgz'));
 if (createHash('sha256').update(archive).digest('hex') !== settings.candidate.sha256)
   throw new Error('Candidate archive changed');
 const npmVersion = spawnSync('npm', ['--version'], { cwd: app, encoding: 'utf8' });
-if (npmVersion.status !== 0 || npmVersion.stdout.trim() !== '12.0.2')
-  throw new Error('This prepared install requires npm 12.0.2 allowScripts semantics');
+if (npmVersion.status !== 0 || npmVersion.stdout.trim() !== '12.2.3')
+  throw new Error('This prepared install requires npm 12.2.3 allowScripts semantics');
 const npmEnv = Object.fromEntries(
   Object.entries(process.env).filter(
     ([key]) =>

@@ -88,7 +88,9 @@ describe('bootstrapInlineRuntime — onUnfaithfulPatch over the wire', () => {
   });
 
   it("keeps obeying the 2.0 slot a page's generated script may still carry", async () => {
+    // eslint-disable-next-line @typescript-eslint/no-deprecated -- verify the 2.0 option still works
     expect((await bootstrapWith({ onUnboundChange: 'ignore' })).refreshes).toBe(0);
+    // eslint-disable-next-line @typescript-eslint/no-deprecated -- verify the 2.0 option still works
     expect((await bootstrapWith({ onUnboundChange: 'route' })).refreshes).toBe(1);
   });
 });

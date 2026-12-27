@@ -28,8 +28,8 @@
   ],
   "callers": {
     "node_modules/astro": [
-      "7.5.2",
-      "sha512-LqQvANKB4lwqc3mJc45R5flT/8P0djALYpJoZTnmb+8SNDgJHkvhB4NeMSjESDy3Pnk4T0LcshjbFYHcnst62g=="
+      "7.5.3",
+      "sha512-R1V4+xE3ktJz8q1Tq8237oboYMC28Fh38t0pUx/A7NycT7e+GiAqh77aKHD2NzmG89UqgXYXbAz/cN0JSsraaA=="
     ],
     "node_modules/http-cache-semantics": [
       "4.3.0",

@@ -60,7 +60,7 @@ The titles of each v2 probe are listed in `lanes.json`; every case count comes f
 ## Install and probe
 
 Run native work only after the coordinator releases the machine's resources.
-`--resources-released` records that explicit decision. npm 12.0.2 installs the
+`--resources-released` records that explicit decision. npm 12.2.3 installs the
 exact direct versions with strict peers and the declared script allowlist.
 Required peers must resolve inside the consumer. There is no force or peer bypass.
 

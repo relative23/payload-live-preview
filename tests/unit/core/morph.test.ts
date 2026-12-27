@@ -34,7 +34,8 @@ describe('compatibility and boundaries', () => {
         '<my-morph-widget data-payload-morph title="old"><b>old</b><p data-payload-owned>owned</p></my-morph-widget>',
       ),
       true,
-    ) as MorphWidget;
+    );
+    if (!(live instanceof MorphWidget)) throw new Error('the registry did not upgrade the element');
     document.body.append(live);
     const state = live.state;
     const listener = vi.fn();

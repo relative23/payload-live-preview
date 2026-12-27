@@ -8,7 +8,7 @@
       "feature": "base live preview and structural updates",
       "version": {
         "kind": "exact",
-        "value": "7.5.2",
+        "value": "7.5.3",
         "package": "astro",
         "source": {
           "kind": "lockfile",
@@ -97,7 +97,7 @@
       "feature": "native fragment rendering",
       "version": {
         "kind": "exact",
-        "value": "7.5.2",
+        "value": "7.5.3",
         "package": "astro",
         "source": {
           "kind": "lockfile",
@@ -187,7 +187,7 @@
       "feature": "real Payload admin to production preview",
       "version": {
         "kind": "exact",
-        "value": "7.5.2",
+        "value": "7.5.3",
         "package": "astro",
         "source": {
           "kind": "lockfile",
@@ -389,7 +389,7 @@
       "feature": "server handle, base live preview and asset delivery",
       "version": {
         "kind": "exact",
-        "value": "3.5.3",
+        "value": "3.7.0",
         "package": "@sveltejs/kit",
         "source": {
           "kind": "lockfile",
@@ -415,7 +415,7 @@
       "feature": "native fragment rendering",
       "version": {
         "kind": "exact",
-        "value": "3.5.3",
+        "value": "3.7.0",
         "package": "@sveltejs/kit",
         "source": {
           "kind": "lockfile",
@@ -441,7 +441,7 @@
       "feature": "production build/start, native navigation and reload, unsaved related drafts under a real Payload login",
       "version": {
         "kind": "exact",
-        "value": "3.5.3",
+        "value": "3.7.0",
         "package": "@sveltejs/kit",
         "source": {
           "kind": "lockfile",
@@ -472,7 +472,7 @@
       "feature": "real Payload admin UI on the production build: runtime only under the editor session, typed edits, relationship and upload population, sign-out",
       "version": {
         "kind": "exact",
-        "value": "3.5.3",
+        "value": "3.7.0",
         "package": "@sveltejs/kit",
         "source": {
           "kind": "lockfile",
@@ -946,7 +946,7 @@
       "feature": "standalone browser lifecycle, scope disposal and unsaved related drafts under a real Payload login",
       "version": {
         "kind": "exact",
-        "value": "3.5.41",
+        "value": "3.5.48",
         "package": "vue",
         "source": {
           "kind": "lockfile",
@@ -1203,7 +1203,7 @@
       "feature": "live preview against the real Payload admin, with the editor's real session (payload-session)",
       "version": {
         "kind": "exact",
-        "value": "3.5.3",
+        "value": "3.7.0",
         "package": "@sveltejs/kit",
         "source": {
           "kind": "lockfile",
@@ -1293,7 +1293,7 @@
       "feature": "live preview against the real Payload admin, with the editor's real session (payload-session), middleware delivery on the built Node server run without NODE_ENV=production",
       "version": {
         "kind": "exact",
-        "value": "7.5.2",
+        "value": "7.5.3",
         "package": "astro",
         "source": {
           "kind": "lockfile",
@@ -1527,7 +1527,7 @@
       "feature": "ClientRouter commit and accepted-document replay",
       "version": {
         "kind": "exact",
-        "value": "7.5.2",
+        "value": "7.5.3",
         "package": "astro",
         "source": {
           "kind": "lockfile",
@@ -1588,7 +1588,7 @@
       "feature": "afterNavigate commit, invalidation and streamed binding replay",
       "version": {
         "kind": "exact",
-        "value": "3.5.3",
+        "value": "3.7.0",
         "package": "@sveltejs/kit",
         "source": {
           "kind": "lockfile",
@@ -1763,7 +1763,7 @@
       "fixture": "examples/astro-payload",
       "tested": [
         {
-          "version": "7.5.2",
+          "version": "7.5.3",
           "source": "lockfile",
           "browsers": ["chromium", "firefox", "webkit"],
           "job": "E2E",
@@ -1823,7 +1823,7 @@
       "fixture": "examples/sveltekit-payload",
       "tested": [
         {
-          "version": "3.5.3",
+          "version": "3.7.0",
           "source": "lockfile",
           "browsers": ["chromium", "firefox", "webkit"],
           "job": "E2E",
@@ -1931,7 +1931,7 @@
     }
   ],
   "vite": {
-    "measured": "2026-12-20",
+    "measured": "2026-12-27",
     "devBelowNewest": "2026-09-06: the devDependency stays at Vite 7 because @codspeed/vitest-plugin peers on ^4 || ^5 || ^6 || ^7, and raising it made npm ci fail with ERESOLVE — every CI job stopped before its first test. It decides only which Vite the repository's own tools run against; the supported majors are the rows above, and the fixtures install 5 through 8. Remove this line when the dev tooling accepts 8."
   },
   "hooks": [
@@ -1967,7 +1967,7 @@
       "peer": ">=5",
       "job": "hook-matrix",
       "floor": "5.0.0",
-      "current": "5.62.0",
+      "current": "5.63.0",
       "suites": [
         "tests/unit/adapters/sveltekit-fragments-real.test.ts",
         "tests/unit/adapters/sveltekit-fragments.test.ts"

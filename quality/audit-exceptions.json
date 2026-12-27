@@ -3,12 +3,12 @@
   "projects": {
     ".": {
       "exposure": "quality/audit-exposure/root.json",
-      "exposureSha256": "1cd702ad935e8b5f4c69fe3dddcc548c2718a195af220d6c68cabed03127ec2d",
+      "exposureSha256": "562c954d3c48b094c1a24462e8ed047c1e39b6032c917d229913a1a2d4861743",
       "exceptions": []
     },
     "examples/astro-payload": {
       "exposure": "quality/audit-exposure/astro-payload.json",
-      "exposureSha256": "1de7617aad6ff46de7e459983b3bdd7d7cc6a2393bf1c73860a99de4979a71d1",
+      "exposureSha256": "db3c47693f74f320bc6fdefac71b75382470910c26a694a48822e01eaf13ac2b",
       "exceptions": []
     },
     "examples/nextjs-payload": {
@@ -33,7 +33,7 @@
     },
     "examples/astro-hybrid": {
       "exposure": "quality/audit-exposure/astro-hybrid.json",
-      "exposureSha256": "6506d416a1f6b498ee448784f72046ae6aa50e0383c7ee54278eb17ab573b281",
+      "exposureSha256": "07033ac48456160bb014721a52be0764e1f7ea58e3e6c29ee860a30ff9ba7128",
       "exceptions": []
     },
     "examples/pure-html": {
@@ -48,12 +48,12 @@
     },
     "examples/astro-inline": {
       "exposure": "quality/audit-exposure/astro-inline.json",
-      "exposureSha256": "0a62dfc5cfdaae63b4c52b564f56acf2989e725d364534f39d438d696038d695",
+      "exposureSha256": "7c75202e55fe09f0f81f673b495c9a469db296e5d06a47a5222c1b85bc3fe686",
       "exceptions": []
     },
     "examples/astro-middleware": {
       "exposure": "quality/audit-exposure/astro-middleware.json",
-      "exposureSha256": "d9b9b84c7eccdfc0050c60047c74d11b71e5534549c12593144170936be1285a",
+      "exposureSha256": "8b1bdb0209df4f9d25c56814f2207db94c994a10f7649d3246a114e499936b7b",
       "exceptions": []
     },
     "examples/payload-backend": {

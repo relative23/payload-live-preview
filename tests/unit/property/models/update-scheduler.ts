@@ -32,7 +32,7 @@ export function compareIdentity(left: MessageRevision, right: MessageRevision): 
 }
 
 export function sameIdentity(left: MessageRevision, right: MessageRevision | null): boolean {
-  return right !== null && left.generation === right.generation && left.revision === right.revision;
+  return left.generation === right?.generation && left.revision === right.revision;
 }
 
 export function createSchedulerReal(): SchedulerReal {
