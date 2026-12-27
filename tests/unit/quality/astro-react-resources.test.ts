@@ -46,7 +46,7 @@ describe('Astro React resource selection', () => {
     expect(react.dependencies).toMatchObject({
       astro: '7.4.5',
       '@astrojs/react': '7.1.2',
-      vite: '8.3.5',
+      vite: '8.4.6',
       react: '19.2.8',
       'react-dom': '19.2.8',
     });

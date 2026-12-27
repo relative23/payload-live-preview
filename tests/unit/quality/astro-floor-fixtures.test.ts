@@ -37,7 +37,7 @@ const consumers = [
     directory: 'tests/fixtures/astro-floor-base-deps',
     direct: {
       astro: '7.2.8',
-      vite: '8.3.5',
+      vite: '8.4.6',
       '@astrojs/check': '0.9.12',
       typescript: '5.9.3',
       '@types/node': '22.20.1',
@@ -79,7 +79,7 @@ describe.each(consumers)('$label consumer', ({ label, directory, direct, allowSc
       label,
       directory,
       npmrc: NPMRC,
-      packageManager: 'npm@12.0.2',
+      packageManager: 'npm@12.2.3',
       allowScripts,
     };
     expect(

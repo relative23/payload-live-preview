@@ -499,9 +499,9 @@ describe('workflow contracts', () => {
     {
       label: 'a floating action tag',
       file: 'ci.yml',
-      original: `      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4\n        with:\n          persist-credentials: false\n      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4\n        with:\n          node-version: 24.24.0\n          cache: npm\n${NPM_VERSION_STEP}      - run: npm ci\n      # The generated`,
-      replacement: `      - uses: actions/checkout@v4\n        with:\n          persist-credentials: false\n      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4\n        with:\n          node-version: 24.24.0\n          cache: npm\n${NPM_VERSION_STEP}      - run: npm ci\n      # The generated`,
-      violation: 'ci.yml job lint uses an unpinned action: actions/checkout@v4',
+      original: `      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1\n        with:\n          persist-credentials: false\n      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0\n        with:\n          node-version: 24.24.0\n          cache: npm\n${NPM_VERSION_STEP}      - run: npm ci\n      # The generated`,
+      replacement: `      - uses: actions/checkout@v7\n        with:\n          persist-credentials: false\n      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0\n        with:\n          node-version: 24.24.0\n          cache: npm\n${NPM_VERSION_STEP}      - run: npm ci\n      # The generated`,
+      violation: 'ci.yml job lint uses an unpinned action: actions/checkout@v7',
     },
     {
       label: 'a CodSpeed upload that always passes',

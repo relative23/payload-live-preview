@@ -20,7 +20,7 @@ assert.ok(
 const version = spawnSync('npm', ['--version'], { encoding: 'utf8', timeout: 10_000 });
 assert.equal(version.status, 0);
 assert.ok(!version.error);
-assert.equal(version.stdout.trim(), '12.0.2');
+assert.equal(version.stdout.trim(), '12.2.3');
 const npmEnv = Object.fromEntries(
   Object.entries(process.env).filter(
     ([key]) =>
