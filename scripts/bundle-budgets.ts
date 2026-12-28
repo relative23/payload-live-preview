@@ -11,8 +11,9 @@ export type BundleBudget = BundleMeasurement;
 /**
  * Exact inline patch-delta and transfer-size ceilings used by the release gate.
  * 2026-10-28 (1.8.2): +260 raw, +101 gzip, +88 brotli for the sanitizer's writer.
+ * 2026-12-29 (1.8.3): +420 raw, +168 gzip, +133 brotli for the URL rules and the settling sanitizer.
  */
-export const INLINE_BUDGET = { raw: 68_760, gzip: 21_101, brotli: 18_688 } as const;
+export const INLINE_BUDGET = { raw: 69_180, gzip: 21_269, brotli: 18_821 } as const;
 
 export interface BudgetViolation {
   readonly metric: keyof BundleMeasurement;

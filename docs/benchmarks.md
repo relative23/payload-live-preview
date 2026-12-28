@@ -27,6 +27,10 @@ below a 60 fps frame budget (16.7 ms), even in jsdom, which is substantially slo
 than real browser DOM implementations. These isolated measurements do not promise a
 whole-update bound for pages that render many expensive bindings in one revision.
 
+Since 1.8.3 `sanitizeHtml` parses its own output once more to check that it is settled, so the
+~2 KB mixed document takes about twice as long as the table says: 2.1 to 2.5 ms against 1.0 to
+1.2 ms for 1.8.2 in paired runs on 2026-12-29. `lexicalToHtml` alone did not change measurably.
+
 The 1.0.4 concurrency pipeline also had two separate, profiling-only controlled comparisons
 on the same maintainer host. They are not cases emitted by the current
 `npm run test:bench -- --run` suite and are not pass/fail gates: an 80,000-verdict

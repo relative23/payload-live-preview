@@ -12,17 +12,40 @@
  *     `data:`, `vbscript:`, `file:`, `blob:`, and any custom scheme.
  *   - Empty strings are NOT considered safe (this is a tightening from
  *     the legacy behaviour and avoids producing `<a href="">` markup).
+ *   - A value is read the way the URL parser reads it: tabs and newlines
+ *     are dropped, and a backslash counts as a slash.
  *
  * @module @security/url-validator
  */
 
 const SAFE_PROTOCOLS: ReadonlySet<string> = new Set(['http:', 'https:', 'mailto:', 'tel:']);
 
-// Matches dangerous-scheme prefixes even with leading whitespace that some
-// browsers strip before scheme detection.
-const DANGEROUS_PROTOCOL_PATTERN = /^\s*(?:javascript|data|vbscript|file|blob|about)\s*:/i;
-
 const RELATIVE_PATH = /^(?:\.{1,2}\/|[a-zA-Z0-9_-]+\/?)/;
+
+// The URL parser treats `\` as `/` for special schemes, so `/\evil.com`
+// resolves to another origin rather than to a same-origin path.
+const PROTOCOL_RELATIVE = /^[\\/]{2}/;
+
+/** The URL parser drops these anywhere in the input before it looks at anything. */
+const PARSER_IGNORED = /[\t\n\r]/g;
+
+/**
+ * What is dropped from a value before it is read for a scheme: JavaScript's
+ * whitespace, ASCII controls and the Unicode space and format ranges. The URL
+ * parser keeps most of these, so `java script:` is a relative path to it; an
+ * older parser reads a scheme through the gaps, and this stays at least as
+ * strict as each of the two.
+ */
+/* eslint-disable no-control-regex -- ASCII controls are part of the class */
+const SCHEME_GAPS = /[\s\u0000-\u001f\u180e\u2000-\u2029]/g;
+/* eslint-enable no-control-regex */
+const SCHEME = /^([a-z][a-z0-9+.-]*):/i;
+
+/** Whether `value`, with the gaps closed, starts with a scheme the allow-list does not hold. */
+function spellsUnsafeScheme(value: string): boolean {
+  const scheme = SCHEME.exec(value.replace(SCHEME_GAPS, ''))?.[1];
+  return scheme !== undefined && !SAFE_PROTOCOLS.has(`${scheme.toLowerCase()}:`);
+}
 
 /**
  * Returns `true` only when `url` is one of the explicitly allowed forms:
@@ -34,18 +57,15 @@ const RELATIVE_PATH = /^(?:\.{1,2}\/|[a-zA-Z0-9_-]+\/?)/;
  *   - Plain relative path (`foo/bar`, `./foo`, `../foo`)
  */
 export function isSafeUrl(url: unknown): boolean {
-  if (typeof url !== 'string' || url.length === 0) return false;
-  const trimmed = url.trim();
+  if (typeof url !== 'string') return false;
+  const trimmed = url.trim().replace(PARSER_IGNORED, '');
   if (trimmed.length === 0) return false;
-
-  // Eliminate dangerous schemes before any parsing.
-  if (DANGEROUS_PROTOCOL_PATTERN.test(trimmed)) return false;
 
   // Same-document fragments and query-only URLs are always safe.
   if (trimmed.startsWith('#') || trimmed.startsWith('?')) return true;
 
   // Protocol-relative URLs inherit the page scheme; treat as safe.
-  if (trimmed.startsWith('//')) return true;
+  if (PROTOCOL_RELATIVE.test(trimmed)) return true;
 
   // Same-origin absolute paths are safe.
   if (trimmed.startsWith('/')) return true;
@@ -56,7 +76,7 @@ export function isSafeUrl(url: unknown): boolean {
     const parsed = new URL(trimmed);
     return SAFE_PROTOCOLS.has(parsed.protocol);
   } catch {
-    return RELATIVE_PATH.test(trimmed);
+    return RELATIVE_PATH.test(trimmed) && !spellsUnsafeScheme(trimmed);
   }
 }
 
@@ -72,8 +92,8 @@ export function isSafeUrl(url: unknown): boolean {
  */
 export function isExternalHttpUrl(url: string): boolean {
   if (!isSafeUrl(url)) return false;
-  const trimmed = url.trim();
-  return /^https?:\/\//i.test(trimmed) || /^\/\/[^/]/.test(trimmed);
+  const trimmed = url.trim().replace(PARSER_IGNORED, '');
+  return /^https?:\/\//i.test(trimmed) || PROTOCOL_RELATIVE.test(trimmed);
 }
 
 /**
