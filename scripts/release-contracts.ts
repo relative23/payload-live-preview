@@ -86,7 +86,6 @@ export const MAINTAINER_INSTALL_POLICIES = [
     packageManager: REVIEWED_PACKAGE_MANAGER,
     allowScripts: {
       'esbuild@0.28.2': true,
-      'fsevents@2.3.2': false,
       'fsevents@2.3.3': false,
     },
   },

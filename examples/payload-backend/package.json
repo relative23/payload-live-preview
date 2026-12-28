@@ -12,11 +12,11 @@
     "e2e:serve": "payload generate:importmap && next dev --port 3001"
   },
   "dependencies": {
-    "@payloadcms/db-sqlite": "3.90.0",
-    "@payloadcms/next": "3.90.0",
-    "@payloadcms/richtext-lexical": "3.90.0",
-    "next": "^16.3.0",
-    "payload": "3.90.0",
+    "@payloadcms/db-sqlite": "3.97.0",
+    "@payloadcms/next": "3.97.0",
+    "@payloadcms/richtext-lexical": "3.97.0",
+    "next": "^16.5.3",
+    "payload": "3.97.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
     "sharp": "^0.35.3"
@@ -33,11 +33,8 @@
     "fsevents@2.3.3": false
   },
   "overrides": {
-    "dompurify": "3.5.1",
+    "dompurify": "3.5.2",
     "graphql-scalars": "2.0.1",
-    "happy-dom": "21.0.4",
-    "payload": {
-      "undici": "7.30.1"
-    }
+    "happy-dom": "21.0.4"
   }
 }

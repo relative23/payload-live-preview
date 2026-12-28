@@ -1,5 +1,20 @@
 # payload-live-preview
 
+## 1.8.3
+
+### Patch Changes
+
+- The last planned 1.x release. Support for 1.x ends on 31 December 2026; no fixes follow after that day, security fixes included. Move to 3.x, or to 2.x for Payload 2 or Node 20 and 22: [migration guide](https://github.com/relative23/payload-live-preview/blob/main/docs/migration.md).
+
+  It brings the hardening 2.x received after 1.8.2. Defaults and options stay as they were.
+
+  - `sanitizeHtml()` returns a fixed point. Removing an unknown tag could leave an `a` inside an `a` or a `li` inside a `li`, which the browser rebuilds as something else than what was checked. The output is now parsed and sanitized again until nothing changes, which takes about twice as long (2 KB of mixed HTML in jsdom: 2.1 to 2.5 ms).
+  - `sanitizeHtml()` empties `is`. It was removed, but a parsed element writes it back, so markup could name a customized built-in the page had registered.
+  - `sanitizeHtml()` checks the URLs of `action`, `formaction` and `ping` where `additionalAllowedAttributes` admits them. `javascript:` passed there.
+  - A link such as `/\example.com` or one with a tab between the slashes leads to another host. It now counts as external and gets `rel="noopener noreferrer"`. `isSafeUrl()` rejects a scheme spelled with gaps, such as `java script:`.
+  - The document given to `setSanitizerDocument()` holds for every entry and both module formats. Set through ESM, it did not reach `lexicalToHtml()` loaded through `require()`, whose custom block output then went out unsanitized.
+  - `mergeCspHeader()`, and with it `manageCsp: 'full'`, keeps what the page's own policy allowed. A missing `script-src` starts from `default-src` instead of replacing it, the nonce also reaches a `script-src-elem` of the page's own, inline scripts running under `'unsafe-inline'` are no longer blocked by an added nonce, and every policy of a comma-joined header is merged. A header with two policies came out malformed.
+
 ## 1.8.2
 
 ### Patch Changes
