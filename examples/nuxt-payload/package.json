@@ -20,5 +20,11 @@
   "allowScripts": {
     "esbuild@0.28.2": true,
     "fsevents@2.3.3": false
+  },
+  "overrides": {
+    "svgo": {
+      "css-select": "7.0.0"
+    },
+    "tar": "8.1.0"
   }
 }

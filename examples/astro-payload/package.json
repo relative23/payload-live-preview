@@ -16,5 +16,10 @@
   },
   "allowScripts": {
     "fsevents@2.3.3": false
+  },
+  "overrides": {
+    "svgo": {
+      "css-select": "7.0.0"
+    }
   }
 }
