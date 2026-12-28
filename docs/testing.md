@@ -95,6 +95,9 @@ record a narrowly reviewed equivalent mutant with an owner and review date.
 
 ## Scheduled performance and leak gates
 
+Scheduled jobs run on `main` only. On `release/1.x` the browser, package and mutation gates run for
+each pull request and push, until support for 1.x ends on 31 December 2026.
+
 The deep-quality workflow runs 10,000 property cases per property, the expanded
 mutation profile, and 10,000 fully awaited updates in a long-lived runtime under
 forced GC, in addition to repeated start/destroy ownership churn. The Node gate

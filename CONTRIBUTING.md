@@ -2,6 +2,11 @@
 
 Thanks for contributing to `payload-live-preview`. This document covers everything you need to get a change from clone to merged PR.
 
+## This branch
+
+`release/1.x` takes security fixes for 1.x until 31 December 2026. Support for 1.x ends on that
+day and the branch takes nothing after it. Everything else goes to `main`.
+
 ## Development setup
 
 Requirements: Node.js >= 20.19 and the npm version declared by
