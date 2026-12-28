@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" role="img">
+  <title>Payload Live Preview</title>
+  <style>svg{color:#0a0a0a}@media(prefers-color-scheme:dark){svg{color:#ffffff}}</style>
+  <path fill="currentColor" d="M0 11 5.2 2H14.6L9.4 11ZM1.8 15 3.4 12.25H10.15L13.75 6H16L10.8 15Z"/><path fill="#ff461f" d="M10.4 2H14.6L12.5 5.64Z"/>
+</svg>
