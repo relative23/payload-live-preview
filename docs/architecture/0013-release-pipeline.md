@@ -144,6 +144,10 @@ the tests set themselves.
 exactly 90 days before it, when 2.0.0 looked days away; the second half keeps
 the window from shrinking with every day the release slips.
 
+2026-12-04: the end is 2026-12-31, for security fixes too. 1.8.3 is the last
+planned 1.x release. What this section says about `release/1.x` holds until
+that day.
+
 Measured on 2026-09-11, before the work below, a 1.x fix could not ship:
 
 - There is no `release/1.x` branch. The last 1.x release is `v1.8.1`
