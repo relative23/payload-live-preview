@@ -16,9 +16,9 @@
     "vitest.stryker.config.ts"
   ],
   "totals": {
-    "files": 102,
-    "suites": 309,
-    "tests": 1558,
+    "files": 106,
+    "suites": 321,
+    "tests": 1602,
     "benchmarks": 10
   },
   "groups": {
@@ -29,9 +29,9 @@
       "benchmarks": 10
     },
     "e2e": {
-      "files": 7,
+      "files": 8,
       "suites": 13,
-      "tests": 28,
+      "tests": 29,
       "benchmarks": 0
     },
     "integration": {
@@ -53,9 +53,9 @@
       "benchmarks": 0
     },
     "unit": {
-      "files": 86,
-      "suites": 280,
-      "tests": 1462,
+      "files": 89,
+      "suites": 292,
+      "tests": 1505,
       "benchmarks": 0
     }
   },
@@ -78,6 +78,13 @@
       "path": "tests/e2e/specs/accessibility.spec.ts",
       "group": "e2e",
       "suites": 1,
+      "tests": 1,
+      "benchmarks": 0
+    },
+    {
+      "path": "tests/e2e/specs/csp-full-page-policy.spec.ts",
+      "group": "e2e",
+      "suites": 0,
       "tests": 1,
       "benchmarks": 0
     },
@@ -733,6 +740,20 @@
       "benchmarks": 0
     },
     {
+      "path": "tests/unit/security/csp-merge-existing.test.ts",
+      "group": "unit",
+      "suites": 4,
+      "tests": 21,
+      "benchmarks": 0
+    },
+    {
+      "path": "tests/unit/security/csp-script-src-elem.test.ts",
+      "group": "unit",
+      "suites": 1,
+      "tests": 8,
+      "benchmarks": 0
+    },
+    {
       "path": "tests/unit/security/csp.test.ts",
       "group": "unit",
       "suites": 5,
@@ -744,6 +765,13 @@
       "group": "unit",
       "suites": 3,
       "tests": 12,
+      "benchmarks": 0
+    },
+    {
+      "path": "tests/unit/security/sanitizer-hardening.test.ts",
+      "group": "unit",
+      "suites": 5,
+      "tests": 9,
       "benchmarks": 0
     },
     {
@@ -763,8 +791,8 @@
     {
       "path": "tests/unit/security/url-validator.test.ts",
       "group": "unit",
-      "suites": 4,
-      "tests": 9,
+      "suites": 6,
+      "tests": 14,
       "benchmarks": 0
     },
     {

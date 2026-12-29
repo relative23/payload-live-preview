@@ -2,10 +2,19 @@
 
 ## Supported versions
 
-| Version            | Supported              |
-| ------------------ | ---------------------- |
-| 1.x                | Yes                    |
-| < 1.0 (alpha/beta) | Latest prerelease only |
+| Version            | Supported                             |
+| ------------------ | ------------------------------------- |
+| 3.x                | Yes                                   |
+| 2.x                | Fixes until 2027-06-30                |
+| 1.x                | Security fixes only, until 2026-12-31 |
+| < 1.0 (alpha/beta) | No                                    |
+
+Support for 1.x ends on 2026-12-31, and 1.8.3 is its last planned release. After that day
+1.x receives no fixes, also not for a vulnerability found later. Its versions stay on npm,
+marked deprecated. Move to 3.x, or to 2.x for Payload 2 or Node 20 and 22:
+[migration guide](https://github.com/relative23/payload-live-preview/blob/main/docs/migration.md).
+The [policy on `main`](https://github.com/relative23/payload-live-preview/blob/main/SECURITY.md)
+is the current one for 2.x and 3.x.
 
 ## Reporting a vulnerability
 
@@ -13,6 +22,8 @@ Please report vulnerabilities privately — do not open a public issue.
 
 - Preferred: [GitHub private vulnerability reporting](https://github.com/relative23/payload-live-preview/security/advisories/new) on this repository.
 - Alternatively: email dev@relative23.com.
+
+From 2027-01-01 on, a report needs to reproduce on 2.x or 3.x.
 
 Include the affected version, a proof of concept or reproduction steps, and the impact as you understand it.
 

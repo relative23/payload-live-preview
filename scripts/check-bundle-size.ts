@@ -18,22 +18,24 @@ const PACKAGE_JSON = resolve(ROOT, 'package.json');
 // failing the unminified 1.0.4 artifacts. Public names and source maps are retained.
 // 2026-10-28 (1.8.2): every row the sanitizer reaches rose by exactly what its
 // own writer adds, measured in paired builds at one commit; cushions unchanged.
+// 2026-12-29 (1.8.3): the same again for the URL rules, the settling sanitizer and the
+// CSP merge that starts from the page's own policy.
 const ENTRY_BUDGETS: Readonly<Record<string, BundleBudget>> = {
-  'adapters/astro/index.js': { raw: 78_760, gzip: 24_805, brotli: 21_975 },
-  'adapters/astro/middleware-entry.js': { raw: 74_760, gzip: 23_499, brotli: 20_767 },
-  'adapters/nextjs/index.js': { raw: 75_260, gzip: 23_499, brotli: 20_767 },
-  'adapters/nuxt/index.js': { raw: 75_260, gzip: 23_499, brotli: 20_772 },
-  'adapters/sveltekit/index.js': { raw: 74_260, gzip: 23_407, brotli: 20_688 },
+  'adapters/astro/index.js': { raw: 80_709, gzip: 25_439, brotli: 22_533 },
+  'adapters/astro/middleware-entry.js': { raw: 76_709, gzip: 24_154, brotli: 21_340 },
+  'adapters/nextjs/index.js': { raw: 77_209, gzip: 24_153, brotli: 21_344 },
+  'adapters/nuxt/index.js': { raw: 77_209, gzip: 24_150, brotli: 21_336 },
+  'adapters/sveltekit/index.js': { raw: 76_209, gzip: 24_065, brotli: 21_234 },
   'codegen-astro.js': { raw: 13_000, gzip: 4_300, brotli: 3_900 },
   'codegen-cli.js': { raw: 15_000, gzip: 4_800, brotli: 4_300 },
   'codegen.cjs': { raw: 13_000, gzip: 4_100, brotli: 3_700 },
   'codegen.js': { raw: 13_000, gzip: 4_100, brotli: 3_700 },
   'doctor-cli.js': { raw: 10_500, gzip: 4_400, brotli: 3_800 },
   'doctor.js': { raw: 8_700, gzip: 3_700, brotli: 3_150 },
-  'core.cjs': { raw: 78_264, gzip: 25_085, brotli: 22_082 },
-  'core.js': { raw: 78_264, gzip: 25_088, brotli: 22_088 },
-  'index.cjs': { raw: 160_044, gzip: 49_791, brotli: 37_078 },
-  'index.js': { raw: 159_543, gzip: 49_473, brotli: 37_147 },
+  'core.cjs': { raw: 78_678, gzip: 25_253, brotli: 22_243 },
+  'core.js': { raw: 78_672, gzip: 25_269, brotli: 22_252 },
+  'index.cjs': { raw: 162_463, gzip: 50_644, brotli: 37_558 },
+  'index.js': { raw: 161_958, gzip: 50_425, brotli: 37_821 },
   'payload.cjs': { raw: 1_100, gzip: 600, brotli: 500 },
   'payload.js': { raw: 1_100, gzip: 600, brotli: 500 },
 };

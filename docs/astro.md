@@ -25,7 +25,7 @@ and writes them straight into the DOM. No rebuild, no reload, no React.
 ## 1. Install
 
 ```bash
-npm install payload-live-preview
+npm install payload-live-preview@1
 ```
 
 ## 2. Add the Astro integration

@@ -129,8 +129,8 @@ describe('nightly mutation policy', () => {
       },
       scope: ['src/core/field-value.ts', 'src/security/csp.ts', 'src/security/url-validator.ts'],
       baseline: {
-        total: 296,
-        mutationScoreMinimum: 93.92,
+        total: 481,
+        mutationScoreMinimum: 95.84,
         mutationScorePrecision: 2,
         noCoverageMaximum: 0,
         timeoutMaximum: 0,

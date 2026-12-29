@@ -8,10 +8,15 @@
  *      others are unwrapped to their text content).
  *   2. Strip every attribute not on the per-tag allow-list, including
  *      every `on*` event handler.
- *   3. Validate `href`, `src`, and `srcset` values via `isSafeUrl`.
+ *   3. Validate every URL attribute via `isSafeUrl`, `srcset` candidates
+ *      and attributes an option re-admits (`formaction`, `ping`) included.
  *   4. Force `rel="noopener noreferrer"` on external `<a>` elements.
  *   5. Strip `<style>` and any inline `style` attributes entirely
  *      (CSS-injection vector eliminated).
+ *   6. Empty `is`, which the serializer would otherwise write back.
+ *
+ * What is written is parsed and sanitized again until nothing changes, so
+ * the result is the markup the consumer's `innerHTML` rebuilds.
  *
  * The DOM dependency is intentional — string-only sanitizers are
  * historically brittle. The function throws `SanitizerEnvironmentError`
@@ -168,7 +173,19 @@ const ATTR_BY_TAG: Readonly<Record<string, ReadonlySet<string>>> = {
   pre: new Set(['class']),
 };
 
-const URL_ATTRIBUTES: ReadonlySet<string> = new Set(['href', 'src', 'cite', 'poster']);
+// Checked however the attribute was admitted: `additionalAllowedAttributes` can
+// re-admit the form ones.
+const URL_ATTRIBUTES: ReadonlySet<string> = new Set([
+  'href',
+  'src',
+  'cite',
+  'poster',
+  'action',
+  'formaction',
+]);
+
+/** Parses `sanitizeHtml` spends before it gives up on an output that will not settle. */
+const MAX_PASSES = 6;
 
 // DOM nodeType values are standardized across realms. Numeric constants keep
 // an injected SSR document independent from a browser-global `Node` constructor.
@@ -228,7 +245,14 @@ export interface SanitizerDocument {
   };
 }
 
-let documentOverride: SanitizerDocument | undefined;
+// Held on the realm, not in this module: every package entry is its own bundle
+// with its own copy of this file, so a document supplied through one entry or
+// module format would not reach the rich text another one renders.
+const DOCUMENT_SLOT: unique symbol = Symbol.for('payload-live-preview.sanitizer-document');
+
+interface DocumentSlot {
+  [DOCUMENT_SLOT]?: SanitizerDocument | undefined;
+}
 
 /**
  * Inject a `Document` implementation for the sanitizer to use when
@@ -252,10 +276,11 @@ let documentOverride: SanitizerDocument | undefined;
  *   setSanitizerDocument(new JSDOM().window.document);
  *   ```
  *
- * Pass `null` to clear a previous override (mostly useful for tests).
+ * It holds for every entry of the package, ESM and CommonJS alike. Pass
+ * `null` to clear a previous override (mostly useful for tests).
  */
 export function setSanitizerDocument(doc: SanitizerDocument | null): void {
-  documentOverride = doc ?? undefined;
+  (globalThis as DocumentSlot)[DOCUMENT_SLOT] = doc ?? undefined;
 }
 
 /**
@@ -263,7 +288,8 @@ export function setSanitizerDocument(doc: SanitizerDocument | null): void {
  *
  * The function never returns `undefined`/`null`. On malformed input the
  * browser parser silently recovers and the sanitizer continues from
- * the recovered tree.
+ * the recovered tree. The result is a fixed point: sanitizing it again
+ * changes nothing.
  *
  * @throws {SanitizerEnvironmentError} when no DOM is available, or when its
  * document cannot write the cleaned nodes.
@@ -278,14 +304,23 @@ export function sanitizeHtml(html: string, options?: SanitizeOptions): string {
   if (html === '') return '';
 
   const policy = resolvePolicy(options);
-  const template = doc.createElement('template');
-  template.innerHTML = html;
-  // Read once, and never write the template back: linkedom's `content` is a
-  // copy of the template's children, so the template still held the parse
-  // and the input came back unsanitised (1.8.2).
-  const fragment = template.content;
-  sanitizeFragment(fragment, policy);
-  return serialize(fragment);
+  // Unwrapping an unknown tag can leave a tree no parser produces (an `a` in an
+  // `a`), and the consumer's `innerHTML` rebuilds it as the parser would. So
+  // what is written is parsed and sanitized again until a pass changes nothing.
+  let markup = html;
+  for (let pass = 0; pass < MAX_PASSES; pass += 1) {
+    const template = doc.createElement('template');
+    template.innerHTML = markup;
+    // Read once, and never write the template back: linkedom's `content` is a
+    // copy of the template's children, so the template still held the parse
+    // and the input came back unsanitised (1.8.2).
+    const fragment = template.content;
+    sanitizeFragment(fragment, policy);
+    const written = serialize(fragment);
+    if (written === markup) return written;
+    markup = written;
+  }
+  return '';
 }
 
 /**
@@ -306,7 +341,8 @@ function serialize(fragment: ParentNode): string {
 }
 
 function resolveDocument(): SanitizerDocument | undefined {
-  if (documentOverride) return documentOverride;
+  const override = (globalThis as DocumentSlot)[DOCUMENT_SLOT];
+  if (override) return override;
   if (typeof document === 'undefined') return undefined;
   return document;
 }
@@ -377,6 +413,14 @@ function sanitizeAttributes(element: Element, tag: string, policy: ResolvedPolic
       element.removeAttribute(attr.name);
       continue;
     }
+    // A parsed element's `is` value is immutable and the serializer writes it
+    // back even after the attribute is gone, so removing it would hand the
+    // re-parse the page's customized built-in by name. Emptied instead: an
+    // empty `is` names nothing.
+    if (name === 'is') {
+      element.setAttribute('is', '');
+      continue;
+    }
     // Allow global, ARIA, and data-* attributes universally. They can
     // carry arbitrary strings but no executable sinks (event handlers
     // and `style` were already stripped above).
@@ -391,6 +435,9 @@ function sanitizeAttributes(element: Element, tag: string, policy: ResolvedPolic
       if (URL_ATTRIBUTES.has(name) && !isSafeUrl(attr.value)) {
         element.removeAttribute(attr.name);
       } else if (name === 'srcset' && !isSafeSrcset(attr.value)) {
+        element.removeAttribute(attr.name);
+      } else if (name === 'ping' && !attr.value.trim().split(/\s+/u).every(isSafeUrl)) {
+        // `ping` is a list of URLs; one unsafe target refuses the attribute.
         element.removeAttribute(attr.name);
       }
       continue;
@@ -415,7 +462,8 @@ function isSafeSrcset(value: string): boolean {
     // separator is needed; slicing avoids manufacturing an optional array item.
     const descriptorStart = trimmed.search(/\s/);
     const url = descriptorStart === -1 ? trimmed : trimmed.slice(0, descriptorStart);
-    if (!isSafeUrl(url)) return false;
+    // The candidate as a whole must pass too: a scheme can be spelled across the gap.
+    if (!isSafeUrl(url) || !isSafeUrl(trimmed)) return false;
   }
   return true;
 }

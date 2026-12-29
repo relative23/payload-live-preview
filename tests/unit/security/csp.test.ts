@@ -52,6 +52,8 @@ describe('generateCspNonce', () => {
     delete globalThis.crypto;
     try {
       expect(() => generateCspNonce()).toThrow(/Web Crypto is unavailable/);
+      expect(() => generateCspNonce()).toThrow(/setCspCrypto\(webcrypto\)/);
+      expect(() => generateCspNonce()).toThrow(/--experimental-global-webcrypto/);
     } finally {
       globalThis.crypto = original;
     }

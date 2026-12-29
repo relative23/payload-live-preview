@@ -84,7 +84,8 @@ their own HTML:
 - **Allow-listed tags only.** Removes `<script>`, `<style>`, `<iframe>`, `<object>`, `<embed>`, `<link>`, `<meta>`, `<form>` and every form control, `<svg>`, `<math>`, `<template>`, `<noscript>`, frames.
 - **Inline event handlers stripped.** Every `on*` attribute is removed.
 - **`style` attributes stripped** to neutralise the CSS-injection vector.
-- **URL attributes validated.** `href`, `src`, `srcset`, `poster`, `cite` go through `isSafeUrl`.
+- **URL attributes validated.** `href`, `src`, `srcset`, `poster`, `cite` go through `isSafeUrl`, and so do `action`, `formaction` and every target of `ping` where `additionalAllowedAttributes` admits them (since 1.8.3).
+- **`is` emptied** (since 1.8.3). A parsed element's `is` cannot be removed: the serializer writes it back, so markup could name a customized built-in the page had registered.
 - **External `<a>` hardened.** Auto-applies `rel="noopener noreferrer"` and `target="_blank"`.
 - **HTML comments removed.**
 
@@ -99,6 +100,13 @@ through unsanitised. jsdom and happy-dom were not affected. A document that
 gives no such element, or one that does not end up holding the cleaned nodes,
 now makes the call throw `SanitizerEnvironmentError` instead.
 
+Since 1.8.3 the result is also a fixed point: what was written is parsed and
+sanitized again until a pass changes nothing, so the browser builds the tree
+that was checked. Output that does not settle after six passes is dropped.
+The document given to `setSanitizerDocument()` holds for every entry of the
+package. Before, each entry and each module format kept its own, so a document
+set through ESM did not reach `lexicalToHtml()` loaded through `require()`.
+
 ### 4. URL validation
 
 `isSafeUrl` accepts only:
@@ -109,7 +117,7 @@ now makes the call throw `SanitizerEnvironmentError` instead.
 - hash / query fragments
 - plain relative paths
 
-Everything else — `javascript:`, `data:`, `vbscript:`, `file:`, `blob:`, `about:`, custom schemes — is rejected. Comparison is case-insensitive and tolerates leading whitespace that some browsers strip before scheme detection.
+Everything else — `javascript:`, `data:`, `vbscript:`, `file:`, `blob:`, `about:`, custom schemes — is rejected. Comparison is case-insensitive and reads the value as the URL parser does: tabs and newlines are dropped, and `\` counts as `/`, so `/\example.com` is a link to another host and gets the external-link hardening. A scheme spelled with gaps (`java script:`) is rejected as well.
 
 ### 5. CSP integration
 
@@ -119,6 +127,13 @@ The merge parser follows CSP3 policy parsing at this boundary: directive names a
 values are split on CSP ASCII whitespace, directive-name matching uses ASCII-only
 case folding, and the first case-insensitive duplicate wins. A later duplicate can
 therefore neither relax nor replace the directive a browser actually applies.
+
+Since 1.8.3 the merge starts from what the browser applies today. A directive the
+policy does not set starts from its fallback (`script-src` from `default-src`), an
+addition to `script-src` also reaches a `script-src-elem` of the page's own, and each
+policy of a comma-joined header is merged. Where the page runs its inline scripts
+under `'unsafe-inline'`, no nonce is added, because browsers ignore `'unsafe-inline'`
+beside one. With `strictDynamic: true` the nonce is added regardless.
 
 Full `script-src` management is opt-in (`manageCsp: 'full'`): a per-request cryptographic nonce (Web Crypto, 128-bit) builds `script-src 'self' 'nonce-…' <extras>`. `'strict-dynamic'` is a further opt-in (`strictDynamic: true`) because under CSP 3 it makes browsers ignore `'self'` and host sources — framework hydration scripts without a nonce would break. Only enable it on fully nonce-disciplined pages.
 
@@ -170,10 +185,11 @@ advisories in Payload's pinned SQLite tooling chain
 (`drizzle-kit` → deprecated esbuild-kit loader → `esbuild@0.18.20`). The vulnerable
 esbuild development-server API is not invoked: the fixture binds its test servers to
 localhost and exists only in maintainer E2E, while none of these packages ships in the
-published tarball. There is no compatible upstream fix as of 2026-08-13; review this
-exception at the next Payload update and no later than 2026-11-13. Do not force an
-unsupported transitive override through Payload's database tooling merely to make the
-audit count zero.
+published tarball. Reviewed with Payload 3.97.0 on 2026-12-29: the five advisories are
+the same, and there is no compatible upstream fix. No later review is scheduled,
+because support for 1.x ends on 31 December 2026. Do not force an unsupported
+transitive override through Payload's database tooling merely to make the audit count
+zero.
 
 ## Disclosing a vulnerability
 

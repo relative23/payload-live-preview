@@ -12,7 +12,7 @@ on:
   workflow_dispatch:
     inputs:
       run_id:
-        description: Id of a successful CI push run on main or release/1.x or release/2.0 to release.
+        description: Id of a successful CI push run on main or release/1.x or release/2.x to release.
         required: true
         type: string
 
@@ -33,7 +33,7 @@ jobs:
       github.event.workflow_run.event == 'push' &&
       (github.event.workflow_run.head_branch == 'main' ||
       github.event.workflow_run.head_branch == 'release/1.x' ||
-      github.event.workflow_run.head_branch == 'release/2.0') &&
+      github.event.workflow_run.head_branch == 'release/2.x') &&
       github.event.workflow_run.head_repository.full_name == github.repository)
     runs-on: ubuntu-latest
     permissions:
@@ -50,11 +50,12 @@ jobs:
       # Both certify the requested CI run and read its tested commit through Git.
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
+          persist-credentials: false
           fetch-depth: 0
 
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
-          node-version: 22
+          node-version: 24.24.0
           cache: npm
           registry-url: https://registry.npmjs.org
 
@@ -99,13 +100,18 @@ jobs:
       needs.gate.outputs.tested_sha == github.sha
     runs-on: ubuntu-latest
     permissions:
+      # actions: read is for the jobs of the CI run that compat:record reads.
+      actions: read
       contents: write
       pull-requests: write
     steps:
+      # The action commits the Version PR through the GitHub API with its own token,
+      # so the checkout keeps none for `npm ci` or the version script to read.
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           ref: ${{ needs.gate.outputs.tested_sha }}
           fetch-depth: 0
+          persist-credentials: false
 
       - name: Verify tested commit
         env:
@@ -114,7 +120,7 @@ jobs:
 
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
-          node-version: 22
+          node-version: 24.24.0
           cache: npm
 
       - name: Use repository npm version
@@ -122,14 +128,20 @@ jobs:
 
       - run: npm ci
 
+      # version:release also records the CI run this Version PR releases as the result of the
+      # compatibility rows it ran, so the record moves with each release and nothing between
+      # releases writes to the repository. It runs inside the action's version command because
+      # the action resets the tree to github.sha first: a step before it lost every tracked
+      # change it made.
       - name: Create Version PR
-        uses: changesets/action@a45c4d594aa4e2c509dc14a9f2b3b67ba3780d0d # v1
+        uses: changesets/action@8e7ff653316c02f4d48119ea3c54515d9625d65a # v2.2.0
         with:
-          version: npm run version
-          commit: 'chore: release'
-          title: 'chore: release'
+          version-script: npm run version:release
+          commit-message: 'chore: release'
+          pr-title: 'chore: release'
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
+          PLP_CI_RUN_ID: ${{ needs.gate.outputs.run_id }}
 
   source-dispatch:
     name: Route publication to certified source workflow
@@ -157,7 +169,7 @@ jobs:
           TESTED_RUN_ID: ${{ needs.gate.outputs.run_id }}
         run: |
           case "$TESTED_BRANCH" in
-            main|release/1.x|release/2.0) ;;
+            main|release/1.x|release/2.x) ;;
             *) echo "invalid certified release branch"; exit 1 ;;
           esac
           if ! [[ "$TESTED_SHA" =~ ^[0-9a-f]{40}$ ]] ||
@@ -217,7 +229,7 @@ jobs:
 
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
-          node-version: 22.23.2
+          node-version: 24.24.0
           cache: npm
           registry-url: https://registry.npmjs.org
 

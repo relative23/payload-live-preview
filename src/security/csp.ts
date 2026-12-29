@@ -22,7 +22,29 @@ const DEFAULT_NONCE_BYTES = 16;
 
 /** CSP3's exact whitespace set: HTAB, LF, FF, CR, and SPACE. */
 const CSP_ASCII_WHITESPACE = /[\t\n\f\r ]+/;
-const CSP_EDGE_ASCII_WHITESPACE = /^[\t\n\f\r ]+|[\t\n\f\r ]+$/g;
+
+/** Reads one code unit; an index past the end yields NaN, which matches nothing. */
+function isCspWhitespace(value: string, index: number): boolean {
+  const code = value.charCodeAt(index);
+  return code === 9 || code === 10 || code === 12 || code === 13 || code === 32;
+}
+
+/**
+ * Trim CSP whitespace by scanning from both ends.
+ *
+ * The obvious `/^\s+|\s+$/` is superlinear by construction: for a long run the
+ * trailing alternative is retried at every position. V8 happens to optimise the
+ * shape away, but this header can come from a consumer's own response and this
+ * module runs in every engine, so the guarantee has to come from the algorithm
+ * rather than from one engine's optimiser.
+ */
+function trimCspWhitespace(value: string): string {
+  let start = 0;
+  let end = value.length;
+  while (start < end && isCspWhitespace(value, start)) start += 1;
+  while (end > start && isCspWhitespace(value, end - 1)) end -= 1;
+  return start === 0 && end === value.length ? value : value.slice(start, end);
+}
 
 /** CSP names are ASCII strings; Unicode case folding must not create directives. */
 function asciiLowercase(value: string): string {
@@ -184,15 +206,76 @@ export function buildScriptSrcWithNonce(
 /**
  * How a directive is merged into an existing CSP header value.
  *
- *   - `union` (default) — the new sources are added to the existing
- *     directive's sources (deduplicated). An existing `'none'` is
+ *   - `union` (default) — the new sources are added to what applies
+ *     today (deduplicated): the directive's own sources, or those of its
+ *     fallback when the policy does not have it. An existing `'none'` is
  *     dropped when real sources are added, since `'none'` may not be
- *     combined with other sources.
+ *     combined with other sources. A nonce or hash is left out where
+ *     `'unsafe-inline'` lets every inline script run, unless the addition
+ *     carries `'strict-dynamic'`: beside a nonce browsers ignore it.
  *   - `replace` — the new value overwrites the existing directive.
  */
 export interface CspDirectiveMerge {
   readonly value: string;
   readonly mode?: 'union' | 'replace';
+}
+
+/**
+ * Where a browser looks, in order, for a fetch directive the policy does not have (CSP3 §6.8.3).
+ * A merge that adds the directive must start from that value: otherwise it drops what the page
+ * allowed and allows what the page did not. A `Map`, so a name such as `__proto__` finds nothing.
+ */
+const FETCH_FALLBACKS: ReadonlyMap<string, readonly string[]> = new Map([
+  ['child-src', ['default-src']],
+  ['connect-src', ['default-src']],
+  ['font-src', ['default-src']],
+  ['frame-src', ['child-src', 'default-src']],
+  ['img-src', ['default-src']],
+  ['manifest-src', ['default-src']],
+  ['media-src', ['default-src']],
+  ['object-src', ['default-src']],
+  ['script-src', ['default-src']],
+  ['script-src-elem', ['script-src', 'default-src']],
+  ['script-src-attr', ['script-src', 'default-src']],
+  ['style-src', ['default-src']],
+  ['style-src-elem', ['style-src', 'default-src']],
+  ['style-src-attr', ['style-src', 'default-src']],
+  ['worker-src', ['child-src', 'script-src', 'default-src']],
+]);
+
+/**
+ * The nonce-source and hash-source grammar (CSP3 §2.3.1), matched after ASCII lowercasing.
+ * A browser drops a malformed source, so only the well-formed shape counts.
+ */
+const NONCE_OR_HASH_SOURCE = /^'(?:nonce|sha256|sha384|sha512)-[a-z0-9+/_-]+={0,2}'$/;
+
+function isNonceOrHash(token: string): boolean {
+  return NONCE_OR_HASH_SOURCE.test(asciiLowercase(token));
+}
+
+function isStrictDynamic(token: string): boolean {
+  return asciiLowercase(token) === "'strict-dynamic'";
+}
+
+/**
+ * Whether a source list lets every inline script or style run (CSP3, "Does a source list
+ * allow all inline behavior for type?"): it holds `'unsafe-inline'` and no nonce or hash,
+ * nor the `'strict-dynamic'` that switches it off for scripts. In a style list that keyword
+ * means nothing, so counting it there only keeps a nonce the policy then needs anyway.
+ */
+function allowsAllInline(tokens: readonly string[]): boolean {
+  if (tokens.some((token) => isNonceOrHash(token) || isStrictDynamic(token))) return false;
+  return tokens.some((token) => asciiLowercase(token) === "'unsafe-inline'");
+}
+
+function fallbackValue(name: string, directives: ReadonlyMap<string, string>): string | undefined {
+  const chain = FETCH_FALLBACKS.get(name);
+  if (chain === undefined) return undefined;
+  for (const fallback of chain) {
+    const value = directives.get(fallback);
+    if (value !== undefined) return value;
+  }
+  return undefined;
 }
 
 /**
@@ -202,28 +285,66 @@ export interface CspDirectiveMerge {
  * through untouched; new directives are appended. Existing policy parsing
  * follows CSP3's ASCII-whitespace and first-duplicate-wins rules.
  *
+ * A header may hold several policies, separated by commas. A browser
+ * enforces each, so each is merged. A union into `script-src` also reaches
+ * a `script-src-elem` the policy has.
+ *
  * This is the single CSP-merge implementation shared by every adapter.
  */
 export function mergeCspHeader(
   existing: string,
   additions: Readonly<Record<string, string | CspDirectiveMerge>>,
 ): string {
+  const policies = existing.split(',').filter((policy) => policy.trim().length > 0);
+  if (policies.length === 0) return mergeCspPolicy('', additions);
+  return policies.map((policy) => mergeCspPolicy(policy, additions)).join(', ');
+}
+
+/** One addition into one directive, in place: a union with what applies there today, or a replace. */
+function mergeDirective(
+  directives: Map<string, string>,
+  name: string,
+  addition: CspDirectiveMerge,
+): void {
+  const current = directives.get(name) ?? fallbackValue(name, directives);
+  if (addition.mode === 'replace' || current === undefined || current.length === 0) {
+    directives.set(name, addition.value);
+    return;
+  }
+  const existingTokens = current.split(CSP_ASCII_WHITESPACE);
+  let addedTokens = addition.value.split(CSP_ASCII_WHITESPACE);
+  // A nonce or hash here would block the page's inline code, and the inline code it was
+  // meant for runs under 'unsafe-inline' anyway. An addition carrying 'strict-dynamic'
+  // asks to trust the nonce alone, so it keeps both.
+  if (allowsAllInline(existingTokens) && !addedTokens.some(isStrictDynamic)) {
+    addedTokens = addedTokens.filter((token) => !isNonceOrHash(token));
+  }
+  const seen = new Set<string>();
+  const merged: string[] = [];
+  for (const token of [...existingTokens, ...addedTokens]) {
+    if (token.length === 0 || seen.has(token)) continue;
+    seen.add(token);
+    merged.push(token);
+  }
+  // `'none'` cannot coexist with other sources.
+  const withoutNone = merged.filter((token) => token !== "'none'");
+  directives.set(name, (withoutNone.length > 0 ? withoutNone : merged).join(' '));
+}
+
+function mergeCspPolicy(
+  existing: string,
+  additions: Readonly<Record<string, string | CspDirectiveMerge>>,
+): string {
   const directives = new Map<string, string>();
   for (const part of existing.split(';')) {
-    const trimmed = part.replace(CSP_EDGE_ASCII_WHITESPACE, '');
+    const trimmed = trimCspWhitespace(part);
     if (trimmed.length === 0) continue;
     const whitespaceIndex = trimmed.search(CSP_ASCII_WHITESPACE);
     const name = asciiLowercase(whitespaceIndex < 0 ? trimmed : trimmed.slice(0, whitespaceIndex));
-
-    // CSP3 §2.2.1 is first-wins: a user agent ignores every later
-    // case-insensitive duplicate. Mirroring that rule before merging prevents a
-    // later, looser duplicate from becoming the policy we serialize.
+    // CSP3 §2.2.1: a user agent ignores later duplicates, so a looser
+    // duplicate must not become the policy that is serialized.
     if (directives.has(name)) continue;
-
-    const value =
-      whitespaceIndex < 0
-        ? ''
-        : trimmed.slice(whitespaceIndex).replace(CSP_EDGE_ASCII_WHITESPACE, '');
+    const value = whitespaceIndex < 0 ? '' : trimCspWhitespace(trimmed.slice(whitespaceIndex));
     directives.set(name, value);
   }
 
@@ -231,25 +352,12 @@ export function mergeCspHeader(
     const name = asciiLowercase(rawName);
     const addition: CspDirectiveMerge =
       typeof rawAddition === 'string' ? { value: rawAddition } : rawAddition;
-    const mode = addition.mode ?? 'union';
-    const current = directives.get(name);
-    if (mode === 'replace' || current === undefined || current.length === 0) {
-      directives.set(name, addition.value);
-      continue;
+    mergeDirective(directives, name, addition);
+    // A browser asks the policy's own script-src-elem, not script-src, for every script
+    // element, so a union into script-src alone would never reach them. A replace stays put.
+    if (name === 'script-src' && addition.mode !== 'replace' && directives.has('script-src-elem')) {
+      mergeDirective(directives, 'script-src-elem', addition);
     }
-    const seen = new Set<string>();
-    const merged: string[] = [];
-    for (const token of [
-      ...current.split(CSP_ASCII_WHITESPACE),
-      ...addition.value.split(CSP_ASCII_WHITESPACE),
-    ]) {
-      if (token.length === 0 || seen.has(token)) continue;
-      seen.add(token);
-      merged.push(token);
-    }
-    // `'none'` cannot coexist with other sources.
-    const withoutNone = merged.filter((token) => token !== "'none'");
-    directives.set(name, (withoutNone.length > 0 ? withoutNone : merged).join(' '));
   }
 
   const out: string[] = [];

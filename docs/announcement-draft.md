@@ -1,5 +1,8 @@
 # Show-and-tell draft (Payload Discord / GitHub Discussions)
 
+> Written for the launch of 1.0 and kept as a record. Support for 1.x ends on 31 December 2026:
+> an announcement made today names the current version.
+>
 > Post manually — do not automate. Suggested target: Payload Discord
 > `#show-and-tell`, and a GitHub Discussion in the payload repo if
 > appropriate.

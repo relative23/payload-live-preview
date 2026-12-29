@@ -14,8 +14,8 @@ export default defineConfig({
   integrations: [
     livePreview({
       // Static delivery: the page carries a few hundred bytes that fetch the
-      // runtime only inside a preview. `'inline'` would bake ~68 KB into every
-      // built page — 70 314 bytes of index.html against 3 151 here.
+      // runtime only inside a preview. `'inline'` would bake ~69 KB into every
+      // built page — 71 187 bytes of index.html against 3 151 here.
       //
       // This fixture is also the only browser coverage the loader path has.
       // Astro's inline branch is one `injectScript` call and unit-tested, and

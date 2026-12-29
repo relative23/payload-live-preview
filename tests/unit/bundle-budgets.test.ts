@@ -3,7 +3,7 @@ import { findBudgetViolations, INLINE_BUDGET, measureBundle } from '../../script
 
 describe('release bundle budgets', () => {
   it('pins the exact inline patch-delta and transfer-size ceilings', () => {
-    expect(INLINE_BUDGET).toEqual({ raw: 68_760, gzip: 21_101, brotli: 18_688 });
+    expect(INLINE_BUDGET).toEqual({ raw: 69_180, gzip: 21_269, brotli: 18_821 });
   });
 
   it('measures raw, gzip, and Brotli bytes deterministically', () => {
