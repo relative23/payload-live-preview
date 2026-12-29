@@ -27,7 +27,9 @@ address separate issues on those lines.
 3.x receives security fixes until at least the end of January 2032, more than five years from
 3.0.0, and keeps receiving them until then when a later major is out. 2.x is the line for
 Payload 2 and for Node 20 and 22, and receives fixes until 2027-06-30. 1.x receives
-security fixes until 2026-12-31.
+security fixes until 2026-12-31 and none after that day; 1.8.3 is its last planned release.
+A site on 1.x moves to 3.x, or to 2.x where it needs Payload 2 or Node 20 or 22
+([migration guide](docs/migration.md)).
 
 ## Reporting a vulnerability
 

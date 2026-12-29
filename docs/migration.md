@@ -22,7 +22,7 @@ table.
 | a hook has to name its document                                              | `document: { collection, id }` or `{ global }` on `useLivePreviewDocument()`                                                | without it a hook takes the update for any document; with it, a second hook on the page stops showing the first one's document                                                             |
 | a hook with a `locale` leaves alone an update that names no locale           | `requireLocale: true` on the hook; Payload 3 and 4 name the admin's locale in every update when the config has localization | where the admin sends updates without a locale, leave `locale` out of `document`                                                                                                           |
 | a merge has a default deadline, proposed at 10 s                             | `mergeTimeoutMs` in the runtime, `timeoutMs` on a hook                                                                      | a stalled Payload API shows up as a reported failure, not as an update that never arrives; set a higher value where the server answers slowly, or `0` for none                             |
-| Node 22 or newer                                                             | run the build and the server on Node 22                                                                                     | Node 20 reached end of life on 2026-04-30; 2.x runs on both                                                                                                                                |
+| Node 24 or newer                                                             | run the build and the server on Node 24                                                                                     | Node 20 reached end of life on 2026-04-30; 2.x runs on 20, 22 and 24                                                                                                                       |
 | the `payload` peer range drops `^2`                                          | nothing, beyond the Payload 2 row above                                                                                     | 3.0 takes Payload 3 and 4, and Payload 5 arrives in a 3.x minor. No framework major leaves with 3.0                                                                                        |
 | `livePreviewScriptProps()` no longer delivers inline                         | `await LivePreviewScript({ request, ...options })` in the layout, or `delivery: 'asset'`                                    | the component renders nothing for a request it does not authorize; the asset delivery puts a bootstrap in the page; `renderLivePreviewScript()` stays for HTML a server builds as a string |
 | the Astro integration delivers through `loader` by default                   | `mode: 'loader'`                                                                                                            | the page carries a bootstrap instead of the runtime; set `mode: 'inline'` to keep the 2.x delivery                                                                                         |
@@ -123,6 +123,9 @@ both ways; the one for `authorizePreviewModule` says it applies to
 [ADR 0007 ledger](architecture/0007-v2-defaults-and-renames-ledger.md)).
 
 ## Upgrading to 2.0
+
+Support for 1.x ends on 2026-12-31, security fixes included ([SECURITY.md](../SECURITY.md)).
+2.x receives fixes until 2027-06-30.
 
 2.0 flips a table of defaults toward security and performance, renames a few
 APIs, and removes the 1.x names. Two tools carry the mechanical part:
@@ -345,7 +348,7 @@ IDs after the first edit.
 
 ## Older versions
 
-Every 1.x minor release was additive; the CHANGELOG lists them. `1.0.0` was a
+1.x is supported until 2026-12-31. Every 1.x minor release was additive; the CHANGELOG lists them. `1.0.0` was a
 clean break from `0.1.0`, without an API shim:
 
 - `initLivePreview(config)` keeps its signature, but `allowedOrigins` is
