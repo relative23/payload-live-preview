@@ -18,7 +18,7 @@
   "totals": {
     "files": 106,
     "suites": 321,
-    "tests": 1601,
+    "tests": 1602,
     "benchmarks": 10
   },
   "groups": {
@@ -55,7 +55,7 @@
     "unit": {
       "files": 89,
       "suites": 292,
-      "tests": 1504,
+      "tests": 1505,
       "benchmarks": 0
     }
   },
@@ -792,7 +792,7 @@
       "path": "tests/unit/security/url-validator.test.ts",
       "group": "unit",
       "suites": 6,
-      "tests": 13,
+      "tests": 14,
       "benchmarks": 0
     },
     {

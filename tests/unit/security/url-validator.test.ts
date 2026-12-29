@@ -80,6 +80,14 @@ describe('isSafeUrl — a scheme spelled through whitespace', () => {
     expect(isSafeUrl(input)).toBe(false);
   });
 
+  // The URL parser itself drops these three, so each of them runs as a script.
+  it.each(['java\tscript:alert(1)', 'java\nscript:alert(1)', 'java\rscript:alert(1)'])(
+    'returns false for %j, which the URL parser reads as one word',
+    (input) => {
+      expect(isSafeUrl(input)).toBe(false);
+    },
+  );
+
   it.each([
     'my file.png',
     'a b/c d.png',

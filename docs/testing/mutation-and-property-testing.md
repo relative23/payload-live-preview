@@ -75,38 +75,45 @@ coverage percentages are not a substitute for mutation evidence.
 - Status: passing hard gate
 - Scope: `src/security/csp.ts`, `src/security/url-validator.ts`,
   `src/core/field-value.ts`
-- Uncached result (2026-08-13): 296 total, 278 killed, 18 survived, zero
-  no-coverage, zero timeout, and zero error mutants; mutation score 93.92%.
-- Final related-test run: 569 tests passed in 9 seconds. Complete uncached mutation
-  run: 1 minute 43 seconds with four workers. A preceding run exposed a
-  random-byte-dependent slash replacement survivor; deterministic `+` and `/`
-  inputs now keep the exact 93.92% baseline repeatable.
-- Threshold: 90% break, 90% low, 95% high. The break threshold leaves only a
-  3.92-point calibration margin and therefore detects losing twelve currently
-  killed mutants.
+- Uncached result (2026-12-29, 1.8.3): 481 total, 461 killed, 20 survived, zero
+  no-coverage, zero timeout, and zero error mutants; mutation score 95.84%. The
+  hardening of the CSP merge and the URL rules added 185 mutants.
+- Final related-test run: 808 tests passed in 13 seconds. Complete uncached mutation
+  run: 2 minutes 4 seconds with four workers.
+- Threshold: 90% break, 90% low, 95% high. The break threshold leaves a 5.84-point
+  calibration margin; the exact policy fails on a single mutant either way.
+
+Run the profiles without `VITEST_MAX_WORKERS`. Vitest reads that variable after
+Stryker's own limit of one worker per mutant and overrides it. With several workers,
+the first failing test cancels the others before it is reported, and a killed mutant
+is counted as survived: on 2026-12-29 a run with eight workers gave 31 survivors
+instead of 21, ten of them with fewer tests run than cover the mutant.
 
 ### Surviving-mutant review
 
-No survivor is ignored by configuration. Seventeen are output-equivalent under the
-current implementation and remain visible in every report:
+No survivor is ignored by configuration. All twenty were reviewed on 2026-12-29 and
+remain visible in every report:
 
 - four field-path control-flow mutants duplicate the preceding direct lookup or the
   next iteration's null/type guard;
-- seven CSP mutants alter an early-return/default/empty-token branch whose fallback
-  serializes the same policy, or change an impossible zero whitespace index after
-  leading ASCII whitespace has already been removed; and
-- six URL mutants remove redundant empty/protocol-relative checks, a safe-URL guard
-  implied by the following anchored patterns, or a regex repetition whose match is
-  intentionally prefix-based.
-
-One surviving CSP string mutant shortens the Web-Crypto remediation text while
-retaining both the Node 18 and fail-closed security guidance. It is a diagnostic
-fidelity gap rather than a security-behavior escape and is kept visible instead of
-being excluded.
+- seven mutants of `trimCspWhitespace` allow one more step of a loop, which reads past
+  the value and matches nothing or ends in the same empty slice, or change the shortcut
+  for a value that needs no trimming, on which no serialized policy depends;
+- two change `allowNone` where an empty source list is `'none'` in any case;
+- two look for a whitespace index of zero, which cannot occur after leading ASCII
+  whitespace has been removed, and one splits at every single whitespace character,
+  which leaves empty tokens that the merge skips;
+- one merges into an empty directive instead of setting it. The policy means the same;
+  only a repeated source, extra spaces or a `'none'` beside other sources in the
+  addition itself would be written differently; and
+- three URL mutants remove a redundant empty check, a safe-URL guard implied by the
+  following anchored patterns, or a regex repetition whose match is intentionally
+  prefix-based.
 
 Owner: package maintainers. Review these classifications whenever one of the three
-files changes, and no later than 2026-11-13. A refactor that removes equivalent
-branches is preferable to accumulating ignore annotations.
+files changes. No later review is scheduled, because support for 1.x ends on
+31 December 2026. A refactor that removes equivalent branches is preferable to
+accumulating ignore annotations.
 
 ## Critical Nightly baseline status
 
@@ -137,6 +144,14 @@ minified-artifact assertion. A fresh uncached run after that change completed in
 (79.03% total; 80.43% covered score). The remaining no-target/no-origin loop
 elisions are behaviorally equivalent because either loop has no iterations; they
 remain visible rather than being ignored.
+
+The 1.8.3 baseline (2026-12-29) comes from the current 16-file scope: 4,095 total,
+3,316 killed, 705 survived, 62 without coverage, 12 timed out, zero errors, and zero
+ignored (81.27% total). All twelve timeouts end at Stryker's hit limit: eleven in
+`src/core/message-bus.ts`, and one in the sanitizer's bounded loop, whose counter the
+mutant runs backwards. Two mutants in `src/core/message-bus.ts` (lines 139 and 467)
+are killed only where a slow runner times out the backlog test, so the policy holds
+the middle of the possible scores, 81.29%, within its band of one mutant.
 
 `quality/mutation-policy.json` pins that exact file set, total, score, no-coverage,
 timeout, error, and ignored baseline. Both regressions and improvements fail until a

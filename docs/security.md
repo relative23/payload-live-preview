@@ -185,10 +185,11 @@ advisories in Payload's pinned SQLite tooling chain
 (`drizzle-kit` → deprecated esbuild-kit loader → `esbuild@0.18.20`). The vulnerable
 esbuild development-server API is not invoked: the fixture binds its test servers to
 localhost and exists only in maintainer E2E, while none of these packages ships in the
-published tarball. There is no compatible upstream fix as of 2026-08-13; review this
-exception at the next Payload update and no later than 2026-11-13. Do not force an
-unsupported transitive override through Payload's database tooling merely to make the
-audit count zero.
+published tarball. Reviewed with Payload 3.97.0 on 2026-12-29: the five advisories are
+the same, and there is no compatible upstream fix. No later review is scheduled,
+because support for 1.x ends on 31 December 2026. Do not force an unsupported
+transitive override through Payload's database tooling merely to make the audit count
+zero.
 
 ## Disclosing a vulnerability
 
