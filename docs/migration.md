@@ -242,6 +242,10 @@ both ways; the one for `authorizePreviewModule` says it applies to
 
 ## Upgrading to 2.0
 
+Support for 1.x ends on 2026-12-31, security fixes included ([SECURITY.md](../SECURITY.md)).
+A site on Node 24 with Payload 3.90 or later can go on to [3.0](#upgrading-to-30) right after this step;
+2.x receives fixes until 2027-06-30.
+
 2.0 flips a table of defaults toward security and performance, renames a few
 APIs, and removes the 1.x names. Two tools carry the mechanical part:
 `pll migrate` rewrites the renames in your source, and `pll doctor --v2`
@@ -488,7 +492,7 @@ IDs after the first edit.
 
 ## Older versions
 
-Every 1.x minor release was additive; the CHANGELOG lists them. `1.0.0` was a
+1.x is supported until 2026-12-31. Every 1.x minor release was additive; the CHANGELOG lists them. `1.0.0` was a
 clean break from `0.1.0`, without an API shim:
 
 - `initLivePreview(config)` keeps its signature, but `allowedOrigins` is
