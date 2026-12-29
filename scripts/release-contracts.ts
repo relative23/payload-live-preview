@@ -655,7 +655,7 @@ function findCiWorkflowViolations(workflow: string): readonly string[] {
       ],
     ],
     build: [
-      ['does not pin the release artifact Node version', /node-version:\s*22\.23\.2/],
+      ['does not pin the release artifact Node version', /node-version:\s*24\.24\.0/],
       ['does not run npm run build', /run:\s*npm run build(?:\s|$)/],
       ['does not run npm run test:package', /run:\s*npm run test:package(?:\s|$)/],
       [
@@ -732,13 +732,13 @@ function findCiWorkflowViolations(workflow: string): readonly string[] {
 }
 
 /**
- * The git blob of the guarded release workflow on main (b25b566 since main
- * 1b64269, 2026-10-16). Main's router hands a certified release/1.x run to this
+ * The git blob of the guarded release workflow on main (45865ed since main
+ * 08c6dcd, 2026-12-20). Main's router hands a certified release/1.x run to this
  * branch's release.yml only when both files are this blob, and otherwise stops
  * with "source receiver workflow differs" before anything reaches npm. A change
  * to release.yml therefore lands on main first and is copied here unchanged.
  */
-export const ROUTED_RELEASE_WORKFLOW_BLOB = 'b25b5661b5208bab6caee11edbcb2a02e66ea442';
+export const ROUTED_RELEASE_WORKFLOW_BLOB = '45865ed96f85e545eb3385e70dece322880b71c0';
 
 /** The object id git and the GitHub contents API give a file's bytes. */
 export function gitBlobId(source: string): string {
@@ -909,10 +909,13 @@ export function findReleaseWorkflowViolations(
       version,
       'version job',
       [
-        ['does not grant contents write', /permissions:\s*contents:\s*write/],
+        ['does not grant contents write', /permissions:\s*actions:\s*read\s*contents:\s*write/],
         ['does not grant pull-requests write', /pull-requests:\s*write/],
         ['does not run Changesets', /uses:\s*changesets\/action@[a-fA-F0-9]{40}/],
-        ['does not delegate versioning to npm run version', /version:\s*npm run version/],
+        [
+          'does not delegate versioning to npm run version:release',
+          /version-script:\s*npm run version:release/,
+        ],
       ],
       violations,
     );
@@ -975,7 +978,7 @@ export function findReleaseWorkflowViolations(
       [
         ['does not grant id-token write', /id-token:\s*write/],
         ['does not grant artifact read access', /actions:\s*read/],
-        ['does not pin the release verifier Node version', /node-version:\s*22\.23\.2/],
+        ['does not pin the release verifier Node version', /node-version:\s*24\.24\.0/],
         [
           'does not download the certified CI run artifact',
           /uses:\s*actions\/download-artifact@[a-fA-F0-9]{40}.*name:\s*release-candidate-\$\{\{\s*needs\.gate\.outputs\.tested_sha\s*\}\}.*github-token:\s*\$\{\{\s*secrets\.GITHUB_TOKEN\s*\}\}.*run-id:\s*\$\{\{\s*needs\.gate\.outputs\.run_id\s*\}\}/,

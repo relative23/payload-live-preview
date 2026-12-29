@@ -776,21 +776,21 @@ describe('release workflow guarded-source contract', () => {
   });
 
   it('holds the gate condition to exactly the branches the release gate accepts', () => {
-    const withoutTwoZero = replaceInWorkflowJob(
+    const withoutTwoX = replaceInWorkflowJob(
       releaseWorkflow,
       'gate',
-      " ||\n      github.event.workflow_run.head_branch == 'release/2.0'",
+      " ||\n      github.event.workflow_run.head_branch == 'release/2.x'",
       '',
     );
     const withExtraBranch = replaceInWorkflowJob(
       releaseWorkflow,
       'gate',
-      "github.event.workflow_run.head_branch == 'release/2.0'",
-      "github.event.workflow_run.head_branch == 'release/2.0' ||\n      github.event.workflow_run.head_branch == 'release/9.x'",
+      "github.event.workflow_run.head_branch == 'release/2.x'",
+      "github.event.workflow_run.head_branch == 'release/2.x' ||\n      github.event.workflow_run.head_branch == 'release/9.x'",
     );
     const violation = `gate does not accept exactly the release branches ${RELEASE_BRANCHES.join(', ')}`;
 
-    expect(findReleaseWorkflowViolations(withoutTwoZero, ciWorkflow)).toContain(violation);
+    expect(findReleaseWorkflowViolations(withoutTwoX, ciWorkflow)).toContain(violation);
     expect(findReleaseWorkflowViolations(withExtraBranch, ciWorkflow)).toContain(violation);
   });
 
@@ -904,7 +904,7 @@ describe('release workflow guarded-source contract', () => {
     {
       label: 'source-dispatch branch list',
       job: 'source-dispatch',
-      original: '  main|release/1.x|release/2.0) ;;',
+      original: '  main|release/1.x|release/2.x) ;;',
       replacement: '  *) ;;',
       violation: 'source-dispatch job does not accept exactly the release branches',
     },
@@ -956,8 +956,8 @@ describe('release workflow guarded-source contract', () => {
     const withFloatingVerifierNode = replaceInWorkflowJob(
       releaseWorkflow,
       'publish',
-      '          node-version: 22.23.2',
-      '          node-version: 22',
+      '          node-version: 24.24.0',
+      '          node-version: 24',
     );
 
     expect(findReleaseWorkflowViolations(withoutRunBinding, ciWorkflow)).toContain(
@@ -1081,8 +1081,8 @@ describe('release workflow guarded-source contract', () => {
     const withFloatingArtifactNode = replaceInWorkflowJob(
       ciWorkflow,
       'build',
-      '          node-version: 22.23.2',
-      '          node-version: 22',
+      '          node-version: 24.24.0',
+      '          node-version: 24',
     );
 
     expect(findReleaseWorkflowViolations(release, withoutPersistentArtifact)).toContain(
