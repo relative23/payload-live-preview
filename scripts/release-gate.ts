@@ -17,8 +17,8 @@ export type CommandRunner = (executable: string, args: readonly string[]) => Com
 
 /**
  * Branches whose certified CI push runs may release, in one place: `main`
- * carries current development, `release/1.x` security fixes for 1.x, and
- * `release/2.x` fixes for 2.x (ADR 0013 §7–8). The gate condition in
+ * carries current development, `release/1.x` security fixes for 1.x until
+ * 2026-12-31, and `release/2.x` fixes for 2.x until 2027-06-30 (ADR 0013 §7–8). The gate condition in
  * `.github/workflows/release.yml` repeats the list;
  * `scripts/workflow-expectations.ts` derives that condition from this one.
  */

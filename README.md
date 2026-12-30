@@ -1,4 +1,10 @@
-# payload-live-preview
+<h1>
+  <a name="payload-live-preview"></a>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="brand/logo-on-dark.svg">
+    <img src="brand/logo.svg" alt="Payload Live Preview" width="468">
+  </picture>
+</h1>
 
 [![CI](https://github.com/relative23/payload-live-preview/actions/workflows/ci.yml/badge.svg)](https://github.com/relative23/payload-live-preview/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
@@ -6,7 +12,7 @@
 [![Payload 3.90+ / 4.x pre-release](https://img.shields.io/badge/Payload-3.90%2B%20%2F%204.x%20pre--release-black)](#compatibility)
 [![npm](https://img.shields.io/npm/v/payload-live-preview?color=cb3837&logo=npm)](https://www.npmjs.com/package/payload-live-preview)
 
-![Live preview for Payload CMS on server-rendered and static sites: three fields of an unsaved draft in the Payload admin, each tied to the part of the page it changes in the preview frame. The meta title refreshes the route, the title is written into its bound element in place, and the frameworks section is a fragment your server renders again](.github/social-preview.png)
+![Type in Payload. Your site follows. On the left, the Heading field of the Payload admin, with "Your site follows." being typed into it. On the right, the page, whose h1 carries data-payload-field="heading", shows the same words. For Astro, Next.js, SvelteKit, Nuxt and plain HTML](.github/social-preview.png)
 
 > **Live preview for Payload CMS on server-rendered and static sites** — Astro, Next.js, SvelteKit, Nuxt and plain HTML.
 
@@ -18,9 +24,9 @@ One runtime serves every framework. The Astro, Next.js, SvelteKit and Nuxt adapt
 
 ## Walkthrough
 
-A two-minute tour of `payload-live-preview` 3.1.1 in the Payload 3.97 admin, with sound: the setup, then the three ways a page follows the form, each first as code and then in the admin (a template without markup that the server renders again after a save, a named field that changes while it is typed, a component rendered from the unsaved form), lists, images, rich text and relationships, one edit followed by eight frontends, what a visitor receives, and `pll doctor`. The pictures come from the running admin and sites, with the admin's form enlarged, and the sound follows what happens in them. The prints on the demo site are by Utagawa Hiroshige, from the open collection of The Metropolitan Museum of Art.
+A two-minute tour of `payload-live-preview` 3.1.1 in the Payload 3.97 admin, with sound: the setup, then the three ways a page follows the form, each first as code and then in the admin (a template without markup that the server renders again after a save, a named field that changes while it is typed, a component rendered from the unsaved form), lists, images, rich text and relationships, one edit followed by eight frontends, what a visitor receives, and `pll doctor`. The pictures come from the running admin and sites, with the admin's form enlarged. What happens in them plays the music: keys, clicks, scrolling and the path of the pointer. The prints on the demo site are by Utagawa Hiroshige, from the open collection of The Metropolitan Museum of Art.
 
-https://github.com/user-attachments/assets/e86bbe8a-237d-431d-b412-9a655def49c8
+https://github.com/user-attachments/assets/55fdb698-c6d0-4239-a976-d2bf79b6a9f2
 
 ## Highlights
 
