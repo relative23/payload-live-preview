@@ -52,12 +52,13 @@ test.describe('keyed morph — what survives a structural update', () => {
         },
       );
     });
-    // Extend this test's response only; no consumer or example changes.
+    // Extend this test's response only; no consumer or example changes. The template attribute holds
+    // the element as well: Astro writes its `<` as `&lt;` from 7.5.5 on, older versions leave it.
     await page.route('**/structural/', async (route) => {
       const response = await route.fetch();
       const body = (await response.text()).replaceAll(
-        '<x-counter></x-counter>',
-        "<x-counter></x-counter><x-morph-test data-payload-morph title='{{title}}'><span>{{title}}</span></x-morph-test>",
+        /(?:<|&lt;)x-counter>(?:<|&lt;)\/x-counter>/g,
+        "$&<x-morph-test data-payload-morph title='{{title}}'><span>{{title}}</span></x-morph-test>",
       );
       await route.fulfill({ response, body });
     });
