@@ -48,7 +48,7 @@ export const PACKAGE_SMOKE_PEER_BOOTSTRAP_ARGS = [
   '--no-save',
 ] as const;
 
-const REVIEWED_PACKAGE_MANAGER = 'npm@12.0.2';
+const REVIEWED_PACKAGE_MANAGER = 'npm@12.2.3';
 
 export interface MaintainerInstallPolicyProfile {
   readonly label: string;

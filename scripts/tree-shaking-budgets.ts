@@ -157,7 +157,8 @@ export const TREE_SHAKING_FIXTURES: readonly Fixture[] = [
     from: 'payload-live-preview/react',
     symbol: 'useLivePreviewDocument',
     use: 'export const out = useLivePreviewDocument;',
-    gzip: 6_383,
+    // 2026-12-28, Vite 8.4.6 and Rolldown 1.6.0 on the same dist moved gzip from 6317 to 6387 B.
+    gzip: 6_453,
     why: 'the hook: the message bus, the origin detector and the merger, and nothing that touches an element (Vite re-bundles unminified, hence above the 4 637 published bytes)',
   },
   {
@@ -179,7 +180,8 @@ export const TREE_SHAKING_FIXTURES: readonly Fixture[] = [
     symbol: 'livePreview',
     use: "export const out = livePreview({ baseUrl: 'https://site.example.com', fallback: '/' });",
     // 2026-12-20, Vite 8.4.4 and Rolldown 1.5.1: +6 B gzip on the same dist, reserve kept.
-    gzip: 1_202,
+    // 2026-12-28, Vite 8.4.6 and Rolldown 1.6.0 on the same dist moved gzip from 1197 to 1219 B.
+    gzip: 1_224,
     why: 'the Payload config transform and URL builder, without Payload itself',
   },
 ];

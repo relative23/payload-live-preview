@@ -53,9 +53,9 @@ https://github.com/user-attachments/assets/55fdb698-c6d0-4239-a976-d2bf79b6a9f2
 
 | Framework | Supported               | Tested in CI on every push (version, browsers)      |
 | --------- | ----------------------- | --------------------------------------------------- |
-| Astro     | >=7.2.8 <8.0.0          | 7.5.2 (chromium, firefox, webkit)                   |
+| Astro     | >=7.2.8 <8.0.0          | 7.5.5 (chromium, firefox, webkit)                   |
 | Next.js   | App Router, 15.5 and 16 | 16.5.3 (chromium, firefox, webkit); 15.x (chromium) |
-| SvelteKit | 3.x                     | 3.5.3 (chromium, firefox, webkit)                   |
+| SvelteKit | 3.x                     | 3.7.0 (chromium, firefox, webkit)                   |
 | Nuxt      | 4.x                     | 4.7.1 (chromium, firefox, webkit)                   |
 
 Node >=24.0.0; the unit and integration suites run on Node 24, 26.

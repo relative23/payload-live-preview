@@ -610,12 +610,12 @@ peer: Next.js resolves `next` for every module it bundles to the app's own insta
 The `next-pnpm-workspace` job holds that on every push, in Chromium, on the archive the Build job
 stored ([spec](../tests/e2e/continuation/next-pnpm-workspace.spec.ts)). Its pnpm workspace
 ([lock](../tests/fixtures/next-pnpm-workspace/pnpm-lock.yaml)) hoists nothing, and its root
-depends on a copy of `next` of its own, 16.4.3 with React 19.3.0, which is the one Node finds from
+depends on a copy of `next` of its own, 16.4.6 with React 19.3.0, which is the one Node finds from
 the package. The setup fails if Node finds a site's own copy instead, as it would with a `next`
 peer, and if the install moved any package of the lock other than the archive's record.
 
 Two sites install the archive and render `<LivePreviewNavigation />` in their layout. Next.js
-15.5.29 builds with webpack and develops with webpack and Turbopack; Next.js 16.4.3 builds and
+15.5.31 builds with webpack and develops with webpack and Turbopack; Next.js 16.4.6 builds and
 develops with both. On each, two client navigations must reach the runtime as two events, without
 a page or console error. A control build hands the package's `next/navigation` import the root's
 copy, and the page must then fail with `invariant expected app router to be mounted`, the error a
@@ -690,7 +690,7 @@ What they do not show. The test posts the editor's messages itself, so Payload's
 is not part of it; the `real-payload-surfaces` targets drive the admin UI, against the
 development servers and, for the three `-production` targets, against production builds.
 The locked versions are those of the SvelteKit and the Nuxt examples,
-and the Vue and React hosts run the versions their locks pin, 3.5.41 and 19.3.1, not the peer
+and the Vue and React hosts run the versions their locks pin, 3.5.48 and 19.3.1, not the peer
 floors 3.3 and 18. The job runs Chromium only.
 
 ## Tree-shaking gate

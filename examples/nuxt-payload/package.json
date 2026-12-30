@@ -3,7 +3,7 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
-  "packageManager": "npm@12.0.2",
+  "packageManager": "npm@12.2.3",
   "scripts": {
     "dev": "nuxt dev --port 4176",
     "build": "nuxt build",
@@ -24,6 +24,6 @@
     "fsevents@2.3.3": false
   },
   "overrides": {
-    "tar": "8.1.0"
+    "tar": "8.2.3"
   }
 }
