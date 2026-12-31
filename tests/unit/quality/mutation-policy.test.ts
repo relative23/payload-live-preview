@@ -153,7 +153,8 @@ describe('nightly mutation policy', () => {
     expect(checkedIn.profile).toBe('core-critical');
     expect(checkedIn.report.thresholds).toEqual({ high: 100, low: 95, break: 80 });
     expect([...checkedIn.scope].sort()).toEqual(Object.keys(trustedCore.core.modules).sort());
-    expect(checkedIn.baseline.errorMaximum).toBe(0);
+    // The one mutant of the message bus's drain loop that never ends and can crash its worker.
+    expect(checkedIn.baseline.errorMaximum).toBe(1);
     expect(checkedIn.baseline.ignoredMaximum).toBe(0);
   });
 
