@@ -72,7 +72,9 @@ moved onto the realm, no test held it, and only the core run said so.
 
 Its timeout ceiling and the scheduled one sit above the counts measured on the
 runner (`timeoutMaximum` in the two policy files): a loaded runner turns mutants the tests kill
-outright into timeouts, which count as detected and leave the score alone. The
+outright into timeouts, which count as detected and leave the score alone. Its
+error ceiling is 1, as in the scheduled policy: a mutant of the message bus's
+drain loop never ends and crashed its worker on one runner (2026-12-31). The
 score minimum and the `equivalent` list stay exact.
 
 By hand, on the same scope:

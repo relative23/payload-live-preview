@@ -117,8 +117,8 @@ mutation-policy verdict is graded on the merged report.
    report's counts: the timeout ceiling sits above the measured timeouts with
    room for a slow runner, and the error ceiling holds the mutants that never
    end, which one runner records as a timeout and another as a crashed worker
-   (the PR and core policies keep it at zero); fewer print a `[drift]` notice
-   and only more fail. The score passes
+   (one in the scheduled and core policies, none in the PR policy); fewer print
+   a `[drift]` notice and only more fail. The score passes
    within `mutationScoreDriftMutants` mutants of the recorded value, and a
    `[drift]` line for it is a notice, not a number to record.
 6. Refresh the shard weights from the same report (the two commands above) and

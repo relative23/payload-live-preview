@@ -142,8 +142,9 @@ function compareRatchetedMaximum(
  * first and as a runtime error ("Worker exited unexpectedly", two restarts
  * failed) where the worker runs out of heap first. The 16.10. run and the CI
  * run of 17.10. disagree on exactly one such mutant, in message-bus.ts, on a
- * byte-identical file. Errors are a ceiling as well, and the PR and core
- * profiles keep theirs at zero.
+ * byte-identical file, and the core run of 31.12. crashed on it as well.
+ * Errors are a ceiling as well: one in the scheduled and the core profile,
+ * whose scope holds that file, and zero in the PR profile.
  */
 function compareCeiling(
   violations: string[],
