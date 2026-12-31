@@ -1,7 +1,7 @@
 <h1>
   <a name="payload-live-preview"></a>
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="brand/logo-on-dark.svg">
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/relative23/payload-live-preview/main/brand/logo-on-dark-plate.svg">
     <img src="brand/logo.svg" alt="Payload Live Preview" width="468">
   </picture>
 </h1>
