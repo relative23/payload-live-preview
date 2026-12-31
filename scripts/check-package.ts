@@ -42,6 +42,7 @@ import {
   readReviewedTsMorphVersion,
   verifyRepositoryPreconditions,
 } from './package-smoke-repository';
+import { findSourceMapSourceFailures } from './package-smoke-source-maps';
 import {
   API_EXTRACTOR_CONFIG,
   API_REPORT_FOLDER,
@@ -194,6 +195,8 @@ async function main(): Promise<void> {
     }
 
     const packageRoot = resolve(consumer, 'node_modules/payload-live-preview');
+    // Read in the installed archive: the publish job has the archive and no build of its own.
+    failures.push(...(await findSourceMapSourceFailures(packageRoot, packedFiles)));
     const manifestValue: unknown = JSON.parse(
       await readFile(resolve(packageRoot, 'package.json'), 'utf8'),
     );

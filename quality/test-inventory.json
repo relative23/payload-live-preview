@@ -20,9 +20,9 @@
     "vitest.stryker.config.ts"
   ],
   "totals": {
-    "files": 569,
-    "suites": 1089,
-    "tests": 4995,
+    "files": 570,
+    "suites": 1090,
+    "tests": 5000,
     "benchmarks": 12
   },
   "groups": {
@@ -63,9 +63,9 @@
       "benchmarks": 0
     },
     "unit": {
-      "files": 469,
-      "suites": 976,
-      "tests": 4572,
+      "files": 470,
+      "suites": 977,
+      "tests": 4577,
       "benchmarks": 0
     }
   },
@@ -3509,6 +3509,13 @@
     },
     {
       "path": "tests/unit/quality/nuxt-fixture-layout.test.ts",
+      "group": "unit",
+      "suites": 1,
+      "tests": 5,
+      "benchmarks": 0
+    },
+    {
+      "path": "tests/unit/quality/package-source-maps.test.ts",
       "group": "unit",
       "suites": 1,
       "tests": 5,
