@@ -219,7 +219,7 @@ describe('maintainer install-script policy contract', () => {
     };
 
     expect(findMaintainerInstallPolicyViolations({ ...input, manifest }, profile)).toContain(
-      `${profile.label}: packageManager must be npm@12.0.2`,
+      `${profile.label}: packageManager must be npm@12.2.3`,
     );
   });
 

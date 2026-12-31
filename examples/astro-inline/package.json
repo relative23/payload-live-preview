@@ -3,7 +3,7 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
-  "packageManager": "npm@12.0.2",
+  "packageManager": "npm@12.2.3",
   "scripts": {
     "build": "astro build",
     "preview": "astro preview --host --port 4182",

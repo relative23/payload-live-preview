@@ -22,7 +22,7 @@ describe('native Astro host fixture configuration', () => {
     for (const [name, version] of Object.entries({
       astro: '7.4.5',
       '@astrojs/node': '11.1.9',
-      vite: '8.3.5',
+      vite: '8.4.6',
     })) {
       expect(manifest.dependencies[name]).toBe(version);
       expect(lock.packages[`node_modules/${name}`]?.version).toBe(version);

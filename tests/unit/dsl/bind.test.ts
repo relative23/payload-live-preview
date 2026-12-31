@@ -84,7 +84,7 @@ describe('bindByPath() — proxy form', () => {
       bindByPath<Homepage>((d) => {
         // Force a throw after reading the first field — runtime should
         // keep `heroTitle` and bail gracefully.
-        void d.heroTitle;
+        Reflect.get(d, 'heroTitle');
         throw new Error('boom');
       }),
     ).toEqual({ 'data-payload-field': 'heroTitle' });

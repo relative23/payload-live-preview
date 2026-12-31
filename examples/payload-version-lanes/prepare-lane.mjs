@@ -133,7 +133,7 @@ export function prepareLane(options) {
       version: '0.0.0',
       private: true,
       type: 'module',
-      packageManager: 'npm@12.0.2',
+      packageManager: 'npm@12.2.3',
       engines: { node: '>=' + lane.nodeMinimum },
       dependencies: {
         ...lane.versions,

@@ -86,6 +86,30 @@ export default tseslint.config(
     rules: { '@typescript-eslint/explicit-function-return-type': 'off' },
   },
   {
+    files: [
+      'scripts/architecture-capabilities.ts',
+      'scripts/architecture-graph.ts',
+      'scripts/build-define-policy.ts',
+      'scripts/payload-sender-model.ts',
+      'scripts/runner-config-policy.ts',
+      'scripts/test-policy-scanner.ts',
+      'src/codegen/parser/resolve.ts',
+      'src/doctor/v3-options.ts',
+      'src/migrate/ast.ts',
+      'src/migrate/codemods/expand-defaults-v1.ts',
+      'src/migrate/codemods/move-fetch-preview-helpers.ts',
+      'src/migrate/codemods/rename-admin-origins-option.ts',
+      'src/migrate/codemods/rename-bindings-authorized-option.ts',
+      'src/migrate/codemods/rename-is-preview-request.ts',
+      'src/migrate/option-literals.ts',
+      'tests/unit/migrate/app-two-nextjs-1.8.1.test.ts',
+    ],
+    // 2026-12-28. The strict preset added this rule in typescript-eslint 8.74.
+    // It loses ts-morph's Node base through mixin constructors such as
+    // IfStatementBase and reports 81 genuine node instances in these files.
+    rules: { '@typescript-eslint/no-unsafe-class-instance-assignment': 'off' },
+  },
+  {
     files: ['tests/**/*.ts', 'scripts/**/*.ts'],
     rules: {
       '@typescript-eslint/no-non-null-assertion': 'off',

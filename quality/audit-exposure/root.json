@@ -1,6 +1,6 @@
 {
   "sources": {
-    ".github/workflows/release.yml": "1821c4d49ae1067c1cd44de69727153ac3a269cb00cb37e91cbba8d1c3738e69"
+    ".github/workflows/release.yml": "e0480507566fe6e28d755c92eccbf098fa3e96ba807ecc463ae16d911d3400ca"
   },
   "directories": [],
   "absentFiles": ["pnpm-workspace.yaml", "lerna.json"],
@@ -81,7 +81,7 @@
           "release": "tsx scripts/publish-artifact.ts",
           "test:docs": "tsx scripts/docs-contracts.ts"
         },
-        "packageManager": "npm@12.0.2"
+        "packageManager": "npm@12.2.3"
       },
       "absent": ["workspaces", "bolt"]
     },
